@@ -72,6 +72,8 @@
   "bug.github": "Auf GitHub melden",
   "bug.formulario": "Ohne Konto melden",
   "novidades.titulo": "Neuigkeiten",
+  "novidades.111.janela": "Bei maximiertem Handyfenster verschwinden die Hinweise nicht mehr, wenn HiLo Helper neben dem Handybild liegt.",
+  "novidades.111.preta": "Ein kurzer schwarzer Bildschirm am Handy verhindert nicht mehr, dass die App das Handyfenster liest, während andere Fenster es überdecken.",
   "novidades.110.travou": "Behebt Karten, bei denen die App beim Aufdecken hängen blieb und nicht antwortete.",
   "novidades.110.pulos": "Zählt deine Sprünge: Sagt dir, wann du einen nutzen solltest, und zeigt sonst den besten Tipp.",
   "novidades.110.resumo": "Zeigt am Ende einer Runde eine Übersicht: Serie, Punkte, Rekord, die letzte Karte und ihre Chance. Gute Runden werden gefeiert.",

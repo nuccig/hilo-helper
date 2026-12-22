@@ -78,6 +78,8 @@
   "bug.formulario": "Report without an account",
 
   "novidades.titulo": "What's new",
+  "novidades.111.janela": "With the phone window maximized, clues no longer go missing when HiLo Helper sits next to the phone picture.",
+  "novidades.111.preta": "A moment of black screen on the phone no longer stops the app from reading the phone window while other windows cover it.",
   "novidades.110.travou": "Fixes rounds where the app got stuck on \"Revealing\" and never answered.",
   "novidades.110.pulos": "Counts your skips: tells you to use one when you have it, and shows the best guess when you don't.",
   "novidades.110.resumo": "Shows a summary when a run ends: streak, points, record, the card that ended it and its chance. Good runs get a celebration.",
