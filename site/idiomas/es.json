@@ -78,6 +78,8 @@
   "bug.formulario": "Informar sin cuenta",
 
   "novidades.titulo": "Novedades",
+  "novidades.111.janela": "Con la ventana del móvil maximizada, las pistas ya no desaparecen cuando HiLo Helper queda al lado de la imagen del móvil.",
+  "novidades.111.preta": "Un instante de pantalla negra en el móvil ya no impide la lectura con otras ventanas tapando la ventana del móvil.",
   "novidades.110.travou": "Corrige rondas en las que la app se quedaba en \"Revelando\" y no respondía.",
   "novidades.110.pulos": "Cuenta tus saltos: te dice que uses uno si lo tienes y muestra la mejor opción si no.",
   "novidades.110.resumo": "Muestra un resumen al acabar la partida: racha, puntos, récord, la carta que la acabó y su probabilidad. Las buenas se celebran.",

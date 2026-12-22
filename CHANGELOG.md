@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-22)
+
+- With the phone window maximized, clues no longer go missing when HiLo Helper sits next to the phone picture.
+- A moment of black screen on the phone no longer stops the app from reading the phone window while other windows cover it.
+
 ## 1.1.0 (2026-12-22)
 
 - Fixes rounds where the app got stuck on "Revealing" and never answered.

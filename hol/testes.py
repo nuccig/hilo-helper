@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 import cv2
 import numpy as np
 
-from . import VERSAO, rede, textos
+from . import VERSAO, captura, rede, textos
 from .app import Ajudante, Conselho, Fim, Firme, Runs, carregar_config
 from .pastas import DADOS, PROJETO, RECURSOS
 from .visao import LADO, LADO_MINI, MATIZ, Caixa, Dica, Leitor, Leitura
@@ -254,6 +254,34 @@ def testar_placar():
     assert Leitor._linha_rotulos(uma)["n"] == 6 < Leitor._linha_rotulos(duas)["n"]
 
 
+def testar_captura():
+    """A fotografia da tela sai sem as janelas do programa, e um quadro preto não aposenta a captura direta."""
+    foto = np.full((40, 60, 3), 200, np.uint8)
+    captura._apagar(foto, 100, 50, [(90, 40, 120, 60), (150, 80, 400, 300), (0, 0, 10, 10)])    # canto, canto oposto, fora
+    apagado = np.zeros((40, 60), bool)
+    apagado[:10, :20] = apagado[30:, 50:] = True
+    assert (foto.max(axis=2) == np.where(apagado, 0, 200)).all()
+    if not captura.EH_WINDOWS:
+        return
+    import ctypes
+    cap = captura.CapturaJanela("x")
+    cap._achar = lambda: (ctypes.windll.user32.GetDesktopWindow(), "x")
+    cap.sct = SimpleNamespace(grab=lambda r: np.full((r["height"], r["width"], 4), 200, np.uint8))
+    aceso = np.full((4, 4, 3), 99, np.uint8)
+    guardado, quadros = (captura._printwindow, captura._minhas_janelas), [aceso, None, aceso]    # None: janela toda preta
+    captura._printwindow = lambda *a: quadros.pop(0)
+    captura._minhas_janelas = lambda: [(10, 10, 60, 60)]                 # a janelinha, por cima da janela do celular
+    try:
+        assert cap.capturar() is aceso and cap.metodo == "direta"
+        foto = cap.capturar()
+        assert cap.metodo == "tela" and not foto[10:60, 10:60].any() and foto[60:, 60:].min() == 200, "a janelinha saiu na foto"
+        assert cap.capturar() is not None and len(quadros) == 1, "não insiste na direta a cada quadro"
+        cap._direta_em = 0.0                                             # passou o prazo
+        assert cap.capturar() is aceso and cap.metodo == "direta", "um quadro preto aposentou a captura direta"
+    finally:
+        captura._printwindow, captura._minhas_janelas = guardado
+
+
 def testar_dicas(leitor):
     """Círculos recortados de prints do jogo (testes/dicas/<campo>-<valor>-<n>.png), lidos como no uso real."""
     banco, falhas = leitor.banco, []
@@ -311,10 +339,22 @@ def testar_leitura():
     # As rodadas da demo, lidas pelo leitor de verdade.
     from .demo import desenhar, rodadas
     for r in rodadas(M):
-        c = aj.analisar(cv2.cvtColor(np.asarray(desenhar(r, DADOS / "assets")), cv2.COLOR_RGB2BGR))
+        cel = cv2.cvtColor(np.asarray(desenhar(r, DADOS / "assets")), cv2.COLOR_RGB2BGR)
+        c = aj.analisar(cel)
         lidas = {d.campo: d.valor for d in c.leitura.dicas}
         assert (c.veredito, c.leitura.stat, c.leitura.atual) == (r["veredito"], r["stat"], r["stats"][r["stat"]]), (r, c)
         assert lidas == r["dicas"] and not c.avisos, (r, lidas, c.avisos)
+
+    # Espelhamento em tela cheia, fotografado da tela: celular no meio das barras pretas e a janelinha, acesa,
+    # colada nele. Apagada da foto, o recorte é só o celular e a rodada sai igual.
+    h, w = cel.shape[:2]
+    tela = np.zeros((h + 40, w + 1400, 3), np.uint8)
+    tela[20:20 + h, 700:700 + w] = cel
+    tela[300:710, 300:700] = 245
+    c = aj.analisar(captura._apagar(tela, 0, 0, [(300, 300, 700, 710)]))
+    x0, _, x1, _ = c.leitura.recorte
+    assert 700 <= x0 and x1 <= 700 + w, c.leitura.recorte
+    assert (c.veredito, {d.campo: d.valor for d in c.leitura.dicas}) == (r["veredito"], r["dicas"]), c
 
     # A triagem em bloco tem que dar a mesma nota que a conta original, modelo a modelo.
     rng = np.random.default_rng(0)
@@ -395,6 +435,7 @@ def main() -> int:
     testar_firme()
     testar_circulos()
     testar_placar()
+    testar_captura()
     if (DADOS / "cartas.json").exists() or "--completo" in sys.argv:
         testar_leitura()
         print("tudo certo")

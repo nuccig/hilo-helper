@@ -78,6 +78,8 @@
   "bug.formulario": "Relatar sem ter conta",
 
   "novidades.titulo": "Novidades",
+  "novidades.111.janela": "Com a janela do celular maximizada, as dicas não somem mais quando o HiLo Helper fica ao lado da imagem do celular.",
+  "novidades.111.preta": "Um instante de tela preta no celular não impede mais a leitura com outras janelas cobrindo a janela do celular.",
   "novidades.110.travou": "Corrige rodadas em que o app travava em \"Revelando\" e não respondia.",
   "novidades.110.pulos": "Conta seus pulos: manda usar quando você tem e mostra o melhor palpite quando não tem.",
   "novidades.110.resumo": "Mostra um resumo no fim da run: sequência, pontos, recorde, a carta que encerrou e a chance dela. Run boa tem comemoração.",
