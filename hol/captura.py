@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 
 import cv2
 import numpy as np
@@ -58,6 +59,40 @@ def listar_janelas() -> list:
 
     user32.EnumWindows(PROTO(cb), 0)
     return saida
+
+
+def _minhas_janelas() -> list:
+    """[(x0, y0, x1, y1)] na tela das janelas visíveis deste programa. A janelinha fica por cima de tudo:
+    na fotografia da tela ela sai junto com o celular."""
+    if not EH_WINDOWS:
+        return []
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    saida = []
+    PROTO = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def cb(hwnd, _):
+        pid, rc = wintypes.DWORD(), wintypes.RECT()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value == os.getpid() and user32.IsWindowVisible(hwnd) and not user32.IsIconic(hwnd):
+            # 9 = DWMWA_EXTENDED_FRAME_BOUNDS: o que se vê da janela, sem a borda invisível de redimensionar
+            if ctypes.windll.dwmapi.DwmGetWindowAttribute(wintypes.HWND(hwnd), 9, ctypes.byref(rc), ctypes.sizeof(rc)):
+                user32.GetWindowRect(hwnd, ctypes.byref(rc))
+            saida.append((rc.left, rc.top, rc.right, rc.bottom))
+        return True
+
+    user32.EnumWindows(PROTO(cb), 0)
+    return saida
+
+
+def _apagar(img: np.ndarray, x: int, y: int, janelas: list) -> np.ndarray:
+    """Pinta de preto, na fotografia da tela que começa em (x, y), as janelas dadas em coordenadas da tela.
+    Acesa e colada no celular (espelhamento em tela cheia, com barras pretas), a janelinha entrava no recorte
+    da tela do jogo e as dicas deixavam de ser lidas."""
+    for x0, y0, x1, y1 in janelas:
+        img[max(0, y0 - y):max(0, y1 - y), max(0, x0 - x):max(0, x1 - x)] = 0
+    return img
 
 
 def programa(hwnd) -> str:
@@ -155,7 +190,7 @@ class CapturaJanela:
         self.erro = self.detalhe = ""
         self.metodo = ""           # "direta" (lê a janela mesmo coberta) ou "tela" (precisa estar visível)
         self.janela = ""
-        self._direta_ok = True
+        self._direta_em = 0.0      # quando tentar a captura direta de novo
         _preparar_dpi()
 
     def _achar(self):
@@ -190,7 +225,7 @@ class CapturaJanela:
         if larg < 120 or alt < 200:
             self.erro = "janela_pequena"
             return None
-        if self._direta_ok:
+        if time.monotonic() >= self._direta_em:
             try:
                 img = _printwindow(hwnd, int(larg), int(alt))
             except Exception:
@@ -198,12 +233,14 @@ class CapturaJanela:
             if img is not None:
                 self.metodo, self.erro = "direta", ""
                 return img
-            self._direta_ok = False            # esta janela não aceita: daqui em diante fotografa a tela
+            # Ou a janela não aceita, ou a tela do celular ficou toda preta por um instante: fotografa a tela
+            # e tenta de novo daqui a pouco. Desistir de vez deixava a janelinha na foto pelo resto da sessão.
+            self._direta_em = time.monotonic() + 5.0
         if self.sct is None:
             self.sct = _abrir_mss()
         bruto = np.array(self.sct.grab({"left": int(pt.x), "top": int(pt.y), "width": int(larg), "height": int(alt)}))
         self.metodo, self.erro = "tela", ""
-        return np.ascontiguousarray(bruto[:, :, :3])
+        return _apagar(np.ascontiguousarray(bruto[:, :, :3]), int(pt.x), int(pt.y), _minhas_janelas())
 
 
 class CapturaRegiao:
@@ -220,7 +257,7 @@ class CapturaRegiao:
             self.sct = _abrir_mss()
         x, y, w, h = self.regiao
         bruto = np.array(self.sct.grab({"left": x, "top": y, "width": w, "height": h}))
-        return np.ascontiguousarray(bruto[:, :, :3])
+        return _apagar(np.ascontiguousarray(bruto[:, :, :3]), x, y, _minhas_janelas())
 
 
 class CapturaAdb:
