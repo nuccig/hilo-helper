@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-24)
+
+- After an update, the app shows what changed. To see it again: Menu, What's new.
+- Your stats are easier to find: a button at the bottom of the window, your numbers while the app waits for the game, and a link when a run ends.
+- Russian.
+
 ## 1.1.2 (2026-12-24)
 
 - Tells Heritage from Hall of FUT Upgraded instead of showing "Heritage or Hall of FUT Upgraded".

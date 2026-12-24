@@ -40,6 +40,7 @@ STATS = {"ovr": "Rating", "pac": "PAC", "sho": "SHO", "pas": "PAS", "dri": "DRI"
 FIM, FIM_BOM = ("#3b2a78", "#ffffff"), ("#6b2be0", "#ffffff")     # fim de run; boa: com estrela e confete
 CONFETE = ("#ffc23c", "#ffffff", "#19c37d", "#5b9bff", "#ff6fb1")
 MARCO = 50                                          # a cada 50 acertos seguidos, um aplauso
+PARADO = {"sem_janela", "procurando", "minimizada"}                    # fora de uma run: a folha mostra os números de quem joga
 SEGURA_RESUMO = {"procurando", "sem_pergunta", "lendo_dicas", "revelando", "sem_numero"}     # estados que não apagam o resumo
 SETA = {"ACIMA": "\u2191", "ABAIXO": "\u2193"}
 BANDEIRA_IGUAL = {215: 18}                          # a Nova Caledônia (1 carta) usa a mesma imagem da França (900 e tantas)
@@ -136,6 +137,13 @@ def mola(t: float) -> float:
     return 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2
 
 
+def abre_ao_iniciar(prefs: dict) -> str:
+    """O que abre sozinho: o guia para quem nunca o concluiu; as novidades para quem acabou de atualizar."""
+    if not prefs.get("tutorial_visto"):
+        return "tutorial"
+    return "novidades" if prefs.get("versao_vista") != VERSAO and textos.novidades() else ""
+
+
 def _animacoes_ligadas() -> bool:
     """Respeita Configurações > Acessibilidade > Efeitos visuais > Efeitos de animação."""
     if not sys.platform.startswith("win"):
@@ -170,9 +178,11 @@ class Painel:
         self.tarefas = queue.Queue()        # o que as threads de rede pedem para a janela fazer
         self.programa = None                # versão nova encontrada
         self.baixando = False
-        self.tutorial = self.demo = self.estatisticas = None    # janelas auxiliares abertas
+        self.tutorial = self.demo = self.estatisticas = self.novidades = None    # janelas auxiliares abertas
+        self.estat = None                   # totais das runs, para a folha de espera
 
         self._montar()
+        self._ler_estat()
         self._status(self.status)
         r.bind("<F10>", self.abrir_menu)
         r.bind("<Escape>", self.sair)
@@ -181,8 +191,12 @@ class Painel:
             r.after(int(segundos * 1000), self.sair)
         r.after(15, self._quadro)
         self.procurar_programa(avisar=False)
-        if not ler_preferencias().get("tutorial_visto") and segundos <= 0:
-            r.after(400, self.abrir_tutorial)
+        prefs = ler_preferencias()
+        if segundos <= 0:
+            if abre := abre_ao_iniciar(prefs):
+                r.after(400, self.abrir_tutorial if abre == "tutorial" else self.abrir_novidades)
+            if prefs.get("versao_vista") != VERSAO:
+                gravar_preferencias(versao_vista=VERSAO)
 
     # ---------------------------------------------------------------- desenho
     def px(self, v: float) -> int:
@@ -261,7 +275,19 @@ class Painel:
         self.cafe = t.create_text(px(42), meio, anchor="w", font=f, fill=CAFE_TINTA, tags="cafe")
         self.novidade = t.create_text(px(LARG / 2 + 20), meio, font=f, fill=CORES["ACIMA"][0], tags="novidade")
         self.menu = t.create_text(px(LARG - 24), meio, anchor="e", font=f, fill=LINK, tags="menu")
-        for tag, acao in (("cafe", self.abrir_cafe), ("novidade", self.atualizar_programa), ("menu", self.abrir_menu)):
+        def grafico(d, e):
+            for x, h in ((1, 6), (6, 14), (11, 10)):
+                d.rounded_rectangle((x * e, (15 - h) * e, (x + 4) * e - 1, 15 * e - 1), e, fill=LINK)
+        self.y_rodape = meio
+        self.estat_icone = t.create_image(0, meio, anchor="e", image=self._imagem("grafico", 16, 16, grafico), tags="estat")
+        self.estat_texto = t.create_text(0, meio, anchor="e", font=f, fill=LINK, tags="estat")
+        t.addtag_withtag("faixa", self.faixa)
+        t.addtag_withtag("faixa", self.rodape)
+        t.tag_bind("faixa", "<Button-1>", lambda _: self.resumo and self.abrir_estatisticas())
+        t.tag_bind("faixa", "<Enter>", lambda _: t.config(cursor="hand2" if self.resumo else ""))
+        t.tag_bind("faixa", "<Leave>", lambda _: t.config(cursor=""))
+        for tag, acao in (("cafe", self.abrir_cafe), ("novidade", self.atualizar_programa), ("menu", self.abrir_menu),
+                          ("estat", self.abrir_estatisticas)):
             t.tag_bind(tag, "<Button-1>", acao)
             t.tag_bind(tag, "<Enter>", lambda _: t.config(cursor="hand2"))
             t.tag_bind(tag, "<Leave>", lambda _: t.config(cursor=""))
@@ -284,6 +310,18 @@ class Painel:
         self.tela.itemconfig(self.chip, image=self._chip(self.f_cafe.measure(txt("cafe")) / self.esc + 36))
         self.tela.itemconfig(self.menu, text="\u2261 " + txt("menu"))
         self.tela.itemconfig(self.novidade, text=txt("novidade") if self.programa else "")
+        # da direita para a esquerda: menu, estatísticas (só o ícone se faltar lugar) e, no meio do que sobra, a versão nova
+        t, px, larg = self.tela, self.px, lambda s: self.f_cafe.measure(s) / self.esc
+        cafe_fim = 16 + larg(txt("cafe")) + 36
+        x = LARG - 24 - larg("\u2261 " + txt("menu")) - 16
+        rotulo = txt("rodape.estatisticas")
+        if self.programa or x - larg(rotulo) - 21 < cafe_fim + 12:
+            rotulo = ""
+        x_icone = x - (larg(rotulo) + 5 if rotulo else 0)
+        t.itemconfig(self.estat_texto, text=rotulo)
+        t.coords(self.estat_texto, px(x), self.y_rodape)
+        t.coords(self.estat_icone, px(x_icone), self.y_rodape)
+        t.coords(self.novidade, px((cafe_fim + x_icone - 16) / 2), self.y_rodape)
 
     def _alinhar(self, desce: float):
         """Sem a barra embaixo, o conjunto desce para ficar centrado no painel."""
@@ -417,7 +455,7 @@ class Painel:
                 self.tela.coords(p, self.px(34 + i * 18), self.px(self.y_icone + 4 - salto))
         if self.recado_ate and time.time() > self.recado_ate:
             self.recado_ate = 0.0
-            self._aviso(frase_avisos(self.atual.avisos) if self.atual else "")
+            self._aviso_parado()
 
         while not self.tarefas.empty():
             self.tarefas.get_nowait()()
@@ -429,6 +467,7 @@ class Painel:
                 break
             if c.fim:
                 ultimo = None
+                self._ler_estat()
                 self._fim(c.fim)
                 if self.estatisticas:
                     self.estatisticas.mostrar()
@@ -465,6 +504,33 @@ class Painel:
             return
         self._limpar_resumo()
         self._espera(txt(f"estado.{status}.titulo"), txt(f"estado.{status}.ajuda"))
+        if status in PARADO and self.estat:
+            self._numeros()
+
+    def _ler_estat(self):
+        from .estatisticas import resumir
+        runs = self.laco.runs.historico()
+        self.estat = resumir(runs) if runs else None
+
+    def _numeros(self):
+        """Fora de uma run, no lugar dos círculos vazios: os números de quem joga, que levam à página deles."""
+        from .estatisticas import decimal
+        t, px, s, passo = self.tela, self.px, self.estat, (LARG - 32) / 3
+        t.delete("dica")
+        t.itemconfig(self.carta, text=txt("menu.estatisticas"), fill=TINTA)
+        t.create_text(px(LARG - 24), px(168), anchor="e", text=txt("estat.ver") + " \u203a", font=self.f_dica, fill=LINK, tags=("dica", "estat"))
+        for i, (chave, n) in enumerate((("estat.runs", s["runs"]), ("estat.media", decimal(s["media"])), ("estat.melhor", s["melhor"]))):
+            x = px(16 + passo * (i + 0.5))
+            t.create_text(x, px(222), text=n, font=self.f_medio, fill=TINTA, tags=("dica", "estat"))
+            t.create_text(x, px(246), anchor="n", justify="center", text=self._encurtar(txt(chave), px(passo - 8)),
+                          font=self.f_dica, fill=FRACO, tags=("dica", "estat"))
+
+    def _aviso_parado(self):
+        """A faixa sem recado: no fim da run, o atalho para as estatísticas; numa rodada, os avisos dela."""
+        if self.resumo:
+            self._aviso(txt("menu.estatisticas") + " \u203a", (RODAPE, LINK))
+        else:
+            self._aviso(frase_avisos(self.atual.avisos) if self.atual else "")
 
     def recado(self, chave: str, **valores):
         self._recado(txt(chave, **valores))
@@ -516,7 +582,7 @@ class Painel:
         t.create_text(px(LARG / 2), px(286), text=explicar_carta(f), font=self.fonte(14, "Segoe UI Semibold"), fill=TINTA,
                       width=px(LARG - 48), justify="center", tags="dica")
         if not self.recado_ate:
-            self._aviso("")
+            self._aviso_parado()
         if bom:
             self._tween("seta", 0.5, lambda p: t.coords(self.icone, px(56), px(70 - 50 * (1 - mola(p)))))
             if self.animar:
@@ -616,6 +682,8 @@ class Painel:
         m.add_cascade(label=txt("menu.idioma"), menu=idiomas)
         m.add_command(label=txt("cafe"), command=self.abrir_cafe)
         m.add_separator()
+        if textos.novidades():
+            m.add_command(label=txt("menu.novidades"), command=self.abrir_novidades)
         m.add_command(label=txt("menu.versao", versao=VERSAO), state="disabled")
         r = self.raiz
         m.tk_popup(r.winfo_rootx() + self.px(LARG - 24), r.winfo_rooty() + self.px(ALT))
@@ -629,7 +697,7 @@ class Painel:
             self._fim(self.resumo)
         else:
             self._conselho(atual) if atual else self._status(self.status)
-        for janela in (self.tutorial, self.demo, self.estatisticas):
+        for janela in (self.tutorial, self.demo, self.estatisticas, self.novidades):
             if janela:
                 janela.mostrar()
 
@@ -673,12 +741,20 @@ class Painel:
         else:
             self.tutorial = Tutorial(self)
 
-    def abrir_estatisticas(self):
+    def abrir_estatisticas(self, _=None):
         from .estatisticas import Estatisticas
         if self.estatisticas:
             self.estatisticas.janela.lift()
         else:
             self.estatisticas = Estatisticas(self)
+
+    def abrir_novidades(self):
+        from .novidades import Novidades
+        if self.novidades:
+            self.novidades.janela.lift()
+        else:
+            self.novidades = Novidades(self)
+            log.info("novidades da %s na tela", VERSAO)
 
     def abrir_demo(self):
         from .demo import Demo

@@ -33,13 +33,13 @@ def testar_textos():
             assert campos(texto) == campos(en[chave]), (idioma, chave)
     # todo código de estado que o app emite tem título e ajuda; toda chave citada existe
     fonte = "\n".join((Path(__file__).parent / f"{m}.py").read_text(encoding="utf-8")
-                      for m in ("app", "captura", "visao", "painel", "tutorial", "demo", "rede", "estatisticas"))
+                      for m in ("app", "captura", "visao", "painel", "tutorial", "demo", "rede", "estatisticas", "novidades"))
     codigos = set(re.findall(r'(?:status=|\.motivo = |(?<!metodo, self)\.erro(?:, self\.detalhe)? = |cap\.detalhe = None, )"(\w+)"', fonte))
     assert len(codigos) >= 12, codigos
     for c in codigos - {"sem_dicas"}:                    # sem_dicas não vira tela: é o aviso.sem_dicas
         assert f"estado.{c}.titulo" in en and f"estado.{c}.ajuda" in en, c
     prefixos = {k.rsplit(".", 1)[0] for k in en}
-    for chave in re.findall(r'"((?:aviso|recado|menu|tutorial|demo|dica|frase|bug)\.[\w.]+)"', fonte):
+    for chave in re.findall(r'"((?:aviso|recado|menu|tutorial|demo|dica|frase|bug|estat|novidades|rodape)\.[\w.]+)"', fonte):
         assert chave in en or chave in prefixos, chave
 
 
@@ -58,6 +58,15 @@ def testar_site():
 def testar_novidades():
     assert f"## {VERSAO} (" in (RECURSOS / "CHANGELOG.md").read_text(encoding="utf-8"), "CHANGELOG.md sem a versão atual"
     assert f"<h3>{VERSAO} " in (RECURSOS / "site" / "index.html").read_text(encoding="utf-8"), "site sem as novidades da versão atual"
+    antes = textos.idioma
+    for idioma in textos.IDIOMAS:                        # a janela de novidades do app mostra essas mesmas frases
+        textos.usar(idioma)
+        assert textos.novidades(), f"sem novidades da {VERSAO} em {idioma}"
+    textos.usar(antes)
+    # instalação nova vê o guia; quem atualizou (1.1.2 não gravava a versão) vê as novidades uma vez
+    from .painel import abre_ao_iniciar
+    assert [abre_ao_iniciar(p) for p in ({}, {"idioma": "pt"}, {"tutorial_visto": True}, {"tutorial_visto": True, "versao_vista": "1.1.2"},
+                                         {"tutorial_visto": True, "versao_vista": VERSAO})] == ["tutorial", "tutorial", "novidades", "novidades", ""]
 
 
 def testar_rede():

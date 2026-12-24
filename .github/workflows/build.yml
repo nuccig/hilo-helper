@@ -80,10 +80,16 @@ jobs:
           if (Test-Path $log) { Get-Content $log }
           if ($i -eq 60) { throw "missing in the log: $esperado" }
           if (-not (Get-Process "HiLo Helper" -ErrorAction SilentlyContinue)) { throw "the app did not stay open after a silent install" }
-          # instalar por cima, com o app aberto
+          # as novidades que o app mostra são as frases do site: têm que vir no pacote
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\HiLo Helper\_internal\site\idiomas\en.json")) { throw "the installed app has no release notes (site\idiomas)" }
+          # instalar por cima, com o app aberto, de quem já usava uma versão anterior:
+          # o guia foi visto e não há versão anotada, então as novidades têm que abrir sozinhas
+          Set-Content "$env:LOCALAPPDATA\HiLo Helper\preferencias.json" '{"tutorial_visto": true}'
           Install-App
           Start-Sleep 5
           if (@(Get-Process "HiLo Helper").Count -ne 1) { throw "updating over a running app failed" }
+          for ($i = 0; $i -lt 30 -and -not (Select-String -Path $log -Pattern "novidades da .* na tela" -Quiet); $i++) { Start-Sleep 1 }
+          if ($i -eq 30) { Get-Content $log; throw "the what's new window did not open after an update" }
           Get-Process "HiLo Helper" | Stop-Process -Force
           Start-Sleep 2
           Start-Process -Wait "$env:LOCALAPPDATA\Programs\HiLo Helper\unins000.exe" "/VERYSILENT"

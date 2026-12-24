@@ -6,9 +6,10 @@ import locale
 import sys
 from pathlib import Path
 
-from .pastas import ler_preferencias
+from . import VERSAO
+from .pastas import RECURSOS, ler_preferencias
 
-IDIOMAS = {"en": "English", "pt": "Português", "es": "Español", "de": "Deutsch"}
+IDIOMAS = {"en": "English", "pt": "Português", "es": "Español", "de": "Deutsch", "ru": "Русский"}
 _TODOS = {i: json.loads((Path(__file__).parent / "idiomas" / f"{i}.json").read_text(encoding="utf-8")) for i in IDIOMAS}
 
 
@@ -38,6 +39,16 @@ def usar(novo: str):
 def t(chave: str, **valores) -> str:
     texto = _TODOS[idioma].get(chave) or _TODOS["en"].get(chave, chave)
     return texto.format(**valores) if valores else texto
+
+
+def novidades() -> list:
+    """O que mudou nesta versão, no idioma atual. São as frases do site (site/idiomas), para não escrever duas vezes."""
+    prefixo = f"novidades.{VERSAO.replace('.', '')}."
+    try:
+        tabela = json.loads((RECURSOS / "site" / "idiomas" / f"{idioma}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [frase for chave, frase in tabela.items() if chave.startswith(prefixo)]
 
 
 def tn(chave: str, n: int, **valores) -> str:

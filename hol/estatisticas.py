@@ -23,7 +23,7 @@ def resumir(runs: list) -> dict:
 
 
 def decimal(v: float) -> str:
-    return f"{v:.1f}".replace(".", "," if txt("milhar") == "." else ".")
+    return f"{v:.1f}".replace(".", "." if txt("milhar") == "," else ",")       # só o inglês usa ponto
 
 
 class Estatisticas:
