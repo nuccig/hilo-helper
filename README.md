@@ -106,6 +106,8 @@ To preview the site: `copy projeto.json site\` and `python -m http.server -d sit
   says `CHANGE_ME`.
 - `BUG_FORM_URL`: optional anonymous form. `{version}`, `{os}` and `{language}` are replaced in the link, so a Google
   Forms prefilled link works. While it is empty, the button is hidden.
+- `CONTACT_KEY`: optional [Web3Forms](https://web3forms.com) access key. The site's "Write to me" form sends the message
+  to the email that key belongs to. The key is meant to be public. While it is empty, the form is hidden.
 
 ### New cards
 

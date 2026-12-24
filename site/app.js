@@ -56,7 +56,29 @@ function ligarLinks(p) {
     a.href = links[a.dataset.link];
     a.hidden = !links[a.dataset.link];
   }
+  $("contato").hidden = !p.CONTACT_KEY;
 }
+
+// Contato: o Web3Forms entrega a mensagem por e-mail. A chave é pública por desenho (só serve para escrever ao dono).
+$("contato").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target, aviso = $("contato-aviso"), botao = form.querySelector("button");
+  const campos = Object.fromEntries([...new FormData(form)].filter(([, v]) => v));      // sem e-mail vazio
+  botao.disabled = true;
+  aviso.textContent = frase("contato.enviando");
+  try {
+    const r = await fetch("https://api.web3forms.com/submit", {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ ...campos, access_key: (await projeto).CONTACT_KEY, subject: "HiLo Helper: site", from_name: "HiLo Helper", language: idioma }),
+    });
+    if (!r.ok) throw new Error(r.status);
+    form.reset();
+    aviso.textContent = frase("contato.enviado");
+  } catch {
+    aviso.textContent = frase("contato.erro");
+  }
+  botao.disabled = false;
+});
 
 const projeto = json("projeto.json");
 async function usar(novo) {

@@ -139,6 +139,15 @@
     <p data-t="bug.texto"></p>
     <p class="acoes"><a class="botao" data-link="bug" data-t="bug.github"></a><a class="botao vazado" data-link="formulario" data-t="bug.formulario" hidden></a></p>
   </div>
+  <form class="bug contato" id="contato" hidden>
+    <h3 data-t="contato.titulo"></h3>
+    <p data-t="contato.texto"></p>
+    <label><span data-t="contato.mensagem"></span><textarea name="message" rows="5" maxlength="5000" required></textarea></label>
+    <label><span data-t="contato.email"></span><input type="email" name="email" autocomplete="email"></label>
+    <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" hidden>
+    <p class="acoes"><button class="botao" data-t="contato.enviar"></button></p>
+    <p id="contato-aviso" role="status"></p>
+  </form>
 </section>
 
 <section id="novidades">

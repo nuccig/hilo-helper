@@ -119,6 +119,11 @@ details p { margin-top: .5rem; }
 .perguntas p { max-width: 42rem; }
 .bug { display: grid; gap: .8rem; margin-top: 3rem; }
 .bug p { max-width: 42rem; }
+.contato label { display: grid; gap: .3rem; max-width: 42rem; font-weight: 700; }
+.contato textarea, .contato input { padding: .6rem .8rem; border: 2px solid var(--fraco); border-radius: 10px; background: var(--papel); color: inherit; font: inherit; }
+.contato textarea { resize: vertical; }
+.contato button { cursor: pointer; font: inherit; font-weight: 700; }
+.contato button:disabled { opacity: .6; cursor: wait; }
 
 .versoes { max-width: 44rem; margin-block: 1.6rem; }
 .versoes time { margin-left: .5rem; color: var(--fraco); font: 1rem Atkinson, sans-serif; }
