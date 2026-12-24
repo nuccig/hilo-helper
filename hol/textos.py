@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .pastas import ler_preferencias
 
-IDIOMAS = {"en": "English", "pt": "Português", "es": "Español", "de": "Deutsch"}
+IDIOMAS = {"en": "English", "pt": "Português", "es": "Español", "de": "Deutsch", "ru": "Русский"}
 _TODOS = {i: json.loads((Path(__file__).parent / "idiomas" / f"{i}.json").read_text(encoding="utf-8")) for i in IDIOMAS}
 
 
