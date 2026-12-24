@@ -11,3 +11,5 @@ build/
 dist/
 _site/
 site/projeto.json
+# página local da /fechar-rodada
+/.rodada/
