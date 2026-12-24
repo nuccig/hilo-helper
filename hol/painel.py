@@ -754,6 +754,7 @@ class Painel:
             self.novidades.janela.lift()
         else:
             self.novidades = Novidades(self)
+            log.info("novidades da %s na tela", VERSAO)
 
     def abrir_demo(self):
         from .demo import Demo
