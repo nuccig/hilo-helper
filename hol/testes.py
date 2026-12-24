@@ -21,7 +21,7 @@ import numpy as np
 from . import VERSAO, captura, rede, textos
 from .app import Ajudante, Conselho, Fim, Firme, Runs, carregar_config
 from .pastas import DADOS, PROJETO, RECURSOS
-from .visao import LADO, LADO_MINI, MATIZ, Caixa, Dica, Leitor, Leitura
+from .visao import LADO, LADO_MINI, MESMO_DESENHO, Caixa, Dica, Leitor, Leitura
 
 
 def testar_textos():
@@ -293,11 +293,12 @@ def testar_dicas(leitor):
 
     arquivos = sorted((RECURSOS / "testes" / "dicas").glob("*.png"))
     assert arquivos, "faltam os recortes de testes/dicas"
+    de_par = {t for _, matiz in MESMO_DESENHO for t in matiz}
     for arq in arquivos:
         campo, valor, _ = arq.stem.split("-")
         rec, certo = cv2.imread(str(arq)), (campo, int(valor) if valor.isdigit() else valor)
         d = ler(rec)
-        if (d.campo, d.valor) != certo or d.conf < leitor.nota_minima or (campo == "clube" or valor in MATIZ) and d.alternativas:
+        if (d.campo, d.valor) != certo or d.conf < leitor.nota_minima or (campo == "clube" or valor in de_par) and d.alternativas:
             falhas.append(f"{arq.name}: leu {d.campo} {d.valor} {d.alternativas}, nota {d.conf:.3f}, 2º {d.segundo}")
         if campo != "clube":                             # bandeiras e cartas parecidas passam do corte por natureza
             continue
@@ -311,18 +312,23 @@ def testar_dicas(leitor):
         for i, modelos in fora.items():
             banco.rgba[i] = modelos
 
-    # Ouro e bronze, com a arte da base: a cor separa os dois, mesmo com a carta ainda aparecendo; no meio do caminho, dúvida.
-    ouro, bronze = (cv2.imread(str(DADOS / "assets" / "tipos" / f"{t}.png"), cv2.IMREAD_UNCHANGED) for t in MATIZ)
-    meio = cv2.addWeighted(ouro, 0.5, bronze, 0.5, 0)
-    for arte, certo, opacidades in ((ouro, "rare_gold", (1.0, 0.8)), (bronze, "rare_bronze", (1.0, 0.8)), (meio, None, (1.0,))):
-        cor, alfa = banco._escalar(banco._normalizar(arte), 0.66)
+    # Tipos de mesmo desenho, com a arte da base: a cor separa os dois, mesmo com a carta ainda aparecendo.
+    # Ouro e bronze no meio do caminho: dúvida.
+    def desenhada(arte, opacidade=1.0):
+        cor, _ = banco._escalar(banco._normalizar(arte), 0.66)
         h, w = cor.shape[:2]
-        for opacidade in opacidades:
-            rec = np.full((LADO, LADO, 3), (30, 8, 18), np.float32) * (1 - opacidade)
-            y, x = (LADO - h) // 2, (LADO - w) // 2
-            rec[y:y + h, x:x + w] += cor * opacidade
-            d = ler(rec.astype(np.uint8))
-            assert {d.valor, *d.alternativas} == ({certo} if certo else set(MATIZ)), (certo, opacidade, d)
+        rec = np.full((LADO, LADO, 3), (30, 8, 18), np.float32) * (1 - opacidade)
+        y, x = (LADO - h) // 2, (LADO - w) // 2
+        rec[y:y + h, x:x + w] += cor * opacidade
+        return ler(rec.astype(np.uint8))
+
+    artes = {t: cv2.imread(str(DADOS / "assets" / "tipos" / f"{t}.png"), cv2.IMREAD_UNCHANGED) for t in de_par}
+    for certo, arte in artes.items():
+        for opacidade in (1.0, 0.8):
+            d = desenhada(arte, opacidade)
+            assert (d.valor, d.alternativas) == (certo, []), (certo, opacidade, d)
+    d = desenhada(cv2.addWeighted(artes["rare_gold"], 0.5, artes["rare_bronze"], 0.5, 0))
+    assert {d.valor, *d.alternativas} == {"rare_gold", "rare_bronze"}, d
     leitor._memo.clear()
     todas = [n[:2] for n in banco.identificar(cv2.imread(str(arquivos[0])), pre=len(banco))]
     assert len(todas) == len(set(todas)), "duas referências do mesmo clube viraram dois candidatos"
