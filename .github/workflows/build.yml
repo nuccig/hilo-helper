@@ -80,6 +80,8 @@ jobs:
           if (Test-Path $log) { Get-Content $log }
           if ($i -eq 60) { throw "missing in the log: $esperado" }
           if (-not (Get-Process "HiLo Helper" -ErrorAction SilentlyContinue)) { throw "the app did not stay open after a silent install" }
+          # as novidades que o app mostra são as frases do site: têm que vir no pacote
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\HiLo Helper\_internal\site\idiomas\en.json")) { throw "the installed app has no release notes (site\idiomas)" }
           # instalar por cima, com o app aberto
           Install-App
           Start-Sleep 5
