@@ -78,6 +78,8 @@
   "bug.formulario": "Report without an account",
 
   "novidades.titulo": "What's new",
+  "novidades.112.heritage": "Tells Heritage from Hall of FUT Upgraded instead of showing \"Heritage or Hall of FUT Upgraded\".",
+  "novidades.112.alemao": "Revised German: the game's own words, such as Skip, stay in English.",
   "novidades.111.janela": "With the phone window maximized, clues no longer go missing when HiLo Helper sits next to the phone picture.",
   "novidades.111.preta": "A moment of black screen on the phone no longer stops the app from reading the phone window while other windows cover it.",
   "novidades.110.travou": "Fixes rounds where the app got stuck on \"Revealing\" and never answered.",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 (2026-12-24)
+
+- Tells Heritage from Hall of FUT Upgraded instead of showing "Heritage or Hall of FUT Upgraded".
+- German revised by [japanosweb-design](https://github.com/japanosweb-design): the game's own words, such as Skip, stay in English.
+
 ## 1.1.1 (2026-12-22)
 
 - With the phone window maximized, clues no longer go missing when HiLo Helper sits next to the phone picture.
