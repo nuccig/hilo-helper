@@ -5,8 +5,8 @@ igual a origin/fase/27-android na abertura).
 
 | Fase | Status | Início | Fim | Notas |
 | --- | --- | --- | --- | --- |
-| spec | WIP | 2026-12-25 17:03 | | gate Python verde na base (exit 0, "tudo certo") |
-| plan+tasks | TODO | | | |
+| spec | DONE | 2026-12-25 17:03 | 2026-12-25 17:25 | aprovada; D1 id hilohelper, D2 min API 30, D3 sem telemetria do ORT; gate Python verde na base |
+| plan+tasks | WIP | 2026-12-25 17:25 | | |
 | implement | TODO | | | |
 | verify | TODO | | | |
 | code-review | TODO | | | |

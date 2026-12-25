@@ -1,6 +1,6 @@
 ---
 title: Android nucleus - the reading and the math in Kotlin, checked against the PC
-status: draft
+status: approved
 created: 2026-12-25
 ---
 
@@ -67,7 +67,7 @@ leitura e a conta precisam existir em Kotlin, com uma prova automática de que l
 - [ ] **AC-009** — **WHILE** o job do Android está vermelho **THEN** o rascunho do release do Windows continua sendo
   criado numa tag.
 - [ ] **AC-010** — **WHILE** o app Android existe **THEN** o APK não contém a telemetria do ONNX Runtime, e o
-  OCR funciona sem ela. Vale o que D3 decidir.
+  OCR funciona sem ela.
 
 ### Post-condition (AFTER/THEN)
 
@@ -86,13 +86,12 @@ leitura e a conta precisam existir em Kotlin, com uma prova automática de que l
 - O emulador `hilo` tem o jogo e o login do dono: nada de apagar dados nem desinstalar `com.trivela.madfut`.
 - O PR vai para `fase/27-android` e não mergeia nesta run.
 
-## Decisões
+## Decisões (aprovadas pelo dono em 2026-12-25)
 
-- **D1 — app id.** Definitivo depois do primeiro APK. Android não aceita hífen, então não pode ser o do Mac
-  (`io.github.nuccig.hilo-helper`).
-- **D2 — Android mínimo.** O ONNX Runtime pede API 24. O alvo é API 35, a imagem testada na #19.
-- **D3 — telemetria do ONNX Runtime.** O pacote 1.32.0 traz um provedor que inicia telemetria quando o app
-  abre e pede acesso à internet.
+- **D1 — app id:** `io.github.nuccig.hilohelper`. É o do Mac sem o hífen, que o Android não aceita.
+- **D2 — SDK:** mínimo API 30 (Android 11), alvo API 35 (Android 15). Só o 15 é testado.
+- **D3 — telemetria:** o `TelemetryInitializer` do ONNX Runtime sai do app, e com ele as permissões
+  `INTERNET` e `ACCESS_NETWORK_STATE`. A de internet volta na #22, com o download das cartas.
 
 ## Prior decisions
 
