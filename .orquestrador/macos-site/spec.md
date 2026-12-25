@@ -1,6 +1,6 @@
 ---
 title: macOS (experimental) — site, README, bug form and release notes
-status: draft
+status: approved
 created: 2026-12-25
 issue: 18
 ---
@@ -48,7 +48,7 @@ primeira abertura.
 
 - [ ] **AC-001** — **WHEN** a pessoa abre o site em qualquer dos 5 idiomas **THEN** a lista de sistemas mostra, na
       linha do macOS, o botão de download, o selo "experimental" e os requisitos: Apple Silicon e macOS 15 ou mais novo.
-- [ ] **AC-002** — **WHEN** a pessoa clica no botão de Mac **THEN** ela vai para o endereço escolhido em D2.
+- [ ] **AC-002** — **WHEN** a pessoa clica no botão de Mac **THEN** o navegador baixa `HiLo-Helper-macOS.zip` do último release (D2).
 - [ ] **AC-003** — **WHEN** a pessoa lê o bloco de Mac **THEN** ela encontra, nesta ordem: baixar e abrir o zip,
       liberar o app com "Open Anyway", permitir a gravação de tela e reabrir, mostrar o celular no Mac.
 - [ ] **AC-004** — **WHEN** a pessoa lê o bloco de Mac **THEN** ele diz que ninguém testou num Mac real, pede o
@@ -78,11 +78,13 @@ primeira abertura.
   resolve isso sem filtro. Filtrar deixaria a janela vazia no Windows numa versão só de Mac.
 - Chave `baixar.mac`: só `site/index.html`.
 
-## Decisões do gate
+## Decisões do gate (2026-12-25)
 
-- **D1** — onde o Mac aparece no site.
-- **D2** — destino do botão de Mac.
-- **D3** — entrada de versão nova.
+- **D1** — bloco próprio de Mac depois dos passos do Windows, com a âncora `#mac`. Sob o botão do topo entra uma linha
+  pequena que leva a ele.
+- **D2** — o botão vai direto a `releases/latest/download/HiLo-Helper-macOS.zip`. O dono aceita o erro 404 enquanto o
+  último release não tiver o arquivo.
+- **D3** — esta run cria a versão 1.3.0: `VERSAO`, `CHANGELOG.md` e `novidades` nos 5 idiomas. Tag e release continuam fora.
 
 Decidido na spec, como a issue pede: **sem campo novo de plataforma no formulário**. `rede.sistema()` já manda
 `macOS 15.x (arm64)` no campo "Operating system". O que falta é o formulário aberto à mão, que hoje só cita Windows.
