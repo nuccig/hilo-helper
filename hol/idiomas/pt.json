@@ -116,6 +116,8 @@
   "estado.sem_janela.ajuda": "Espelhe o celular ou abra Menu, Guia de configuração.",
   "estado.minimizada.titulo": "Está minimizada",
   "estado.minimizada.ajuda": "Restaure a janela do celular para eu enxergar o jogo.",
+  "estado.sem_permissao.titulo": "Não enxergo a tela",
+  "estado.sem_permissao.ajuda": "Abra Menu, Guia de configuração, para liberar a gravação de tela.",
   "estado.janela_pequena.titulo": "Janela pequena",
   "estado.janela_pequena.ajuda": "Aumente a janela do celular para eu conseguir ler.",
   "estado.so_windows.titulo": "Só no Windows",

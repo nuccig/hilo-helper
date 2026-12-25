@@ -116,6 +116,8 @@
   "estado.sem_janela.ajuda": "Duplica el móvil o abre Menú, Guía de configuración.",
   "estado.minimizada.titulo": "Está minimizada",
   "estado.minimizada.ajuda": "Restaura la ventana del móvil para que vea el juego.",
+  "estado.sem_permissao.titulo": "No veo la pantalla",
+  "estado.sem_permissao.ajuda": "Abre Menú, Guía de configuración, para permitir la grabación de pantalla.",
   "estado.janela_pequena.titulo": "Ventana pequeña",
   "estado.janela_pequena.ajuda": "Agranda la ventana del móvil para que pueda leerla.",
   "estado.so_windows.titulo": "Solo en Windows",

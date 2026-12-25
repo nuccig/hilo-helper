@@ -116,6 +116,8 @@
   "estado.sem_janela.ajuda": "Mirror your phone, or open Menu, Setup guide.",
   "estado.minimizada.titulo": "It's minimized",
   "estado.minimizada.ajuda": "Restore the phone window so I can see the game.",
+  "estado.sem_permissao.titulo": "Can't see the screen",
+  "estado.sem_permissao.ajuda": "Open Menu, Setup guide, to allow screen recording.",
   "estado.janela_pequena.titulo": "Window too small",
   "estado.janela_pequena.ajuda": "Enlarge the phone window so I can read it.",
   "estado.so_windows.titulo": "Windows only",

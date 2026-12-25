@@ -102,6 +102,71 @@ jobs:
           path: dist/HiLo-Helper-Setup.exe
           retention-days: 7
 
+  # Experimental: deixa o PR vermelho quando falha, mas não segura o release do Windows (ver draft-release).
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: "**/requirements.txt"
+      - run: pip install -r requirements.txt
+
+      - name: Get cards package
+        run: |
+          mkdir cartas
+          gh release download cards --pattern "cards.*" --dir cartas
+          python - <<'PY'
+          import json, pathlib
+          from hol import rede
+          rede.instalar_cartas(pathlib.Path("cartas/cards.zip").read_bytes(), json.loads(pathlib.Path("cartas/cards.json").read_text()))
+          PY
+
+      - name: Self-test
+        run: python -m hol.testes --completo
+
+      - name: List windows
+        run: |
+          open .
+          sleep 5
+          janelas=$(python -m hol.app --listar-janelas)
+          echo "$janelas"
+          [ -n "$janelas" ] || { echo "::error::No window listed"; exit 1; }
+
+      - name: Open the app
+        run: |
+          python -m hol &
+          app=$!
+          trap 'screencapture -x macos-screen.png; kill $app 2>/dev/null || true' EXIT
+          log=registros/ajudante.log
+          for _ in $(seq 90); do
+            grep -q "pronto em" "$log" 2>/dev/null && break
+            kill -0 $app 2>/dev/null || break
+            sleep 1
+          done
+          sleep 5          # tempo para um erro da janelinha aparecer
+          cat "$log" || true
+          grep -q "pronto em" "$log" || { echo "::error::The app did not get ready"; exit 1; }
+          kill -0 $app || { echo "::error::The app closed"; exit 1; }
+          ! grep -E "ERROR|CRITICAL" "$log" || { echo "::error::Errors in the log"; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: macos-screen
+          path: macos-screen.png
+          retention-days: 7
+
+  # needs só o windows, de propósito: o macOS é experimental e uma falha nele não segura o rascunho do release.
   draft-release:
     if: github.ref_type == 'tag'
     needs: windows

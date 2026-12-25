@@ -7,9 +7,13 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
+import plistlib
 import re
+import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -270,6 +274,9 @@ def testar_captura():
     apagado = np.zeros((40, 60), bool)
     apagado[:10, :20] = apagado[30:, 50:] = True
     assert (foto.max(axis=2) == np.where(apagado, 0, 200)).all()
+    _testar_janelas_mac()
+    if captura.EH_MAC:
+        _testar_captura_mac()
     if not captura.EH_WINDOWS:
         return
     import ctypes
@@ -289,6 +296,108 @@ def testar_captura():
         assert cap.capturar() is aceso and cap.metodo == "direta", "um quadro preto aposentou a captura direta"
     finally:
         captura._printwindow, captura._minhas_janelas = guardado
+
+
+def _testar_janelas_mac():
+    """As regras do macOS com janelas inventadas: rodam em qualquer sistema."""
+    eu = os.getpid()
+
+    def janela(numero, pid, dono, nome="", camada=0, alfa=1.0, larg=400, alt=800):
+        return {"kCGWindowNumber": numero, "kCGWindowOwnerPID": pid, "kCGWindowOwnerName": dono, "kCGWindowName": nome,
+                "kCGWindowLayer": camada, "kCGWindowAlpha": alfa, "kCGWindowBounds": {"X": 10, "Y": 20, "Width": larg, "Height": alt}}
+
+    apps = {1: ("com.apple.ScreenContinuity", "iPhone Mirroring"), 2: ("", "scrcpy"), 3: ("com.apple.finder", "Finder")}
+    iphone = janela(11, 1, "iPhone Mirroring", "Видеоповтор iPhone")
+    auxiliar = janela(12, 1, "iPhone Mirroring", "aux", larg=200, alt=100)
+    android = janela(21, 2, "scrcpy", "SM-G991B", larg=300, alt=600)
+    finder = janela(31, 3, "Finder", camada=3, larg=900, alt=900)
+    fora = [janela(41, eu, "Python", "HiLo Helper", camada=25), janela(42, 4, "Dock", camada=20),
+            janela(43, 4, "Fundo", camada=-1), janela(44, 4, "Invisível", alfa=0.0), janela(45, eu, "Python", "guia")]
+    na_tela, todas = [], []
+    guardado = {n: getattr(captura, n) for n in ("EH_MAC", "_info_mac", "_app_mac", "tem_permissao", "_foto_mac")}
+    captura.EH_MAC = True
+    captura._info_mac = lambda tudo=False: todas if tudo else na_tela
+    captura._app_mac = lambda pid: apps.get(pid, ("", ""))
+    captura.tem_permissao = lambda: True
+    try:
+        na_tela[:] = [*fora, finder, auxiliar, iphone, android]
+        assert captura.listar_janelas() == [(31, "Finder"), (12, "aux"), (11, "Видеоповтор iPhone"), (21, "SM-G991B")]
+        assert captura._minhas_janelas() == [(10, 20, 410, 820)] * 2, "as janelas do app, em qualquer camada"
+        todas[:] = [*na_tela, janela(51, 5, "SemApp")]
+        assert [captura.programa(n) for n in (11, 21, 51, 99)] == ["com.apple.screencontinuity", "scrcpy", "semapp", ""]
+
+        cap = captura.CapturaJanela(["AirMirror"])
+        assert cap._achar() == (11, "Видеоповтор iPhone"), "pelo programa, e a maior janela dele"
+        assert captura.janela_do_celular("android") == (21, "SM-G991B")
+        assert captura.CapturaJanela("finder")._achar() == (31, "Finder"), "a janela escolhida à mão ganha"
+
+        # direta e, se ela falha ou sai preta (None), a tela
+        captura._foto_mac = lambda cache, numero, caixa, direta: None if direta else (numero, caixa)
+        assert cap.capturar() == (11, (10, 20, 400, 800)) and (cap.metodo, cap.erro) == ("tela", "")
+
+        na_tela[:] = [finder]
+        todas[:] = [finder, iphone]
+        assert cap.capturar() is None and cap.erro == "minimizada"
+        todas[:] = [finder, auxiliar]
+        assert cap.capturar() is None and cap.erro == "sem_janela", "janela auxiliar escondida não é o celular minimizado"
+        na_tela[:] = [iphone]
+        captura.tem_permissao = lambda: False
+        assert cap.capturar() is None and cap.erro == "sem_permissao"
+    finally:
+        for nome, valor in guardado.items():
+            setattr(captura, nome, valor)
+
+
+def _testar_captura_mac():
+    """No Mac de verdade: o identificador do iPhone Mirroring e a foto da janela de outro processo."""
+    plist = Path("/System/Applications/iPhone Mirroring.app/Contents/Info.plist")
+    if plist.exists():
+        identificador = plistlib.loads(plist.read_bytes())["CFBundleIdentifier"]
+        assert identificador.lower() == captura.CELULAR_MAC["iphone"], identificador
+    else:
+        print("iPhone Mirroring não existe neste Mac: identificador não conferido")
+    if not captura.tem_permissao():
+        print("captura real: SEM permissão neste Mac")
+        return
+    import tkinter as tk
+    # outro processo: esquerda vermelha, direita azul
+    alvo = subprocess.Popen([sys.executable, "-c", (
+        "import tkinter as tk\n"
+        "r = tk.Tk(); r.title('HiLo alvo'); r.geometry('360x480+200+120'); r.configure(bg='#0000ff')\n"
+        "tk.Frame(r, bg='#ff0000').place(x=0, y=0, relwidth=0.5, relheight=1)\n"
+        "r.lift(); r.mainloop()\n")])
+    raiz = None
+    try:
+        def girar(segundos):
+            fim = time.monotonic() + segundos
+            while time.monotonic() < fim:
+                raiz.update()
+                time.sleep(0.05)
+
+        raiz = tk.Tk()                                   # a janela do próprio teste, verde, por cima da outra
+        raiz.title("HiLo por cima")
+        raiz.geometry("360x480+200+120")
+        raiz.configure(bg="#00ff00")
+        raiz.attributes("-topmost", True)
+        prazo = time.monotonic() + 30
+        while not any(t == "HiLo alvo" for _, t in captura.listar_janelas()):
+            assert time.monotonic() < prazo and alvo.poll() is None, captura.listar_janelas()
+            girar(0.5)
+        girar(2)
+        cap = captura.CapturaJanela("HiLo alvo")
+        for metodo, direta_em in (("direta", 0.0), ("tela", float("inf"))):
+            cap._direta_em = direta_em
+            img = cap.capturar()
+            assert img is not None and cap.metodo == metodo, (metodo, cap.metodo, cap.erro)
+            h, w = img.shape[:2]
+            print(f"captura real: {metodo} {w}x{h}")
+            for x, cor in ((w // 4, (0, 0, 255)), (3 * w // 4, (255, 0, 0))):          # BGR
+                lida = img[int(h * 0.6), x]
+                assert np.abs(lida.astype(int) - cor).max() < 60, (metodo, x, lida)
+    finally:
+        alvo.kill()
+        if raiz:
+            raiz.destroy()
 
 
 def testar_dicas(leitor):
@@ -359,6 +468,10 @@ def testar_leitura():
         lidas = {d.campo: d.valor for d in c.leitura.dicas}
         assert (c.veredito, c.leitura.stat, c.leitura.atual) == (r["veredito"], r["stat"], r["stats"][r["stat"]]), (r, c)
         assert lidas == r["dicas"] and not c.avisos, (r, lidas, c.avisos)
+
+    # A foto da janela no Mac traz a barra de título, clara: a rodada sai igual.
+    c = aj.analisar(np.vstack([np.full((28, cel.shape[1], 3), 236, np.uint8), cel]))
+    assert (c.veredito, {d.campo: d.valor for d in c.leitura.dicas}, c.avisos) == (r["veredito"], r["dicas"], []), c
 
     # Espelhamento em tela cheia, fotografado da tela: celular no meio das barras pretas e a janelinha, acesa,
     # colada nele. Apagada da foto, o recorte é só o celular e a rodada sai igual.

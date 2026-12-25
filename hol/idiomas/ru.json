@@ -116,6 +116,8 @@
   "estado.sem_janela.ajuda": "Выведи экран телефона на ПК или открой Меню, Руководство по настройке.",
   "estado.minimizada.titulo": "Окно свёрнуто",
   "estado.minimizada.ajuda": "Разверни окно телефона, чтобы было видно игру.",
+  "estado.sem_permissao.titulo": "Не вижу экран",
+  "estado.sem_permissao.ajuda": "Открой Меню, Руководство по настройке, чтобы разрешить запись экрана.",
   "estado.janela_pequena.titulo": "Окно слишком мало",
   "estado.janela_pequena.ajuda": "Увеличь окно телефона, чтобы его можно было прочитать.",
   "estado.so_windows.titulo": "Только Windows",
