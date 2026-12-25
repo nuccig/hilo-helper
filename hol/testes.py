@@ -22,7 +22,7 @@ from urllib.parse import parse_qs, urlsplit
 import cv2
 import numpy as np
 
-from . import VERSAO, captura, rede, textos
+from . import VERSAO, captura, pastas, rede, textos
 from .app import Ajudante, Conselho, Fim, Firme, Runs, carregar_config
 from .pastas import DADOS, PROJETO, RECURSOS
 from .visao import LADO, LADO_MINI, MESMO_DESENHO, Caixa, Dica, Leitor, Leitura
@@ -45,6 +45,79 @@ def testar_textos():
     prefixos = {k.rsplit(".", 1)[0] for k in en}
     for chave in re.findall(r'"((?:aviso|recado|menu|tutorial|demo|dica|frase|bug|estat|novidades|rodape)\.[\w.]+)"', fonte):
         assert chave in en or chave in prefixos, chave
+
+
+def testar_mac():
+    """A camada do macOS, ligada e desligada à força: roda em qualquer sistema."""
+    en = textos._TODOS["en"]
+    for chave in en:
+        assert not chave.endswith(".mac") or chave[:-4] in en, chave
+    # as chaves que o guia monta na hora escapam da regex de testar_textos
+    guia = [f"tutorial.{q}.{f}" for q in ("celular", "iphone", "android", "jogar") for f in ("titulo", "texto")]
+    guia += [f"tutorial.{q}.{n}{d}" for q in ("iphone", "android") for n in (1, 2, 3) for d in ("", ".dica")]
+    guia += [f"tutorial.{q}.link" for q in ("iphone", "android")]
+    guia += [f"tutorial.celular.{q}{c}" for q in ("iphone", "android") for c in ("", ".como")]
+    guia += [f"tutorial.passo.{n}" for n in ("celular", "espelhar", "jogar")]
+    guia += [f"tutorial.estado.sem_janela.{q}" for q in ("iphone", "android")]
+    guia += [f"tutorial.estado.{e}" for e in ("sem_celular", "minimizada", "janela_pequena", "apertado", "achou", "sem_permissao")]
+    guia += [f"tutorial.jogar.{v}" for v in ("ACIMA", "ABAIXO", "PULAR")]
+    guia += ["tutorial.abrir_ajustes", "tutorial.outra_janela", "selo.experimental"]
+    proibido = re.compile(r"AirMirror|Windows|\.exe|\b(PC|ПК)\b")
+    antes = textos.idioma, pastas.EH_MAC
+    try:
+        for mac in (False, True):
+            pastas.EH_MAC = mac
+            for idioma, tabela in textos._TODOS.items():
+                textos.usar(idioma)
+                for chave in guia:
+                    assert textos.t(chave) != chave, (mac, idioma, chave)
+                for chave in tabela:
+                    if chave.endswith(".mac"):
+                        continue
+                    if not mac:
+                        assert textos.t(chave) == tabela[chave], (idioma, chave)
+                    elif chave.startswith(("tutorial.", "estado.", "menu.", "recado.")) and not chave.startswith("estado.so_windows."):
+                        assert not proibido.search(textos.t(chave)), (idioma, chave, textos.t(chave))
+        textos.usar("en")
+        assert textos.t("menu.bug") == "Tell me what broke"
+
+        # pasta do usuário nas duas plataformas
+        casa = Path("casa")
+        assert pastas.pasta_usuario("darwin", {}, casa) == casa / "Library" / "Application Support" / "HiLo Helper"
+        assert pastas.pasta_usuario("win32", {"LOCALAPPDATA": "local"}, casa) == Path("local") / "HiLo Helper"
+        assert pastas.pasta_usuario("win32", {}, casa) == casa / "HiLo Helper"
+
+        if sys.platform == "darwin":                     # no Mac de verdade: as chamadas que o app protege aparecem no log
+            from AppKit import NSWorkspace
+            from Foundation import NSLocale
+            print("macOS: idiomas", list(NSLocale.preferredLanguages()), "| reduzir movimento",
+                  NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceMotion(), "|", rede.sistema())
+
+        guardado = rede.platform, rede.INSTALADO
+        rede.platform = SimpleNamespace(mac_ver=lambda: ("15.7", ("", "", ""), ""), machine=lambda: "arm64")
+        rede.INSTALADO = True
+        try:
+            assert rede.sistema() == "macOS 15.7 (arm64)"
+            assert not rede.atualiza_sozinho({"url": "u", "sha256": "s"})
+        finally:
+            rede.platform, rede.INSTALADO = guardado
+
+        # o Mac diz o idioma pelo Foundation; sem ele, o app abre assim mesmo
+        guardado = sys.modules.get("Foundation")
+        try:
+            for preferidos, esperado in ((["pt-BR", "en-US"], "pt"), (["ru-RU"], "ru"), (["fr-FR"], "en")):
+                sys.modules["Foundation"] = SimpleNamespace(NSLocale=SimpleNamespace(preferredLanguages=lambda p=preferidos: p))
+                assert textos.detectar() == esperado, preferidos
+            sys.modules["Foundation"] = None                 # None faz o import falhar
+            assert textos.detectar() in textos.IDIOMAS
+        finally:
+            if guardado is None:
+                sys.modules.pop("Foundation", None)
+            else:
+                sys.modules["Foundation"] = guardado
+    finally:
+        textos.usar(antes[0])
+        pastas.EH_MAC = antes[1]
 
 
 def testar_site():
@@ -601,6 +674,7 @@ def testar_leitura():
 
 def main() -> int:
     testar_textos()
+    testar_mac()
     testar_site()
     testar_novidades()
     testar_rede()

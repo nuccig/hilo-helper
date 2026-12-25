@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Mac guide, badge, menu item, fonts and paths
-status: pending
+status: done
 depends_on: [001]
 covers: [AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-014]
 created: 2026-12-24

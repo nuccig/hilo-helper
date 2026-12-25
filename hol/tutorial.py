@@ -11,7 +11,7 @@ import webbrowser
 import cv2
 from PIL import Image, ImageDraw, ImageTk
 
-from . import captura, textos
+from . import captura, pastas, textos
 from .pastas import gravar_preferencias, ler_preferencias
 from .textos import t as txt
 from .visao import Leitor
@@ -20,6 +20,8 @@ log = logging.getLogger("hol")
 FUNDO, TINTA, FRACO, LILAS, ROXO = "#ffffff", "#231942", "#5d5678", "#e7e2f5", "#5b3fc0"
 LINKS = {"iphone": "https://apps.microsoft.com/detail/9PNB5DCZS125",
          "android": "https://github.com/Genymobile/scrcpy/blob/master/doc/windows.md"}
+LINKS_MAC = {"iphone": "https://support.apple.com/120421",
+             "android": "https://github.com/Genymobile/scrcpy/blob/master/doc/macos.md"}
 PASSOS = ("celular", "espelhar", "jogar")
 LARG, ALT, MARGEM = 660, 634, 32
 TELA_CEL = (152, 308)                          # a tela dentro do celular desenhado no passo 2
@@ -238,7 +240,7 @@ class Tutorial:
             self._texto(txt(f"tutorial.{qual}.{n}"), 15, "Segoe UI Semibold", pai=dentro, larg=335).pack(fill="x")
             self._texto(txt(f"tutorial.{qual}.{n}.dica"), 13, cor=FRACO, pai=dentro, larg=335).pack(fill="x")
             if n == 1:
-                b = Botao(p, dentro, lambda: webbrowser.open(LINKS[qual]))
+                b = Botao(p, dentro, lambda: webbrowser.open((LINKS_MAC if pastas.EH_MAC else LINKS)[qual]))
                 b.rotular(txt(f"tutorial.{qual}.link"))
                 b.pack(anchor="w", pady=(px(7), 0))
         self.vista, self.cap = None, None
@@ -249,6 +251,8 @@ class Tutorial:
         janelas = captura.listar_janelas()
         if self.titulo_janela and any(self.titulo_janela == t for _, t in janelas):
             return self.titulo_janela
+        if pastas.EH_MAC:                              # pelo programa: o título muda com o idioma do sistema
+            return (captura.janela_do_celular(self.celular) or (0, ""))[1]
         if self.celular == "iphone":
             return next((t for _, t in janelas if "airmirror" in t.lower()), "")
         return next((t for h, t in janelas if captura.programa(h) == "scrcpy.exe"), "")      # o título é o modelo do aparelho
@@ -258,7 +262,9 @@ class Tutorial:
         if not self.tela.winfo_exists():
             return
         img, estado, titulo = None, "sem_janela", self._alvo()
-        if titulo:
+        if not captura.tem_permissao():
+            estado = "sem_permissao"
+        elif titulo:
             if self.cap is None or self.cap.titulos != [titulo.lower()]:
                 self.cap = captura.CapturaJanela(titulo)
             self.titulo_janela = titulo
@@ -311,11 +317,13 @@ class Tutorial:
         t.create_image(0, 0, anchor="nw", image=p._imagem(
             "guia_faixa", larg, 44, lambda d, e: d.rounded_rectangle((0, 0, larg * e - 1, 44 * e - 1), 10 * e, fill=fundo)))
         t.create_text(px(16), px(22), anchor="w", text=txt(chave), fill=tinta, font=p.fonte(14, "Segoe UI Semibold"))
-        outra = t.create_text(px(larg - 16), px(22), anchor="e", text=txt("tutorial.outra_janela"), fill=tinta,
+        permitir = estado == "sem_permissao"          # sem a permissão não há janela para escolher
+        outra = t.create_text(px(larg - 16), px(22), anchor="e", fill=tinta,
+                              text=txt("tutorial.abrir_ajustes" if permitir else "tutorial.outra_janela"),
                               font=p.fonte(13, "Segoe UI Semibold"), tags="outra")
         x0, _, x1, y1 = t.bbox(outra)
         t.create_line(x0, y1, x1, y1, fill=tinta)
-        t.tag_bind("outra", "<Button-1>", self._janelas)
+        t.tag_bind("outra", "<Button-1>", (lambda _: captura.pedir_permissao()) if permitir else self._janelas)
         t.tag_bind("outra", "<Enter>", lambda _: t.config(cursor="hand2"))
         t.tag_bind("outra", "<Leave>", lambda _: t.config(cursor=""))
         self.b_avancar.principal = self.achou
