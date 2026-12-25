@@ -98,6 +98,8 @@ atualizar_dados.bat          downloads new promos (--tudo: everything)
 
 The installed app keeps cards, settings, your run history (`registros\runs.csv`) and a text log in `%LOCALAPPDATA%\HiLo Helper`. It saves no screenshots.
 
+To preview the site: `copy projeto.json site\` and `python -m http.server -d site`.
+
 ### Android (experimental)
 
 `android/` holds the reading and the math in Kotlin, with no screen yet. The PC app is the reference: `android/preparar.py`
@@ -112,8 +114,6 @@ in `dados/`. From the repository root, in Git Bash:
 cd android && ./gradlew assembleDebug --console=plain                  # build
 cd android && ./gradlew connectedDebugAndroidTest --console=plain      # test on the emulator
 ```
-
-To preview the site: `copy projeto.json site\` and `python -m http.server -d site`.
 
 ### Links (`projeto.json`)
 

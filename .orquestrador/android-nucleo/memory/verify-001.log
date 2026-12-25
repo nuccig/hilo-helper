@@ -1,0 +1,30 @@
+VERIFY 001 — SHA 749cfbbab2a29fe58ed80f7e62e108844ba1f321
+
+Gate (run-gate.ps1, summary.json): green=true, dirty=0, head_moved=false
+  .venv/Scripts/python -m hol.testes --completo -> exit 0
+
+Suíte no emulador hilo (API 35, x86_64): ./gradlew connectedDebugAndroidTest
+  1a tentativa do controller: exit 1, "SDK location not found" (faltava ANDROID_HOME). Não conta.
+  2a, com ANDROID_HOME e os resultados antigos apagados: exit 0, 25 testes, 0 falhas, 0 erros, 0 pulados, 1m48s.
+CI no mesmo SHA: Android 51855206241 success, 25 testes, golden gerado no Linux; Build 51855206333 success.
+
+Prova negativa (AC-008): sem ouro/img/circulos-duas-painel.png -> exit 1, caem
+  ReconhecerTest.manifestoBateComOsArquivos e LeitorTest.circulosComoNoPc. Arquivo de volta -> exit 0 (ReconhecerTest).
+APK debug novo: aapt2 não lista permissão nem telemetria, provider, INTERNET ou NETWORK no manifesto.
+
+| AC | Evidência |
+| --- | --- |
+| 001 recortes | LeitorTest.recortesComoNoPc, 39 casos |
+| 002 rodadas da demo | AjudanteTest.rodadasComoNoPc: as 3 da demo, mais barras e celular |
+| 003 dica única, lista, descartada, sem dica, empate | MotorTest.preverComoNoPc 549 casos; AjudanteTest.analisarComLeituraProntaComoNoPc 58 casos, exige certeza, descartada, sem dica e dividido |
+| 004 job em PR | runs do CI acima; filtro de caminhos em android.yml |
+| 005 sem o clube | LeitorTest e BancoDicasTest.semOClubeComoNoPc, 16 casos |
+| 006 placar, recorde, rótulos | LeitorTest.placarRecordeERotulosComoNoPc |
+| 006 pulos | LeitorTest.pulosComoNoPc |
+| 006 círculos | LeitorTest.circulosComoNoPc, com e sem candidatos injetados |
+| 007 barras pretas | rodada-barras em rodadasComoNoPc e circulosDasRodadasComoNoPc |
+| 008 falta golden | prova negativa acima |
+| 008 contagem difere do manifesto | ReconhecerTest.manifestoBateComOsArquivos; prova de arquivo ausente, feita acima |
+| 009 release do Windows | por leitura: workflow separado; em build.yml, draft-release só tem needs: windows. Nenhuma tag foi criada |
+| 010 sem telemetria | aapt2 acima; OcrTest e rodadas verdes com o provider removido |
+| 011 nada gerado no git, README | git ls-files sem gerado, onnx ou dados; README § Android |

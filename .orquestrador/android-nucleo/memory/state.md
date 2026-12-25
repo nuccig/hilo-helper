@@ -7,8 +7,8 @@ igual a origin/fase/27-android na abertura).
 | --- | --- | --- | --- | --- |
 | spec | DONE | 2026-12-25 17:03 | 2026-12-25 17:47 | fim = hora do commit; D1 id hilohelper, D2 min API 30, D3 sem telemetria do ORT; gate Python verde na base |
 | plan+tasks | DONE | 2026-12-25 17:47 | 2026-12-25 17:50 | T1: job com filtro de caminhos; 32 bits fora |
-| implement | WIP | 2026-12-25 17:50 | | 5 tasks em série |
-| verify | TODO | | | |
-| code-review | TODO | | | |
-| fix | TODO | | | |
-| verify final + PR | TODO | | | |
+| implement | DONE | 2026-12-25 17:50 | 2026-12-25 19:07 | 5 tasks em série, um commit por task |
+| verify | DONE | 2026-12-25 19:07 | 2026-12-25 19:25 | gate verde, 25 testes no emulador e no CI; verify-001.log |
+| code-review | DONE | 2026-12-25 19:07 | 2026-12-25 19:25 | xhigh, 15 findings, 1 passa na régua |
+| fix | DONE | 2026-12-25 19:25 | 2026-12-25 19:25 | README: ordem das seções |
+| verify final + PR | WIP | 2026-12-25 19:25 | | |
