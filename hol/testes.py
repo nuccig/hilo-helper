@@ -385,10 +385,13 @@ def _testar_captura_mac():
 
         def provar(metodo, direta_em, caso):
             """Insiste até as cores baterem: o outro processo pode demorar a se pintar."""
-            prazo, ultima, lidas = time.monotonic() + 15, None, []
+            prazo, ultima, lidas, falha = time.monotonic() + 15, None, [], None
             while time.monotonic() < prazo:
                 cap._direta_em = direta_em
-                img = cap.capturar()
+                try:
+                    img = cap.capturar()
+                except Exception as e:           # as imagens abaixo são salvas mesmo assim
+                    img, falha = None, e
                 if img is not None:
                     ultima, (h, w) = img, img.shape[:2]
                     lidas = [img[int(h * 0.6), x].astype(int) for x in (w // 4, 3 * w // 4)]
@@ -400,7 +403,13 @@ def _testar_captura_mac():
                 cv2.imwrite(str(RECURSOS / "macos-captura.png"), ultima)
             # a tela agora, com as janelas ainda abertas: separa janela que não se pintou de foto errada
             subprocess.run(["screencapture", "-x", str(RECURSOS / "macos-falha.png")], check=False)
-            raise AssertionError(f"{caso}: veio por {cap.metodo!r}, erro {cap.erro!r}, "
+            if metodo == "tela":     # o monitor inteiro pelo mesmo filtro: separa recorte no lugar errado de janela excluída
+                try:
+                    tudo = (0, 0, raiz.winfo_screenwidth(), raiz.winfo_screenheight())
+                    cv2.imwrite(str(RECURSOS / "macos-monitor.png"), captura._foto_mac({}, 0, tudo, False))
+                except Exception as e:
+                    print("sem a foto do monitor:", e)
+            raise AssertionError(f"{caso}: veio por {cap.metodo!r}, erro {cap.erro!r}, exceção {falha!r}, "
                                  f"esquerda e direita em BGR {[c.tolist() for c in lidas]}")
 
         # Só o alvo na tela: um app Tk que já nasce atrás de outro não se pinta no Aqua.
@@ -427,7 +436,6 @@ def _testar_captura_mac():
             assert time.monotonic() < prazo, ("a janela verde não cobriu o alvo", captura._minhas_janelas())
             girar(0.5)
         girar(2)
-        cap._sck.clear()      # a lista guardada é de antes da janela verde: sem ela o filtro da tela não nos exclui
         provar("direta", 0.0, "direta")
         provar("tela", float("inf"), "tela")
     finally:

@@ -294,7 +294,7 @@ def _bgr(imagem) -> np.ndarray:
 
 def _foto_mac(guardado: dict, numero: int, caixa: tuple, direta: bool):
     """A janela sozinha (direta) ou a área dela na tela, sem as janelas deste programa. Em pixels nativos.
-    `guardado` leva a lista de janelas do ScreenCaptureKit de um quadro para o outro: buscá-la é caro."""
+    `guardado` leva a lista de janelas do ScreenCaptureKit de uma foto direta para a outra: buscá-la é caro."""
     import objc
     import Quartz
     import ScreenCaptureKit as sck
@@ -302,11 +302,13 @@ def _foto_mac(guardado: dict, numero: int, caixa: tuple, direta: bool):
         Quartz.CGMainDisplayID()                   # sem isto um processo sem janela morre com CGS_REQUIRE_INIT
         x, y, w, h = caixa
         try:
-            if guardado.get("chave") != (numero, w, h):
+            # a foto da tela é rara e busca sempre: um menu ou o guia abertos depois também têm que ficar de fora
+            conteudo = guardado.get((numero, w, h)) if direta else None
+            if conteudo is None:
                 buscar = sck.SCShareableContent.getShareableContentExcludingDesktopWindows_onScreenWindowsOnly_completionHandler_
-                guardado["conteudo"] = _esperar(lambda f: buscar(True, True, f))
-                guardado["chave"] = (numero, w, h)
-            conteudo = guardado["conteudo"]
+                conteudo = _esperar(lambda f: buscar(True, True, f))
+                guardado.clear()
+                guardado[numero, w, h] = conteudo
             config = sck.SCStreamConfiguration.alloc().init()
             if direta:
                 janela = next((j for j in conteudo.windows() if j.windowID() == numero), None)
@@ -319,8 +321,9 @@ def _foto_mac(guardado: dict, numero: int, caixa: tuple, direta: bool):
                 monitores = list(conteudo.displays())
                 monitor = next((m for m in monitores if Quartz.CGRectContainsPoint(m.frame(), (x + w / 2, y + h / 2))),
                                monitores[0])
-                eu = [a for a in conteudo.applications() if a.processID() == os.getpid()]
-                filtro = sck.SCContentFilter.alloc().initWithDisplay_excludingApplications_exceptingWindows_(monitor, eu, [])
+                # janela por janela: excluir o programa pode levar junto outro processo do mesmo pacote (Python.app)
+                minhas = [j for j in conteudo.windows() if (dono := j.owningApplication()) and dono.processID() == os.getpid()]
+                filtro = sck.SCContentFilter.alloc().initWithDisplay_excludingWindows_(monitor, minhas)
                 origem = monitor.frame().origin
                 config.setSourceRect_(Quartz.CGRectMake(x - origem.x, y - origem.y, w, h))
                 larg, alt = w, h
