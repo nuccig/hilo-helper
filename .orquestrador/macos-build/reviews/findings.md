@@ -19,3 +19,26 @@
 | 11 | nit | `build.yml` prova | 20 s para carregar e capturar pode ser pouco num runner lento. | PR |
 | 12 | nit | `build.yml` job `macos` | Teste vermelho agora esconde o resultado do pacote. | PR |
 | 13 | nit | `build.yml` `draft-release` | O job tem `contents: write` também em PR do próprio repositório. PR de fork continua só com leitura. | PR: quem abre PR na branch do repositório já pode escrever nele |
+
+Fix da rodada 1: as linhas 1 e 3, em `f946109`. O build 3 confirmou a linha 5 na foto: o Dock troca o ícone com o app aberto.
+
+## Rodada 2: `code-review high 884fba1..affce6b`
+
+| # | Severidade | Local | Achado | Decisão |
+| --- | --- | --- | --- | --- |
+| 14 | important | `build.yml` passo que grava | O fix 1 põe o aviso nas notas de um rascunho que já existe, e nada o tira quando o zip chega depois. | fix: revert 884fba1, só esse trecho. As notas de um rascunho existente não mudam; quem avisa é o `::warning::` do CI |
+| 15 | pre_existing | `build.yml` | Duas runs da mesma tag, com a tag movida: a mais velha pode gravar por cima da mais nova. | PR |
+| 16 | nit | `build.yml` `macos` | Se só o envio da foto falhar, o job fica vermelho e o zip bom é descartado. | PR |
+| 17 | nit | `build.yml` passo que grava | Um erro da API entre enviar o instalador e apagar o zip antigo deixa os dois no rascunho. O job fica vermelho. | PR |
+| 18 | nit | `findings.md` | A linha 6 cita um log que ainda não estava no commit. | resolvido: `memory/verify-001.log` entra no fim da run |
+
+Fix da rodada 2: a linha 14, em `3bf300b`. A linha 3 fica resolvida só com o apagar do zip antigo.
+
+## Rodada 3: `code-review high affce6b..3bf300b`
+
+Dois fixes é o teto, e nenhum achado é Critical. As linhas 8, 15 e 17 apareceram de novo, sem mudança.
+
+| # | Severidade | Local | Achado | Decisão |
+| --- | --- | --- | --- | --- |
+| 19 | important | `build.yml` passo que grava, `README.md` | Rascunho que perde o zip num novo intento: as notas não dizem, e o README promete que dizem. O job `macos` fica vermelho e o CI avisa. | PR |
+| 20 | nit | `tasks/001` | O texto da task citava o aviso que o fix 2 tirou. | resolvido no fechamento da run |

@@ -64,7 +64,7 @@ none.
    - Um passo confere o que existe. O `HiLo-Helper-Setup.exe` ausente é erro. O zip ausente gera `::warning::` e uma
      linha nas notas que nomeia o arquivo que falta. As notas são em inglês, como as de hoje.
    - Um passo só de tag grava: sem release, `gh release create` como hoje, com os arquivos que existem e a linha antes
-     das notas geradas; com rascunho, `gh release upload --clobber`, sem tocar nas notas quando há zip (sem zip, o fix 1 apaga o antigo e põe o aviso no topo); com release publicado, erro.
+     das notas geradas; com rascunho, `gh release upload --clobber`, sem tocar nas notas (sem zip, o fix 1 apaga o antigo do rascunho e só o CI avisa); com release publicado, erro.
 5. `README.md` § Development:
    - Tabela: `empacotar/` inclui a assinatura do Mac. Em New version, diga que o rascunho traz também o zip de Mac e que
      as notas avisam quando ele falta.
