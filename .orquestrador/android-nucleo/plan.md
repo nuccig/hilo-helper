@@ -44,7 +44,8 @@ Golden por etapa: um erro aponta a etapa, não só a resposta final.
 | --- | --- |
 | recortes (39) | parece texto, texto lido, 5 melhores notas, dica final; clubes também sem o clube na base |
 | desenhadas (9) | ouro/bronze, Heritage/Upgraded com a arte da base em 2 opacidades, e a mistura em dúvida |
-| rodadas (3 + 1) | recorte útil, círculos, caixas do OCR, números, dicas, conselho; a 4ª tem barras pretas |
+| rodadas (3 + 2) | recorte útil, círculos, caixas do OCR, números, dicas, conselho; a 4ª tem barras pretas, a 5ª tem 1080 px de largura, como um celular |
+| ocr (4) | caminhos do OCR fora das rodadas: tira larga, redução, texto em pé, lado maior que 2000 px |
 | placar e círculos | casos de `testar_placar` e `testar_circulos` |
 | conta | grade de `prever`, de `identificar` e de `analisar` com leitura pronta (certeza, descarte, sem dica, dúvida) |
 

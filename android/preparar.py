@@ -131,7 +131,8 @@ def _conselho(c) -> dict:
 
 
 def quadros(aj) -> list:
-    """As rodadas da demo e a última de novo no meio de barras pretas, como em testar_leitura."""
+    """As rodadas da demo e a última de novo no meio de barras pretas, como em testar_leitura, e na
+    largura de um celular (1080), em que o OCR reduz: o caminho principal do app."""
     telas = [(f"rodada-{n}", cv2.cvtColor(np.asarray(desenhar(r, DADOS / "assets")), cv2.COLOR_RGB2BGR))
              for n, r in enumerate(rodadas(aj.motor))]
     cel = telas[-1][1]
@@ -140,14 +141,46 @@ def quadros(aj) -> list:
     tela[20:20 + h, 700:700 + w] = cel
     tela[300:710, 300:700] = 245
     telas.append(("rodada-barras", captura._apagar(tela, 0, 0, [(300, 300, 700, 710)])))
+    telas.append(("rodada-celular", cv2.resize(cel, (1080, round(h * 1080 / w)), interpolation=cv2.INTER_CUBIC)))
     saida = []
     for nome, frame in telas:
         aj.leitor._memo.clear()
         c = aj.analisar(frame)
         x0, y0, x1, y1 = c.leitura.recorte
         assert c.pronto and c.leitura.dicas and not c.avisos, (nome, c)
+        assert nome != "rodada-celular" or x1 - x0 > aj.leitor.largura_ocr, (nome, "o OCR não reduziu")
         saida.append({"nome": nome, "imagem": _png(f"{nome}.png", frame), "circulos": Leitor._circulos(frame[y0:y1, x0:x1]),
                       "leitura": asdict(c.leitura), "conselho": _conselho(c)})
+    return saida
+
+
+def leituras(leitor, rodada: dict) -> list:
+    """Leitor._texto nos caminhos que as rodadas não passam, sobre a tela de uma delas."""
+    x0, y0, x1, y1 = rodada["leitura"]["recorte"]
+    tela = cv2.imread(str(OURO / "img" / rodada["imagem"]))[y0:y1, x0:x1]
+    tira = tela[:60]
+    largura_do_app, saida = leitor.largura_ocr, []
+    casos = (("tira-larga", tira, largura_do_app),
+             ("reducao", tela, 400),
+             ("em-pe", cv2.rotate(tira, cv2.ROTATE_90_CLOCKWISE), 60),
+             ("grande", np.vstack([tela, tela]), 800))
+    try:
+        for nome, img, largura in casos:
+            leitor.largura_ocr = largura
+            caixas = leitor._texto(img)
+            assert caixas, (nome, "nenhuma caixa")
+            h, w = img.shape[:2]
+            f = min(2.0, largura / w)
+            f = 1.0 if 1 <= f <= 1.15 else f
+            exercitado = {"tira-larga": w / h > 8,                   # faixas pretas
+                          "reducao": f < 1,                          # INTER_AREA
+                          "em-pe": any(c.y1 - c.y0 >= 1.5 * (c.x1 - c.x0) for c in caixas),       # rot90
+                          "grande": max(h, w) * f > 2000}[nome]      # reduce_max_side
+            assert exercitado, (nome, "o caso não passou pelo caminho dele")
+            saida.append({"nome": nome, "imagem": _png(f"ocr-{nome}.png", img), "largura": largura,
+                          "caixas": [asdict(c) for c in caixas]})
+    finally:
+        leitor.largura_ocr = largura_do_app
     return saida
 
 
@@ -332,9 +365,10 @@ def main():
 
     arquivos = sorted((RECURSOS / "testes" / "dicas").glob("*.png"))
     assert arquivos, "faltam os recortes de testes/dicas"
+    telas = quadros(aj)
     grupos = {"recortes": recortes(leitor, arquivos), "desenhadas": desenhadas(leitor),
               "banco": [{"campo": c, "valor": v} for c, v in leitor.banco.itens],     # a ordem da carga
-              "rodadas": quadros(aj), "placar": placar(), "pulos": pulos(), "circulos": circulos(),
+              "rodadas": telas, "ocr": leituras(leitor, telas[0]), "placar": placar(), "pulos": pulos(), "circulos": circulos(),
               "prever": prever(aj.motor), "identificar": identificar(aj.motor), "analisar": analisar(aj)}
     for nome, casos in grupos.items():
         _json(OURO / f"{nome}.json", casos)

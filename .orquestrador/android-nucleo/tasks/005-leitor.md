@@ -16,7 +16,7 @@ Um quadro entra em `Ajudante.analisar` e sai o mesmo conselho do PC.
 
 ## File scope (disjoint)
 
-- `android/app/src/main/kotlin/Leitor.kt` (com `Caixa`, `Dica`, `Leitura`)
+- `android/app/src/main/kotlin/Leitor.kt` (com `Dica` e `Leitura`; `Caixa` já existe em `Ocr.kt`)
 - `android/app/src/main/kotlin/Ajudante.kt` (com `Conselho`)
 - `android/app/src/androidTest/kotlin/LeitorTest.kt`, `AjudanteTest.kt`
 
@@ -39,7 +39,7 @@ none
 - [ ] 16 recortes de clube sem o clube na base: mesma resposta do PC.
 - [ ] 3 rodadas da demo: veredito, lado, certeza, status, valor atual, nome, overall, posição, números, dicas e avisos
       iguais; chance até 1e-6; círculos até 1,5 px.
-- [ ] Quadro com barras pretas: recorte útil e resposta iguais.
+- [ ] Quadro com barras pretas e quadro de 1080 px (`rodada-celular`): recorte útil, círculos e resposta iguais.
 - [ ] Casos de placar, recorde, pulos, rótulos e círculos iguais.
 - [ ] `analisar` com leitura pronta: ao menos um caso com certeza, um com dica descartada, um sem dica e um dividido.
 - [ ] O Report traz o tempo de `analisar` por rodada no emulador.
