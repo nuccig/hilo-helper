@@ -242,10 +242,14 @@ jobs:
         run: |
           [ -f HiLo-Helper-Setup.exe ] || { echo "::error::HiLo-Helper-Setup.exe is missing"; exit 1; }
           [ "$MACOS" = success ] || rm -f HiLo-Helper-macOS.zip          # o download traz o zip de um intento anterior da run
-          if [ ! -f HiLo-Helper-macOS.zip ]; then
+          # início das notas de um rascunho novo; montado aqui para o texto aparecer também no log do PR
+          if [ -f HiLo-Helper-macOS.zip ]; then
+            echo '**macOS (experimental):** `HiLo-Helper-macOS.zip` needs a Mac with Apple Silicon and macOS 15 or later. Nobody on the project has a Mac, so this build was not tried on a real one. Reports are what gets it fixed: Menu → Tell me what broke. macOS blocks the app the first time: [how to open it](https://nuccig.github.io/hilo-helper/#mac).' > notas.md
+          else
             echo "::warning::HiLo-Helper-macOS.zip is missing from this release"
-            echo "**The macOS file (HiLo-Helper-macOS.zip) is missing from this release.**" > falta.md
+            echo "**The macOS file (HiLo-Helper-macOS.zip) is missing from this release.**" > notas.md
           fi
+          cat notas.md
           ls -l
 
       - name: Create or update the draft release
@@ -256,18 +260,16 @@ jobs:
         run: |
           arquivos=(HiLo-Helper-Setup.exe)
           [ ! -f HiLo-Helper-macOS.zip ] || arquivos+=(HiLo-Helper-macOS.zip)
-          notas=()
-          [ ! -f falta.md ] || notas=(--notes "$(cat falta.md)")          # entra antes das notas geradas
           if rascunho=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2> erro.txt); then
             [ "$rascunho" = true ] || { echo "::error::$GITHUB_REF_NAME is already published and is not changed"; exit 1; }
             gh release upload "$GITHUB_REF_NAME" "${arquivos[@]}" --clobber          # as notas podem já ter sido editadas
-            if [ -f falta.md ]; then          # um zip antigo não fica ao lado do instalador novo; as notas não mudam, quem avisa é o ::warning::
+            if [ ! -f HiLo-Helper-macOS.zip ]; then          # um zip antigo não fica ao lado do instalador novo; as notas não mudam, quem avisa é o ::warning::
               anexos=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')
               ! grep -qx HiLo-Helper-macOS.zip <<< "$anexos" || gh release delete-asset "$GITHUB_REF_NAME" HiLo-Helper-macOS.zip --yes
             fi
           elif grep -q "release not found" erro.txt; then
             gh release create "$GITHUB_REF_NAME" "${arquivos[@]}" --draft --verify-tag --generate-notes \
-              --title "HiLo Helper ${GITHUB_REF_NAME#v}" ${notas[@]+"${notas[@]}"}
+              --title "HiLo Helper ${GITHUB_REF_NAME#v}" --notes "$(cat notas.md)"          # entra antes das notas geradas
           else          # outra falha não é "não existe": criar aqui deixaria um segundo rascunho
             cat erro.txt
             exit 1

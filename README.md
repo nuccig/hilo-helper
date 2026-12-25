@@ -12,6 +12,13 @@ three clues against more than 21,000 cards and shows a color: green for higher, 
 Free, no ads, no account. Windows 10 or 11, 64-bit, about 90 MB.
 [Illustrated instructions](https://nuccig.github.io/hilo-helper/) in English, Português, Español, Deutsch and Русский.
 
+### [Download for macOS](https://github.com/nuccig/hilo-helper/releases/latest/download/HiLo-Helper-macOS.zip)
+
+![experimental](https://img.shields.io/badge/experimental-FFC23C?style=for-the-badge)
+
+Apple Silicon (M1 or later), macOS 15 or later, about 110 MB. Nobody on the project has a Mac, so the app was not tried
+on a real one. Reports are what gets it fixed.
+
 ## What it does
 
 - Says Higher or Lower only when every possible card is on that side.
@@ -33,12 +40,28 @@ Free, no ads, no account. Windows 10 or 11, 64-bit, about 90 MB.
 No "Run anyway" button? Your PC has Smart App Control turned on, which blocks every unsigned app. We don't recommend
 turning it off just for HiLo Helper.
 
+### On a Mac (experimental)
+
+1. [Download HiLo-Helper-macOS.zip](https://github.com/nuccig/hilo-helper/releases/latest/download/HiLo-Helper-macOS.zip).
+   If it is still zipped, double-click it. Drag HiLo Helper to the Applications folder and open it.
+2. macOS will probably say it couldn't check the app. Close the warning without moving the app to the Trash. Open System
+   Settings, Privacy & Security, scroll down to Security and click **Open Anyway**. The button stays there for about an
+   hour after you try to open the app, and macOS asks for your Mac password. Only do this if you downloaded the file from
+   this page or from the site.
+3. In step 2 of the app's guide, click **Open settings** and turn on HiLo Helper for screen recording. Then quit the app
+   and open it again.
+
+The app doesn't update itself on a Mac: click **New version**, download the new file and replace the one in Applications.
+To uninstall, drag it to the Trash. The cards and records stay in `~/Library/Application Support/HiLo Helper`.
+[Full Mac instructions](https://nuccig.github.io/hilo-helper/#mac).
+
 ## Connect your phone
 
 | | How |
 |---|---|
 | **iPhone** | Open [AirMirror Pro](https://apps.microsoft.com/detail/9PNB5DCZS125) on the PC. On the iPhone, on the same Wi-Fi, open Control Center, tap Screen Mirroring and choose the PC. |
 | **Android** (experimental) | Turn on USB debugging, connect the cable and open [scrcpy](https://github.com/Genymobile/scrcpy/blob/master/doc/windows.md). Not tested with the game yet. |
+| **Mac** (experimental) | iPhone: open iPhone Mirroring, which comes with macOS, and keep the iPhone locked and near the Mac. It needs iOS 18 or later and isn't available in the European Union. Android: turn on USB debugging, connect the cable and run [scrcpy](https://github.com/Genymobile/scrcpy/blob/master/doc/macos.md). |
 
 Keep the phone window open. Other windows can cover it, but don't minimize it.
 
@@ -55,6 +78,7 @@ Keep the phone window open. Other windows can cover it, but don't minimize it.
 - What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 - Something went wrong? [Send your bug](https://github.com/nuccig/hilo-helper/issues/new/choose), or use Menu → Send your
   bug in the app, which fills in your version and system.
+  On a Mac the menu item is called "Tell me what broke".
 - Did it help you? A coffee pays for the time spent keeping the cards up to date.
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/nuccig)
@@ -123,6 +147,11 @@ It takes about a minute. The source site sometimes ignores GitHub's servers: if 
    has only the installer and its notes say the macOS file is missing.
 
 The Cards workflow must run once before the first release. The download link always points to the latest published release.
+
+A change for one system only starts with that system's name, in `CHANGELOG.md` and in the `novidades`. A line with no
+name is for every system.
+
+When the draft has the macOS file, its notes start with a macOS paragraph. Keep that paragraph when you rewrite the notes.
 
 ### macOS signing
 

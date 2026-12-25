@@ -17,6 +17,7 @@ uma linha "nada" no relatório.
 | Body do PR, merge commit, mudança visual, site, release | `CLAUDE.md` § Trabalho e PRs |
 | Passos de uma versão nova (tag, rascunho, publicar) | `README.md` § New version |
 | Cartas novas | `README.md` § New cards |
+| Parágrafo de macOS no rascunho e nome do sistema no `CHANGELOG.md` e nas `novidades` | `README.md` § New version. O texto do parágrafo mora em `.github/workflows/build.yml`. |
 | Assinatura de commit e de PR | instrução de atribuição da sessão |
 
 ## Constantes
@@ -152,6 +153,7 @@ Este passo vale para merge na `main`. Merge na branch da fase não publica nada.
 3. Versão pendente: compare `VERSAO` de `hol/__init__.py` na `main` com `gh release view --json tagName`.
    `VERSAO` maior que a última tag: a opção "publicar a versão X" entra na pergunta 4 do passo 9.
    - Com o sim: siga `README.md` § New version e rode o gate antes da tag. O build da tag cria o release em rascunho.
+   - Ao trocar as notas, mantenha o parágrafo de macOS do rascunho (`README.md` § New version).
    - Troque as notas pelo formato dos releases anteriores e só então publique.
 4. Quando houver sonda, comente o resultado no PR.
    - Escreva o body num arquivo do scratchpad com `Write`.

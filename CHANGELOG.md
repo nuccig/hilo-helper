@@ -1,5 +1,11 @@
 # Changelog
 
+Lines that start with a system name are only for that system. Up to 1.2.0, everything is for Windows.
+
+## 1.3.0 (2026-12-25)
+
+- macOS (experimental): first version for Mac, for Apple Silicon and macOS 15 or later. Nobody has tried it on a real Mac yet. If something breaks, tell us in Menu, "Tell me what broke".
+
 ## 1.2.0 (2026-12-24)
 
 - After an update, the app shows what changed. To see it again: Menu, What's new.
