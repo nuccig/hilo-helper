@@ -23,3 +23,18 @@
 | 15 | important | `hol/idiomas/de.json` `estado.sem_permissao.titulo` | Título cortado no painel ("Kein Blick auf den Bildschi"). | fix (AC-007) |
 | 16 | important | `hol/idiomas/de.json` `tutorial.estado.sem_permissao` | "starte neu" não diz o que reiniciar. Há 115 px livres. | fix (AC-007) |
 | 17 | nit | `hol/idiomas/ru.json` `estado.sem_permissao.ajuda` | Três linhas encostam na borda do painel. O texto `estado.sem_janela.ajuda` do Windows já faz o mesmo. | fix junto com 15 e 16 (texto novo desta run) |
+
+Fix da rodada 1: `41e2cc1`. As linhas 1, 2, 6, 8, 9, 15, 16 e 17 estão resolvidas; 9 sem teste, porque pede PyObjC.
+
+## Rodada 2: `code-review high 95ced81..41e2cc1`
+
+Nenhum quebra um AC, então não há segundo fix.
+
+| # | Severidade | Local | Achado | Decisão |
+| --- | --- | --- | --- | --- |
+| 18 | important | `hol/captura.py` `_achar_mac` | Um trecho de título (`--titulo Vysor`) perde para o iPhone Mirroring ou o scrcpy abertos. A escolha no guia grava o título inteiro e continua ganhando (AC-004). | PR |
+| 19 | important | `hol/captura.py` `tem_permissao` | Depois de uma recusa, o guia só sabe que a permissão voltou quando o laço tira uma foto. O texto já manda reabrir o app. | PR |
+| 20 | important | `hol/captura.py` `_achar_mac` | Janela de outro programa com título idêntico e maior ganha da janela do celular. | PR |
+| 21 | important | `hol/captura.py` `_preta` | Barra mais alta que 28 pontos ou borda clara ainda esconde a foto preta. Precisa de um Mac. | PR |
+| 22 | pre_existing | `hol/captura.py` `_achar_mac` | Janela auxiliar com o mesmo título, e a principal minimizada: `janela_pequena` em vez de `minimizada`. | PR |
+| 23 | nit | `hol/tutorial.py` `_olhar` | Na primeira recusa, a faixa mostra `sem_celular` por cerca de 1 s. | PR |
