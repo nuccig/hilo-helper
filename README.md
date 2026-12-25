@@ -91,7 +91,7 @@ atualizar_dados.bat          downloads new promos (--tudo: everything)
 | `hol/idiomas/`, `site/idiomas/` | every text of the app and of the site, one file per language |
 | `hol/referencias/` | crests the card data gets wrong, cropped from the game. They ship with the app |
 | `hol/` | the app: `visao` reads the screen, `motor` does the math, `painel` draws the window, `rede` updates |
-| `empacotar/` | PyInstaller and Inno Setup files |
+| `empacotar/` | PyInstaller and Inno Setup files, and the macOS signing script |
 | `testes/dicas/` | clue circles cropped from real rounds, used by `hol.testes` (never full screenshots) |
 | `site/` | the landing page, plain HTML, CSS and JS |
 
@@ -118,9 +118,40 @@ It takes about a minute. The source site sometimes ignores GitHub's servers: if 
 
 1. Change `VERSAO` in `hol/__init__.py`, add the version to `CHANGELOG.md` and to the site (`novidades` in `site/`), and merge it.
 2. `git tag v1.0.1 && git push <remote> v1.0.1` (the tag must match `VERSAO`).
-3. The Build workflow tests, builds the installer and creates a **draft** release. Review it and click Publish.
+3. The Build workflow tests, builds the installer and the macOS app and creates a **draft** release with
+   `HiLo-Helper-Setup.exe` and `HiLo-Helper-macOS.zip`. Review it and click Publish. If the macOS build failed, the draft
+   has only the installer and its notes say the macOS file is missing.
 
 The Cards workflow must run once before the first release. The download link always points to the latest published release.
+
+### macOS signing
+
+macOS ties the screen recording permission to the app's signature. The project has no Apple developer account, so the app
+is signed with its own self-signed certificate: the identity stays the same from one version to the next, and so does the
+permission. It does not notarize the app.
+
+Create the certificate once, in Git Bash on Windows, in a folder outside the repository:
+
+```bash
+mkdir ~/hilo-macos-cert && cd ~/hilo-macos-cert
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 7300 -subj "/CN=HiLo Helper" -addext "basicConstraints=critical,CA:false" -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=critical,codeSigning" -keyout key.pem -out cert.pem
+openssl pkcs12 -export -inkey key.pem -in cert.pem -name "HiLo Helper" -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out hilo-macos.p12
+```
+
+The second command asks for a password. The old algorithms are on purpose: macOS cannot import the default `.p12` of
+OpenSSL 3. Then store both Secrets (the second command asks for the same password):
+
+```bash
+base64 -w0 hilo-macos.p12 | gh secret set MACOS_CERT_P12 -R nuccig/hilo-helper
+gh secret set MACOS_CERT_PASSWORD -R nuccig/hilo-helper
+rm key.pem cert.pem
+```
+
+**Keep a copy of `hilo-macos.p12` and its password.** GitHub never gives a Secret back, and a new certificate makes every
+Mac user grant the permission again.
+
+Without the two Secrets, as in a fork, the build still works but the app gets an ad-hoc signature, and the permission is
+lost on the next version.
 
 ## License
 
