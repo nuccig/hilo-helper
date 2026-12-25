@@ -98,6 +98,7 @@ def testar_mac():
         rede.INSTALADO = True
         try:
             assert rede.sistema() == "macOS 15.7 (arm64)"
+            assert parse_qs(urlsplit(rede.url_issue()).query)["os"] == ["macOS 15.7 (arm64)"]     # o formulário chega com o Mac
             assert not rede.atualiza_sozinho({"url": "u", "sha256": "s"})
         finally:
             rede.platform, rede.INSTALADO = guardado
@@ -127,6 +128,12 @@ def testar_site():
         assert tabela.keys() == tabelas["en"].keys(), (idioma, tabela.keys() ^ tabelas["en"].keys())
     citadas = set(re.findall(r'data-t="([\w.]+)"', (pasta / "index.html").read_text(encoding="utf-8")))
     assert citadas <= tabelas["en"].keys(), citadas - tabelas["en"].keys()
+    for arquivo in ("site/app.js", "README.md", ".github/workflows/build.yml"):     # o mesmo nome do zip nos três
+        assert "HiLo-Helper-macOS.zip" in (RECURSOS / arquivo).read_text(encoding="utf-8"), f"{arquivo} sem o zip do Mac"
+    for idioma, tabela in tabelas.items():               # o bloco de Mac cita os nomes que o app mostra
+        app = textos._TODOS[idioma]
+        assert app["menu.bug.mac"] in tabela["mac.texto"], (idioma, "mac.texto")
+        assert app["tutorial.abrir_ajustes"] in tabela["mac.3.texto"], (idioma, "mac.3.texto")
     assert f'({PROJETO["BMC_URL"]})' in (RECURSOS / "README.md").read_text(encoding="utf-8"), "README com outro link de café"
     usuario = PROJETO["BMC_URL"].rstrip("/").rsplit("/", 1)[-1]
     assert f"buy_me_a_coffee: {usuario}\n" in (RECURSOS / ".github" / "FUNDING.yml").read_text(encoding="utf-8"), "FUNDING.yml com outro usuário"
@@ -155,6 +162,8 @@ def testar_rede():
         modelo = (RECURSOS / ".github" / "ISSUE_TEMPLATE" / q["template"][0]).read_text(encoding="utf-8")
         for campo in q.keys() - {"template", "title"}:
             assert f"id: {campo}\n" in modelo, (idioma, campo)
+        exemplo = re.search(r'id: os\n.*?placeholder: "([^"]*)"', modelo, re.S)[1]        # para quem abre à mão
+        assert "Windows" in exemplo and "macOS" in exemplo, (idioma, exemplo)
 
     # dicas não reconhecidas no link: as 3 últimas, sem repetir; sem nenhuma, só o modelo
     detalhes = lambda: parse_qs(urlsplit(rede.url_issue()).query, keep_blank_values=True)["details"][0]
