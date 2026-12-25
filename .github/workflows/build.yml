@@ -1,4 +1,5 @@
-# PR: testa e gera o instalador como artefato. Tag v*: faz o mesmo e cria a Release em RASCUNHO (quem publica é o dono).
+# PR: testa, gera o instalador e o app de Mac como artefatos e ensaia a junção dos dois para o release.
+# Tag v*: faz o mesmo e grava a Release em RASCUNHO (quem publica é o dono).
 name: Build
 on:
   pull_request:
@@ -119,7 +120,7 @@ jobs:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: "**/requirements.txt"
-      - run: pip install -r requirements.txt
+      - run: pip install -r empacotar/requirements.txt
 
       - name: Get cards package
         run: |
@@ -139,33 +140,77 @@ jobs:
         if: ${{ failure() && steps.testes.outcome == 'failure' }}
         run: screencapture -x macos-testes.png
 
-      # os dois passos seguintes rodam mesmo com o teste vermelho: cada rodada no runner conta mais
-      - name: List windows
-        if: ${{ !cancelled() }}
-        run: |
-          open .
-          sleep 5
-          janelas=$(python -m hol.app --listar-janelas)
-          echo "$janelas"
-          [ -n "$janelas" ] || { echo "::error::No window listed"; exit 1; }
+      - name: Build the app
+        run: pyinstaller --noconfirm --log-level WARN empacotar/hilo.spec
 
-      - name: Open the app
-        if: ${{ !cancelled() }}
+      - name: Sign the app
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: bash empacotar/assinar_mac.sh "dist/HiLo Helper.app"
+
+      # ditto, e não zip: um zip comum perde os links de dentro do app e quebra a assinatura
+      - name: Zip the app
+        run: ditto -c -k --keepParent "dist/HiLo Helper.app" dist/HiLo-Helper-macOS.zip
+
+      # a prova é com o app tirado do zip, que é o que a pessoa baixa
+      - name: Prove the app from the zip
+        timeout-minutes: 6
         run: |
-          python -m hol &
-          app=$!
-          trap 'screencapture -x macos-screen.png; kill $app 2>/dev/null || true' EXIT
-          log=registros/ajudante.log
+          pasta=$(mktemp -d "$RUNNER_TEMP/prova.XXXXXX")
+          ditto -x -k dist/HiLo-Helper-macOS.zip "$pasta"
+          app="$pasta/HiLo Helper.app"
+          bin="$app/Contents/MacOS/HiLo Helper"
+          log="$HOME/Library/Application Support/HiLo Helper/registros/ajudante.log"
+          trap 'screencapture -x macos-screen.png || true; pkill -f "$bin" || true' EXIT
+          falha() { echo "::error::$1"; exit 1; }
+
+          codesign --verify --deep --strict "$app"
+          versao=$(python -c "import hol; print(hol.VERSAO)")
+          ler() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Contents/Info.plist"; }
+          for par in "CFBundleName=HiLo Helper" "CFBundleShortVersionString=$versao" "CFBundleVersion=$versao" \
+                     "CFBundleIdentifier=io.github.nuccig.hilo-helper" "LSMinimumSystemVersion=15.0"; do
+            lido=$(ler "${par%%=*}")
+            echo "${par%%=*} = $lido"
+            [ "$lido" = "${par#*=}" ] || falha "Info.plist: expected $par"
+          done
+          icone=$(ler CFBundleIconFile)
+          echo "CFBundleIconFile = $icone"
+          [ "$icone" != icon-windowed.icns ] && [ -s "$app/Contents/Resources/$icone" ] || falha "The app has no project icon"
+
+          open "$app"
           for _ in $(seq 90); do
             grep -q "pronto em" "$log" 2>/dev/null && break
-            kill -0 $app 2>/dev/null || break
             sleep 1
           done
           sleep 5          # tempo para um erro da janelinha aparecer
+          screencapture -x macos-app.png || true
           cat "$log" || true
-          grep -q "pronto em" "$log" || { echo "::error::The app did not get ready"; exit 1; }
-          kill -0 $app || { echo "::error::The app closed"; exit 1; }
-          ! grep -E "ERROR|CRITICAL" "$log" || { echo "::error::Errors in the log"; exit 1; }
+          grep -q "pronto em" "$log" || falha "The app did not get ready"
+          pgrep -f "$bin" > /dev/null || falha "The app closed"
+          ! grep -E "ERROR|CRITICAL" "$log" || falha "Errors in the log"
+          pkill -f "$bin"
+          sleep 2
+
+          # o executável direto do shell herda a permissão de gravação de tela do runner
+          open .
+          sleep 5
+          janelas=$("$bin" --listar-janelas)
+          echo "$janelas"
+          nome=$(basename "$PWD")          # a janela do Finder aberta acima tem o nome da pasta
+          grep -qxF " - $nome" <<< "$janelas" || falha "The Finder window is not listed"
+          antes=$(wc -l < "$log")
+          "$bin" --titulo "$nome" --segundos 20
+          novo=$(tail -n +$((antes + 1)) "$log")
+          echo "$novo"
+          grep -q "captura: modo" <<< "$novo" || falha "No window capture"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HiLo-Helper-macOS
+          path: dist/HiLo-Helper-macOS.zip
+          retention-days: 7
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -174,19 +219,56 @@ jobs:
           path: macos-*.png
           retention-days: 7
 
-  # needs só o windows, de propósito: o macOS é experimental e uma falha nele não segura o rascunho do release.
+  # Espera os dois, mas só exige o windows: o macOS é experimental e uma falha nele não segura o rascunho do release.
+  # Roda também no PR, para provar a junção dos arquivos; só a gravação no release fica presa à tag.
   draft-release:
-    if: github.ref_type == 'tag'
-    needs: windows
+    needs: [windows, macos]
+    if: ${{ always() && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: HiLo-Helper-Setup
-      - name: Create draft release
+          pattern: HiLo-Helper-*          # com name, um artefato ausente derruba o passo
+          merge-multiple: true
+
+      - name: Check the release files
+        env:
+          MACOS: ${{ needs.macos.result }}
+        run: |
+          [ -f HiLo-Helper-Setup.exe ] || { echo "::error::HiLo-Helper-Setup.exe is missing"; exit 1; }
+          [ "$MACOS" = success ] || rm -f HiLo-Helper-macOS.zip          # o download traz o zip de um intento anterior da run
+          if [ ! -f HiLo-Helper-macOS.zip ]; then
+            echo "::warning::HiLo-Helper-macOS.zip is missing from this release"
+            echo "**The macOS file (HiLo-Helper-macOS.zip) is missing from this release.**" > falta.md
+          fi
+          ls -l
+
+      - name: Create or update the draft release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" HiLo-Helper-Setup.exe --draft --verify-tag --generate-notes --title "HiLo Helper ${GITHUB_REF_NAME#v}"
+        run: |
+          arquivos=(HiLo-Helper-Setup.exe)
+          [ ! -f HiLo-Helper-macOS.zip ] || arquivos+=(HiLo-Helper-macOS.zip)
+          notas=()
+          [ ! -f falta.md ] || notas=(--notes "$(cat falta.md)")          # entra antes das notas geradas
+          if rascunho=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2> erro.txt); then
+            [ "$rascunho" = true ] || { echo "::error::$GITHUB_REF_NAME is already published and is not changed"; exit 1; }
+            gh release upload "$GITHUB_REF_NAME" "${arquivos[@]}" --clobber          # as notas podem já ter sido editadas
+            if [ -f falta.md ]; then          # um zip antigo não fica ao lado do instalador novo; as notas não mudam, quem avisa é o ::warning::
+              anexos=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')
+              ! grep -qx HiLo-Helper-macOS.zip <<< "$anexos" || gh release delete-asset "$GITHUB_REF_NAME" HiLo-Helper-macOS.zip --yes
+            fi
+          elif grep -q "release not found" erro.txt; then
+            gh release create "$GITHUB_REF_NAME" "${arquivos[@]}" --draft --verify-tag --generate-notes \
+              --title "HiLo Helper ${GITHUB_REF_NAME#v}" ${notas[@]+"${notas[@]}"}
+          else          # outra falha não é "não existe": criar aqui deixaria um segundo rascunho
+            cat erro.txt
+            exit 1
+          fi
