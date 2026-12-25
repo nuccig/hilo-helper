@@ -387,11 +387,12 @@ def _testar_janelas_mac():
     fora = [janela(41, eu, "Python", "HiLo Helper", camada=25), janela(42, 4, "Dock", camada=20),
             janela(43, 4, "Fundo", camada=-1), janela(44, 4, "Invisível", alfa=0.0), janela(45, eu, "Python", "guia")]
     na_tela, todas = [], []
-    guardado = {n: getattr(captura, n) for n in ("EH_MAC", "_info_mac", "_app_mac", "tem_permissao", "_foto_mac")}
+    guardado = {n: getattr(captura, n) for n in ("EH_MAC", "_info_mac", "_app_mac", "_preflight", "_recusada", "_foto_mac")}
     captura.EH_MAC = True
     captura._info_mac = lambda tudo=False: todas if tudo else na_tela
     captura._app_mac = lambda pid: apps.get(pid, ("", ""))
-    captura.tem_permissao = lambda: True
+    captura._preflight = lambda: True
+    captura._recusada = False
     try:
         na_tela[:] = [*fora, finder, auxiliar, iphone, android]
         assert captura.listar_janelas() == [(31, "Finder"), (12, "aux"), (11, "Видеоповтор iPhone"), (21, "SM-G991B")]
@@ -404,6 +405,28 @@ def _testar_janelas_mac():
         assert captura.janela_do_celular("android") == (21, "SM-G991B")
         assert captura.CapturaJanela("finder")._achar() == (31, "Finder"), "a janela escolhida à mão ganha"
 
+        gemea = janela(13, 1, "iPhone Mirroring", "Видеоповтор iPhone", larg=200, alt=100)
+        na_tela[:] = [gemea, iphone]
+        escolhida = captura.CapturaJanela("Видеоповтор iPhone")
+        assert escolhida._achar() == (11, "Видеоповтор iPhone"), "de dois títulos iguais, a janela maior"
+
+        pagina = janela(61, 6, "Safari", "AirMirror: baixar", larg=900, alt=900)
+        na_tela[:] = [pagina, iphone]
+        assert cap._achar() == (11, "Видеоповтор iPhone"), "o programa ganha do título parecido"
+        na_tela[:] = [pagina]
+        todas[:] = [pagina, iphone]
+        assert cap._achar() is None, "título parecido com o celular minimizado"
+        assert cap.capturar() is None and cap.erro == "minimizada", "título parecido com o celular minimizado"
+        todas[:] = [pagina]
+        assert cap._achar() == (61, "AirMirror: baixar"), "sem o programa do celular, vale o título parecido"
+        na_tela[:] = [*fora, finder, auxiliar, iphone, android]
+
+        foto = np.zeros((300, 200, 3), np.uint8)
+        foto[:56] = 230                                  # a barra de título, em 2 pixels por ponto
+        assert captura._preta(foto, 2.0), "a barra de título não conta"
+        foto[56] = 230
+        assert not captura._preta(foto, 2.0)
+
         # direta e, se ela falha ou sai preta (None), a tela
         captura._foto_mac = lambda cache, numero, caixa, direta: None if direta else (numero, caixa)
         assert cap.capturar() == (11, (10, 20, 400, 800)) and (cap.metodo, cap.erro) == ("tela", "")
@@ -414,8 +437,28 @@ def _testar_janelas_mac():
         todas[:] = [finder, auxiliar]
         assert cap.capturar() is None and cap.erro == "sem_janela", "janela auxiliar escondida não é o celular minimizado"
         na_tela[:] = [iphone]
-        captura.tem_permissao = lambda: False
-        assert cap.capturar() is None and cap.erro == "sem_permissao"
+        captura._preflight = lambda: False
+        assert cap.capturar() is None and cap.erro == "sem_permissao" and not captura.tem_permissao()
+        captura._preflight = lambda: True
+
+        # o sistema diz que sim, mas o ScreenCaptureKit recusa, na foto direta ou na da tela
+        def responde(codigo):
+            falha = SimpleNamespace(domain=lambda: captura.RECUSA_SCK[0], code=lambda: codigo)
+            return lambda *a: captura._esperar(lambda f: f(None, falha))
+
+        for recusa in (responde(-3801), lambda c, n, caixa, direta: None if direta else responde(-3801)()):
+            captura._recusada, cap._direta_em = False, 0.0
+            captura._foto_mac = recusa
+            assert cap.capturar() is None and cap.erro == "sem_permissao" and not captura.tem_permissao()
+        captura._foto_mac = lambda *a: "foto"
+        assert cap.capturar() == "foto" and captura.tem_permissao(), "a permissão voltou e o guia não soube"
+        captura._foto_mac, cap._direta_em = responde(-3802), 0.0
+        try:
+            cap.capturar()
+        except OSError as e:
+            assert type(e) is OSError and captura.tem_permissao(), "outro erro do ScreenCaptureKit não é falta de permissão"
+        else:
+            raise AssertionError("o erro da foto da tela sumiu")
     finally:
         for nome, valor in guardado.items():
             setattr(captura, nome, valor)
@@ -429,6 +472,8 @@ def _testar_captura_mac():
         assert identificador.lower() == captura.CELULAR_MAC["iphone"], identificador
     else:
         print("iPhone Mirroring não existe neste Mac: identificador não conferido")
+    import ScreenCaptureKit as sck
+    assert captura.RECUSA_SCK == (str(sck.SCStreamErrorDomain), sck.SCStreamErrorUserDeclined)
     if not captura.tem_permissao():
         print("captura real: SEM permissão neste Mac")
         return

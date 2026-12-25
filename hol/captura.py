@@ -23,6 +23,9 @@ EH_WINDOWS = sys.platform.startswith("win")
 EH_MAC = sys.platform == "darwin"
 # o programa que espelha cada celular, como programa() o devolve. O título da janela muda com o idioma do Mac.
 CELULAR_MAC = {"iphone": "com.apple.screencontinuity", "android": "scrcpy"}
+# (domínio, SCStreamErrorUserDeclined): a resposta do ScreenCaptureKit a quem não deu a permissão de gravação
+RECUSA_SCK = ("com.apple.ScreenCaptureKit.SCStreamErrorDomain", -3801)
+_recusada = False          # houve essa recusa e nenhuma foto saiu depois: a consulta do sistema ainda pode dizer que sim
 log = logging.getLogger("hol")
 
 
@@ -80,11 +83,17 @@ def _programa_mac(j: dict) -> str:
     return str(pacote or exe or j.get("kCGWindowOwnerName") or "").lower()
 
 
+def _area(janela: tuple) -> int:
+    """De um (id, titulo, dicionário)."""
+    _, _, w, h = _caixa(janela[2])
+    return w * h
+
+
 def _do_celular_mac(info: list, qual: str = "") -> tuple | None:
     """A maior janela do programa de espelhamento: ele pode ter janelas auxiliares."""
     alvos = [CELULAR_MAC[qual]] if qual else list(CELULAR_MAC.values())
-    achadas = [(n, t, _caixa(j)) for n, t, j in _de_outros(info, os.getpid()) if _programa_mac(j) in alvos]
-    return max(achadas, key=lambda a: a[2][2] * a[2][3])[:2] if achadas else None
+    achadas = [a for a in _de_outros(info, os.getpid()) if _programa_mac(a[2]) in alvos]
+    return max(achadas, key=_area)[:2] if achadas else None
 
 
 def janela_do_celular(qual: str = "") -> tuple | None:
@@ -92,8 +101,19 @@ def janela_do_celular(qual: str = "") -> tuple | None:
     return _do_celular_mac(_info_mac(), qual) if EH_MAC else None
 
 
+def _celular_aberto() -> bool:
+    """O programa de espelhamento tem janela, mesmo fora da tela (minimizada ou em outra Mesa).
+    O tamanho mínimo deixa de lado as janelas escondidas que o programa cria."""
+    return bool(_do_celular_mac([j for j in _info_mac(True) if _caixa(j)[2] >= 120 and _caixa(j)[3] >= 200]))
+
+
 def tem_permissao() -> bool:
-    """O macOS deixa gravar a tela? Só consulta: nunca abre a pergunta do sistema."""
+    """Dá para gravar a tela? A consulta do sistema, a menos que o ScreenCaptureKit tenha acabado de recusar."""
+    return not _recusada and _preflight()
+
+
+def _preflight() -> bool:
+    """O que o macOS responde. Só consulta: nunca abre a pergunta do sistema."""
     if not EH_MAC:
         return True
     import Quartz
@@ -275,6 +295,8 @@ def _esperar(pedir):
     if not pronto.wait(3.0):
         raise TimeoutError("o ScreenCaptureKit não respondeu em 3 s")
     valor, erro = resposta
+    if erro is not None and (str(erro.domain()), erro.code()) == RECUSA_SCK:
+        raise PermissionError(f"ScreenCaptureKit: {erro}")
     if erro is not None or valor is None:
         raise OSError(f"ScreenCaptureKit: {erro}")
     return valor
@@ -303,12 +325,13 @@ def _foto_mac(guardado: dict, numero: int, caixa: tuple, direta: bool):
         x, y, w, h = caixa
         try:
             # a foto da tela é rara e busca sempre: um menu ou o guia abertos depois também têm que ficar de fora
-            conteudo = guardado.get((numero, w, h)) if direta else None
+            # a posição vai na chave: em outro monitor a escala pode ser outra
+            conteudo = guardado.get((numero, *caixa)) if direta else None
             if conteudo is None:
                 buscar = sck.SCShareableContent.getShareableContentExcludingDesktopWindows_onScreenWindowsOnly_completionHandler_
                 conteudo = _esperar(lambda f: buscar(True, True, f))
                 guardado.clear()
-                guardado[numero, w, h] = conteudo
+                guardado[numero, *caixa] = conteudo
             config = sck.SCStreamConfiguration.alloc().init()
             if direta:
                 janela = next((j for j in conteudo.windows() if j.windowID() == numero), None)
@@ -338,7 +361,12 @@ def _foto_mac(guardado: dict, numero: int, caixa: tuple, direta: bool):
         except Exception:
             guardado.clear()                       # a foto falhou: busca as janelas de novo na próxima
             raise
-        return img if not direta or int(img.max()) > 24 else None        # preta, como no _printwindow
+        return None if direta and _preta(img, escala) else img
+
+
+def _preta(img: np.ndarray, escala: float) -> bool:
+    """Preta, como no _printwindow. A foto da janela no Mac traz a barra de título (28 pontos), sempre clara."""
+    return int(img[round(28 * escala):].max(initial=0)) <= 24
 
 
 class CapturaJanela:
@@ -357,24 +385,37 @@ class CapturaJanela:
         _preparar_dpi()
 
     def _achar(self):
+        if EH_MAC:
+            return self._achar_mac()
         janelas = listar_janelas()
         for trecho in self.titulos:                  # a ordem da lista é a ordem de preferência
             for bate in (str.__eq__, str.__contains__):      # título igual ganha de título parecido
                 for h, t in janelas:
                     if bate(t.lower(), trecho):
                         return h, t
-        return janela_do_celular() if EH_MAC else None
+        return None
+
+    def _achar_mac(self):
+        """Título igual (a maior janela, se houver várias), o programa do celular e só então título parecido."""
+        janelas = _de_outros(_info_mac(), os.getpid())
+        for trecho in self.titulos:
+            iguais = [a for a in janelas if a[1].lower() == trecho]
+            if iguais:
+                return max(iguais, key=_area)[:2]
+        achada = janela_do_celular()
+        # com o celular minimizado, uma página sobre ele no navegador não é o celular
+        if achada or _celular_aberto():
+            return achada
+        return next(((n, t) for trecho in self.titulos for n, t, _ in janelas if trecho in t.lower()), None)
 
     def _medir_mac(self):
         """(foto direta, foto da tela) da janela do celular, ou None com o motivo em `erro`."""
-        if not tem_permissao():
+        if not _preflight():          # não tem_permissao(): depois de uma recusa, só tentando de novo se sabe que passou
             self.erro = "sem_permissao"
             return None
         achada = self._achar()
         if not achada:
-            # minimizada ou em outra Mesa; o tamanho mínimo deixa de lado as janelas escondidas que o programa cria
-            fora = [j for j in _info_mac(True) if _caixa(j)[2] >= 120 and _caixa(j)[3] >= 200]
-            if _do_celular_mac(fora):
+            if _celular_aberto():
                 self.erro = "minimizada"
             else:
                 self.erro = "sem_janela"
@@ -420,6 +461,7 @@ class CapturaJanela:
         return (lambda: _printwindow(hwnd, int(larg), int(alt))), tela
 
     def capturar(self):
+        global _recusada
         if EH_MAC:
             medida = self._medir_mac()
         elif EH_WINDOWS:
@@ -429,11 +471,25 @@ class CapturaJanela:
             return None
         if not medida:
             return None
-        direta, tela = medida
+        try:
+            img = self._fotografar(*medida)
+        except PermissionError as e:
+            if not EH_MAC:
+                raise
+            if not _recusada:                    # uma vez só: o laço tenta de novo a cada 0,8 s
+                log.warning("captura recusada: %s", e)
+            _recusada, self.erro = True, "sem_permissao"
+            return None
+        _recusada = False
+        return img
+
+    def _fotografar(self, direta, tela):
         if time.monotonic() >= self._direta_em:
             try:
                 img = direta()
             except Exception as e:
+                if EH_MAC and isinstance(e, PermissionError):
+                    raise                        # sem permissão a foto da tela também não sai
                 img = None
                 if EH_MAC:                       # ninguém aqui tem Mac: o motivo precisa chegar ao registro
                     log.warning("foto direta: %s", e)
