@@ -1,7 +1,7 @@
 ---
 id: 002
 title: README, release notes and round skill
-status: pending
+status: done
 depends_on: []
 covers: [AC-005, AC-008, AC-009, AC-010, AC-011, AC-012]
 ears_pattern: WHERE/WHEN/THEN

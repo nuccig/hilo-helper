@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Site, bug forms and version 1.3.0
-status: pending
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-003, AC-004, AC-006, AC-007, AC-008, AC-012, AC-013]
 ears_pattern: WHEN/THEN
