@@ -6,7 +6,7 @@ Branch da run: `nuccig/hilo-19-android-spike` (worktree do Orca, cortado de orig
 | --- | --- | --- | --- | --- |
 | spec | DONE | 2026-12-24 20:19 | 2026-12-24 20:25 | aprovada pelo dono; Kotlin + Gradle; draft PR |
 | implement | DONE | 2026-12-24 20:25 | 2026-12-24 20:37 | APK compila; controle AC-005 passou no app Contatos |
-| verify | BLOCKED | 2026-12-24 20:37 | | espera o dono: login Google e instalar o jogo |
-| code-review | TODO | | | |
+| verify | DONE | 2026-12-24 20:37 | 2026-12-25 10:09 | AC-001 a AC-005 PASS; ver verify-001.log |
+| code-review | WIP | 2026-12-25 10:09 | | |
 | fix | TODO | | | |
 | verify final + PR | TODO | | | nunca sai do draft; nada é mergeado |

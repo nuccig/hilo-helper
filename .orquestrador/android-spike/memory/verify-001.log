@@ -1,0 +1,18 @@
+# verify-001 — 2026-12-25
+
+AVD hilo: Android 15 (API 35), system-images;android-35;google_apis_playstore;x86_64
+build google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.036/12592187, tela 1080x2400
+Jogo: com.trivela.madfut 27.2, instalado pela Play Store, ABI x86_64
+Quadros: só na máquina do dono, fora do repositório
+
+| AC | Resultado | Evidência |
+| --- | --- | --- |
+| AC-001 | PASS | installerPackageName=com.android.vending; MainActivity do jogo na frente, em rodada de HiLo |
+| AC-002 | PASS | quadro da MediaProjection do APK, painel oculto: 1080x2400, 24,8% de pixels escuros, 2071 cores |
+| AC-003 | PASS | painel com os 90000 px em (0,1900)-(299,2199) antes e depois do toque; toque em (769,1843) deu palpite aceito: streak 0->1, pontos 0->5, 0 toques no painel; toque em (150,2050) registrado só pelo painel, 0,00% do quadro mudou |
+| AC-004 | PASS | python -m hol --imagem: SHO, Ganiou 82 CB, stats 76/61/68/72/82/83, dicas Besiktas (0,71) e ST (1,00), conselho ACIMA; o jogo confirmou (sho 86) |
+| AC-005 | PASS | app Contatos: quadro com 79 cores, painel visivel, toque em Organize mudou a tela, 0 toques no painel |
+| AC-006 | aberto | comentario na issue #19 |
+
+Limites: um emulador, uma rodada, toques injetados por adb. Nenhum celular real.
+No app Configuracoes do Android o painel nao apareceu no quadro nem recebeu toque. Causa nao confirmada.
