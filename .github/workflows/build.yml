@@ -261,11 +261,9 @@ jobs:
           if rascunho=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2> erro.txt); then
             [ "$rascunho" = true ] || { echo "::error::$GITHUB_REF_NAME is already published and is not changed"; exit 1; }
             gh release upload "$GITHUB_REF_NAME" "${arquivos[@]}" --clobber          # as notas podem já ter sido editadas
-            if [ -f falta.md ]; then          # um zip antigo não fica ao lado do instalador novo, e as notas avisam
+            if [ -f falta.md ]; then          # um zip antigo não fica ao lado do instalador novo; as notas não mudam, quem avisa é o ::warning::
               anexos=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')
               ! grep -qx HiLo-Helper-macOS.zip <<< "$anexos" || gh release delete-asset "$GITHUB_REF_NAME" HiLo-Helper-macOS.zip --yes
-              corpo=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
-              grep -qF "$(cat falta.md)" <<< "$corpo" || gh release edit "$GITHUB_REF_NAME" --notes "$(cat falta.md)"$'\n\n'"$corpo"
             fi
           elif grep -q "release not found" erro.txt; then
             gh release create "$GITHUB_REF_NAME" "${arquivos[@]}" --draft --verify-tag --generate-notes \
