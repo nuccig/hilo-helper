@@ -1,6 +1,6 @@
 ---
 title: macOS (experimental) — build, sign and attach the app to the release
-status: draft
+status: approved
 created: 2026-12-25
 issue: 17
 ---
@@ -65,10 +65,10 @@ O projeto não tem conta de desenvolvedor da Apple, então o app não pode ser n
       Windows, os nomes dos Secrets e o aviso de guardar uma cópia.
 - [ ] **AC-013** — **WHILE** o build é do Windows **THEN** pacote, instalador e provas de instalação são os de antes.
 
-## Decisões do gate
+## Decisões do gate (2026-12-25)
 
-- **D1** — quem cria o certificado, e quando.
-- **D2** — texto de uso da gravação de tela no `Info.plist`. A issue pede. A Apple não documenta essa chave, e há
+- **D1** — o controller cria o certificado agora, grava os Secrets e deixa a cópia numa pasta fora do repositório, para o dono guardar.
+- **D2** — o `Info.plist` não leva texto de uso. O guia já explica a permissão nos 5 idiomas. A issue pedia a chave. A Apple não a documenta, e há
   relatos de que ela não existe (https://developer.apple.com/forums/thread/126092).
 
 Padrões adotados, sem pergunta:
