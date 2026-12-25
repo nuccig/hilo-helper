@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Capture a window on macOS and prove it in CI
-status: pending
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-013]
 created: 2026-12-24
