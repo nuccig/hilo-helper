@@ -1,7 +1,7 @@
 ---
 id: 004
 title: Escudos, bandeiras e tipos de carta
-status: pending
+status: done
 depends_on: [001]
 covers: [AC-001, AC-005]
 ears_pattern: WHEN/THEN
