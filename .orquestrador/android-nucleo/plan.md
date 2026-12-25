@@ -1,6 +1,6 @@
 ---
 title: Android nucleus - technical plan
-status: draft
+status: approved
 spec: spec.md
 created: 2026-12-25
 ---
@@ -62,10 +62,10 @@ O resto é exato. Uma tolerância só cresce com a medida e o motivo escritos ao
 - **Sem Activity.** A primeira tela é da #22.
 - **Sem ADR novo.** O repo não tem `docs/adr`; as decisões ficam aqui.
 
-## Trade-off para o gate
+## Trade-off resolvido no gate
 
-- **T1 — quando o job roda.** Em todo PR, ou só quando o PR toca o que o Android usa (`android/**`, `hol/**`,
-  `testes/**`, `requirements.txt`, `config.json`, o próprio workflow). Recomendação: com filtro.
+- **T1 — quando o job roda.** Só quando o PR toca o que o Android usa (`android/**`, `hol/**`,
+  `testes/**`, `requirements.txt`, `config.json`, o próprio workflow). O dono aprovou o filtro em 2026-12-25.
 
 ## Riscos
 

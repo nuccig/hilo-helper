@@ -45,7 +45,8 @@ leitura e a conta precisam existir em Kotlin, com uma prova automática de que l
 - [ ] **AC-003** — **WHEN** a conta roda em Kotlin para uma grade de perguntas gerada pelo PC **THEN** as contagens,
   as dicas usadas e as ignoradas são iguais, e a chance difere no máximo 1e-6. A grade cobre dica
   única, lista de valores, dica descartada, sem dica e empate.
-- [ ] **AC-004** — **WHEN** um pull request abre ou recebe push **THEN** o job do Android compila o app e roda no
+- [ ] **AC-004** — **WHEN** abre ou recebe push um pull request que toca `android/**`, `hol/**`,
+  `testes/**`, `requirements.txt`, `config.json` ou o workflow do Android **THEN** o job do Android compila o app e roda no
   emulador os testes de AC-001 a AC-003 e AC-005 a AC-007.
 
 ### Stateful (GIVEN/WHEN/THEN)

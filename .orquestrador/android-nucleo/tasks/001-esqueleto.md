@@ -43,7 +43,8 @@ none
 4. O build falha com mensagem clara ("run python -m android.preparar") se `android/gerado` não existir.
 5. `Ocr.kt`: sessão de reconhecimento e `reconhecer(img)`. `Ouro.kt`: lê assets, JSON e PNG, e
    confere o manifesto. `ReconhecerTest.kt`: compara o texto lido com o golden de cada recorte com texto.
-6. `android.yml`: em `pull_request` com o filtro de caminhos decidido no gate, `permissions: contents: read`,
+6. `android.yml`: em `pull_request` com `paths`: `android/**`, `hol/**`, `testes/**`,
+   `requirements.txt`, `config.json`, `.github/workflows/android.yml`, `permissions: contents: read`,
    `ubuntu-latest`, timeout de 40 min. Passos: Python 3.14 e `requirements.txt`, cartas pelo mesmo trecho
    do `build.yml` (aqui a falta das cartas é erro), `preparar`, JDK 17, cache do Gradle, KVM,
    `reactivecircus/android-emulator-runner@v2` com api 35, `google_apis`, x86_64, `ram-size` 4096M,
