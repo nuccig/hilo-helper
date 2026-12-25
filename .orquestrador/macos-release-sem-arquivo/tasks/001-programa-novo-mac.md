@@ -1,7 +1,7 @@
 ---
 id: 001
 title: No Mac, só avisar de release com o arquivo de Mac
-status: todo
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-003, AC-004]
 created: 2026-12-25
@@ -38,6 +38,6 @@ O menor diff que resolve. Comentários em português, no estilo do arquivo.
 
 ## Done when
 
-- [ ] Vermelho sem a correção, verde com ela, os dois citados.
-- [ ] Gate com exit 0.
-- [ ] Só os dois arquivos do escopo mudaram.
+- [x] Vermelho sem a correção, verde com ela, os dois citados.
+- [x] Gate com exit 0.
+- [x] Só os dois arquivos do escopo mudaram.
