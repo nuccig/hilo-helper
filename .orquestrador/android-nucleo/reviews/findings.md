@@ -20,3 +20,12 @@ O review não achou resultado errado no porte. Nada no app chama a biblioteca ai
 | 13 | nit | README.md:116 | a prévia do site ficou dentro da seção Android | **fix**: regride o README da main |
 | 14 | nit | preparar.py:44 | `imwrite` dentro de `assert` some com `python -O` | PR body |
 | 15 | nit | BancoDicasTest.kt:25 | o teste não fecha o banco | PR body |
+
+# Findings — code-review high, 749cfbb..HEAD (o fix)
+
+| # | Sev. | Local | Finding | Decisão |
+| --- | --- | --- | --- | --- |
+| 16 | pre_existing | hol/motor.py:143 | o mesmo do 6 | PR body |
+| 17 | nit | README.md:115 | os dois `cd android &&` colados num só shell: o segundo falha | PR body; cada linha funciona da raiz, como o texto diz |
+| 18 | nit | findings.md | a issue #22 não cita os itens adiados | PR body os lista; levar para a #22 na `/fechar-rodada` |
+| 19 | nit | verify-001.log | faltava a prova de valor alterado | feita, verify-002.log |

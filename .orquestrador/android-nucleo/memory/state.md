@@ -11,4 +11,4 @@ igual a origin/fase/27-android na abertura).
 | verify | DONE | 2026-12-25 19:07 | 2026-12-25 19:25 | gate verde, 25 testes no emulador e no CI; verify-001.log |
 | code-review | DONE | 2026-12-25 19:07 | 2026-12-25 19:25 | xhigh, 15 findings, 1 passa na régua |
 | fix | DONE | 2026-12-25 19:25 | 2026-12-25 19:25 | README: ordem das seções |
-| verify final + PR | WIP | 2026-12-25 19:25 | | |
+| verify final + PR | DONE | 2026-12-25 19:25 | 2026-12-25 19:30 | verify-002.log; gate e CI do último SHA no body do PR |
