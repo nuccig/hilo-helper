@@ -97,9 +97,7 @@ async function usar(novo) {
 $("idioma").addEventListener("change", (e) => { guardar(e.target.value); usar(e.target.value); });
 $("proxima").addEventListener("click", () => { vez = (vez + 1) % RODADAS.length; mostrarRodada(); });
 // O navegador rola até a âncora antes de os textos entrarem: depois da primeira carga, rola de novo (sem animação).
-usar(idioma).finally(async () => {
+usar(idioma).finally(() => {
   document.documentElement.classList.remove("carregando");
-  document.body.offsetHeight;      // força o layout: sem isso fonts.ready pode resolver antes de as fontes serem pedidas
-  await document.fonts.ready;
   $(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
 });
