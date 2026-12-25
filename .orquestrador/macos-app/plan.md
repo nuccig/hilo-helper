@@ -44,7 +44,7 @@ nenhuma chamada muda.
   mas obsoleta desde o macOS 15. ScreenCaptureKit é assíncrona: a captura espera o callback com prazo. A lista de
   janelas continua no Quartz (`CGWindowListCopyWindowInfo` não é obsoleta e funciona sem permissão).
 - **T3 — a foto sai em sRGB.** A tela do Mac é P3, e o leitor separa ouro de bronze pela cor.
-- **T4 — o plano B também é ScreenCaptureKit**: a tela sem o próprio app, recortada na área da janela, em pixels
+- **T4 — o plano B também é ScreenCaptureKit**: a tela sem as janelas do próprio app, excluídas uma a uma, recortada na área da janela, em pixels
   nativos. O modo `regiao`, que só se liga no `config.json`, continua com `mss` e `_apagar`.
 
 Não há `docs/adr/` neste repo. As decisões ficam aqui e no corpo do PR.

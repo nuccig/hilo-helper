@@ -11,7 +11,7 @@
 | 3 | important | `hol/captura.py` `_foto_mac` | Barra de título somada a barras pretas laterais: `area_util` não recorta o celular. Só com a janela mais larga que o celular. | PR |
 | 4 | important | `hol/tutorial.py` `_alvo` | Janela minimizada: o guia diz "esperando abrir"; o painel diz "minimizada". | PR |
 | 5 | important | `hol/captura.py` `_esperar` | ScreenCaptureKit travado: o guia segura a janelinha por até 12 s. | PR |
-| 6 | important | `hol/captura.py` `_achar` | Título parecido ganha do programa: com o celular minimizado, a página da Apple no navegador vira o celular. | fix (AC-004) |
+| 6 | important | `hol/captura.py` `_achar` | Título parecido ganha do programa: com o celular minimizado, a página da Apple no navegador vira o celular. | fix em `41e2cc1`, reaberto pelo revert do 18 → PR |
 | 7 | important | `hol/captura.py` `_medir_mac` | Janela escolhida à mão e minimizada sai como `sem_janela`. | PR |
 | 8 | important | `hol/captura.py` `_esperar` | Recusa do ScreenCaptureKit (-3801) vira erro genérico, sem o botão da permissão. | fix (AC-007) |
 | 9 | important | `hol/captura.py` `_foto_mac` | Lista guardada por número e tamanho: mudar de monitor sem redimensionar pode manter a escala antiga. | fix (AC-005) |
@@ -24,17 +24,28 @@
 | 16 | important | `hol/idiomas/de.json` `tutorial.estado.sem_permissao` | "starte neu" não diz o que reiniciar. Há 115 px livres. | fix (AC-007) |
 | 17 | nit | `hol/idiomas/ru.json` `estado.sem_permissao.ajuda` | Três linhas encostam na borda do painel. O texto `estado.sem_janela.ajuda` do Windows já faz o mesmo. | fix junto com 15 e 16 (texto novo desta run) |
 
-Fix da rodada 1: `41e2cc1`. As linhas 1, 2, 6, 8, 9, 15, 16 e 17 estão resolvidas; 9 sem teste, porque pede PyObjC.
+Fix da rodada 1: `41e2cc1`. As linhas 1, 2, 8, 9, 15, 16 e 17 estão resolvidas, e a 6 reabriu na rodada 2; 9 sem teste, porque pede PyObjC.
 
 ## Rodada 2: `code-review high 95ced81..41e2cc1`
 
-Nenhum quebra um AC, então não há segundo fix.
+A 18 quebra o AC-004 e nasceu do primeiro fix: a régua manda reverter o trecho. As outras não quebram um AC.
 
 | # | Severidade | Local | Achado | Decisão |
 | --- | --- | --- | --- | --- |
-| 18 | important | `hol/captura.py` `_achar_mac` | Um trecho de título (`--titulo Vysor`) perde para o iPhone Mirroring ou o scrcpy abertos. A escolha no guia grava o título inteiro e continua ganhando (AC-004). | PR |
+| 18 | important | `hol/captura.py` `_achar_mac` | Um trecho de título (`--titulo Vysor`) perde para o iPhone Mirroring ou o scrcpy abertos. A escolha no guia grava o título inteiro e continua ganhando. | fix: revert a66dfb1 (ordem da busca), em `d67adc8` |
 | 19 | important | `hol/captura.py` `tem_permissao` | Depois de uma recusa, o guia só sabe que a permissão voltou quando o laço tira uma foto. O texto já manda reabrir o app. | PR |
 | 20 | important | `hol/captura.py` `_achar_mac` | Janela de outro programa com título idêntico e maior ganha da janela do celular. | PR |
 | 21 | important | `hol/captura.py` `_preta` | Barra mais alta que 28 pontos ou borda clara ainda esconde a foto preta. Precisa de um Mac. | PR |
 | 22 | pre_existing | `hol/captura.py` `_achar_mac` | Janela auxiliar com o mesmo título, e a principal minimizada: `janela_pequena` em vez de `minimizada`. | PR |
 | 23 | nit | `hol/tutorial.py` `_olhar` | Na primeira recusa, a faixa mostra `sem_celular` por cerca de 1 s. | PR |
+
+## Rodada 3: `code-review high f8621dc..d67adc8`
+
+Dois fixes é o teto, e nenhum achado é Critical. Todos vão para o PR.
+
+| # | Severidade | Local | Achado | Decisão |
+| --- | --- | --- | --- | --- |
+| 6 | important | `hol/captura.py` `_achar_mac` | Reaberto, e vale também para o título padrão: qualquer janela com "AirMirror" no título ganha do iPhone Mirroring aberto. | PR |
+| 24 | important | `hol/captura.py` `_achar_mac` | Título parecido pega a primeira janela, que pode ser a auxiliar pequena. | PR |
+
+As linhas 7 e 22 apareceram de novo, sem mudança.

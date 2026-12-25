@@ -52,7 +52,7 @@ none.
        `kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little`, sobre um buffer próprio. Não há folga por linha.
      - Envolva tudo em `objc.autorelease_pool()`: isto roda numa thread a cada 80 ms.
      - Quadro preto devolve `None`, com o mesmo limite do `_printwindow`.
-   - Plano B no Mac: `initWithDisplay_excludingApplications_exceptingWindows_`, sem o próprio app, com `setSourceRect_` na
+   - Plano B no Mac: `initWithDisplay_excludingWindows_`, sem o próprio app, com `setSourceRect_` na
      área da janela (coordenadas relativas ao monitor dela) e a mesma escala. No Windows segue `mss` + `_apagar`.
      O fluxo direta → tela → nova tentativa em 5 s é um só. O código do Windows não muda de comportamento.
    - Linux continua com `so_windows`.

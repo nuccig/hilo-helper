@@ -1,4 +1,5 @@
-verify 001: codigo em 41e2cc1
+verify 001: codigo em 41e2cc1. O segundo fix (d67adc8) so muda a ordem da busca por titulo:
+gate no Windows verde de novo; o run do macOS do SHA final esta no body do PR.
 
 Windows: .venv/Scripts/python -m hol.testes --completo -> "tudo certo", exit=0 (controller, 2026-12-24 22:01)
 macOS 15.8.3 arm64: run 51698598157, job macos -> success em todos os passos
