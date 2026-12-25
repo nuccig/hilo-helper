@@ -101,12 +101,6 @@ def janela_do_celular(qual: str = "") -> tuple | None:
     return _do_celular_mac(_info_mac(), qual) if EH_MAC else None
 
 
-def _celular_aberto() -> bool:
-    """O programa de espelhamento tem janela, mesmo fora da tela (minimizada ou em outra Mesa).
-    O tamanho mínimo deixa de lado as janelas escondidas que o programa cria."""
-    return bool(_do_celular_mac([j for j in _info_mac(True) if _caixa(j)[2] >= 120 and _caixa(j)[3] >= 200]))
-
-
 def tem_permissao() -> bool:
     """Dá para gravar a tela? A consulta do sistema, a menos que o ScreenCaptureKit tenha acabado de recusar."""
     return not _recusada and _preflight()
@@ -396,17 +390,16 @@ class CapturaJanela:
         return None
 
     def _achar_mac(self):
-        """Título igual (a maior janela, se houver várias), o programa do celular e só então título parecido."""
+        """Título igual (a maior janela, se houver várias) ganha de título parecido; sem nenhum, o programa do celular."""
         janelas = _de_outros(_info_mac(), os.getpid())
         for trecho in self.titulos:
             iguais = [a for a in janelas if a[1].lower() == trecho]
             if iguais:
                 return max(iguais, key=_area)[:2]
-        achada = janela_do_celular()
-        # com o celular minimizado, uma página sobre ele no navegador não é o celular
-        if achada or _celular_aberto():
-            return achada
-        return next(((n, t) for trecho in self.titulos for n, t, _ in janelas if trecho in t.lower()), None)
+            for n, t, _ in janelas:
+                if trecho in t.lower():
+                    return n, t
+        return janela_do_celular()
 
     def _medir_mac(self):
         """(foto direta, foto da tela) da janela do celular, ou None com o motivo em `erro`."""
@@ -415,7 +408,9 @@ class CapturaJanela:
             return None
         achada = self._achar()
         if not achada:
-            if _celular_aberto():
+            # minimizada ou em outra Mesa; o tamanho mínimo deixa de lado as janelas escondidas que o programa cria
+            fora = [j for j in _info_mac(True) if _caixa(j)[2] >= 120 and _caixa(j)[3] >= 200]
+            if _do_celular_mac(fora):
                 self.erro = "minimizada"
             else:
                 self.erro = "sem_janela"
