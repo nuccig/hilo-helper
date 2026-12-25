@@ -1,6 +1,6 @@
 ---
 title: macOS — não avisar de versão sem arquivo de Mac
-status: draft
+status: approved
 created: 2026-12-25
 issue: 32
 ---

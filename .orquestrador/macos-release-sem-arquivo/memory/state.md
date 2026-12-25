@@ -4,8 +4,8 @@ Issue: #32 (GitHub). Mãe: #26. Base do PR: `fase/26-macos`. Branch: `nuccig/hil
 
 | Fase | Status | Início | Fim | Notas |
 | --- | --- | --- | --- | --- |
-| spec | WIP | 2026-12-25 16:59 | | modo `--quick`, pedido na chamada; branch do worktree mantida; base das comparações: `origin/fase/26-macos` |
-| implement | TODO | | | |
+| spec | DONE | 2026-12-25 16:59 | 2026-12-25 17:46 | modo `--quick`, pedido na chamada; branch do worktree mantida; base das comparações: `origin/fase/26-macos`; spec aprovada pelo dono |
+| implement | WIP | 2026-12-25 17:46 | | task 001; issue #32 comentada |
 | verify | TODO | | | |
 | code-review | TODO | | | |
 | fix | TODO | | | |
