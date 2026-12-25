@@ -184,6 +184,7 @@ jobs:
             sleep 1
           done
           sleep 5          # tempo para um erro da janelinha aparecer
+          screencapture -x macos-app.png || true
           cat "$log" || true
           grep -q "pronto em" "$log" || falha "The app did not get ready"
           pgrep -f "$bin" > /dev/null || falha "The app closed"
