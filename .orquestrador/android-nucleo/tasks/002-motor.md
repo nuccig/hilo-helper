@@ -1,7 +1,7 @@
 ---
 id: 002
 title: A conta em Kotlin
-status: pending
+status: done
 depends_on: [001]
 covers: [AC-003]
 ears_pattern: WHEN/THEN
