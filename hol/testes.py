@@ -365,20 +365,16 @@ def _testar_captura_mac():
         "import tkinter as tk\n"
         "r = tk.Tk(); r.title('HiLo alvo'); r.geometry('360x480+200+120')\n"
         "c = tk.Canvas(r, width=360, height=480, highlightthickness=0, bg='#0000ff'); c.pack(fill='both', expand=True)\n"
-        "c.create_rectangle(0, 0, 180, 2000, fill='#ff0000', width=0)\n"
-        "r.lift(); r.update(); r.mainloop()\n")])
+        "def pintar():\n"
+        "    c.delete('all'); c.create_rectangle(0, 0, 180, 2000, fill='#ff0000', width=0); r.after(300, pintar)\n"
+        "pintar(); r.lift(); r.update(); r.mainloop()\n")])
     raiz = None
     try:
-        raiz = tk.Tk()                                   # a janela do próprio teste, verde; por enquanto ao lado
-        raiz.title("HiLo por cima")
-        raiz.geometry("360x480+600+120")
-        raiz.configure(bg="#00ff00")
-        raiz.attributes("-topmost", True)
-
         def girar(segundos):
             fim = time.monotonic() + segundos
             while time.monotonic() < fim:
-                raiz.update()
+                if raiz:
+                    raiz.update()
                 time.sleep(0.05)
 
         prazo = time.monotonic() + 30
@@ -407,9 +403,31 @@ def _testar_captura_mac():
             raise AssertionError(f"{caso}: veio por {cap.metodo!r}, erro {cap.erro!r}, "
                                  f"esquerda e direita em BGR {[c.tolist() for c in lidas]}")
 
-        provar("direta", 0.0, "direta, janela descoberta")     # coberta desde o começo, ela pode nunca se pintar
-        raiz.geometry("+200+120")                        # agora por cima do outro
+        # Só o alvo na tela: um app Tk que já nasce atrás de outro não se pinta no Aqua.
+        provar("direta", 0.0, "direta, janela descoberta")
+        raiz = tk.Tk()                                   # a janela do próprio teste, verde, por cima do outro
+        raiz.title("HiLo por cima")
+        raiz.geometry("360x480+200+120")
+        raiz.configure(bg="#00ff00")
+        raiz.attributes("-topmost", True)
+
+        def coberto() -> bool:
+            """Há uma janela nossa à frente do alvo, sobre os dois pontos lidos."""
+            janelas = captura._info_mac()                # da frente para trás
+            k = next(k for k, j in enumerate(janelas) if j["kCGWindowNumber"] == cap._achar()[0])
+            x, y, w, h = captura._caixa(janelas[k])
+            na_frente = [captura._caixa(j) for j in janelas[:k]]
+            minhas = [(x0, y0, x1, y1) for x0, y0, x1, y1 in captura._minhas_janelas()
+                      if (x0, y0, x1 - x0, y1 - y0) in na_frente]
+            return all(any(x0 <= px < x1 and y0 <= y + int(h * 0.6) < y1 for x0, y0, x1, y1 in minhas)
+                       for px in (x + w // 4, x + 3 * w // 4))
+
+        prazo = time.monotonic() + 10
+        while not coberto():
+            assert time.monotonic() < prazo, ("a janela verde não cobriu o alvo", captura._minhas_janelas())
+            girar(0.5)
         girar(2)
+        cap._sck.clear()      # a lista guardada é de antes da janela verde: sem ela o filtro da tela não nos exclui
         provar("direta", 0.0, "direta")
         provar("tela", float("inf"), "tela")
     finally:
