@@ -1,7 +1,7 @@
 ---
 id: 005
 title: Do quadro ao conselho
-status: pending
+status: done
 depends_on: [002, 003, 004]
 covers: [AC-001, AC-002, AC-003, AC-005, AC-006, AC-007]
 ears_pattern: WHEN/THEN
