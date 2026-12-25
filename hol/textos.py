@@ -6,7 +6,7 @@ import locale
 import sys
 from pathlib import Path
 
-from . import VERSAO
+from . import VERSAO, pastas
 from .pastas import RECURSOS, ler_preferencias
 
 IDIOMAS = {"en": "English", "pt": "Português", "es": "Español", "de": "Deutsch", "ru": "Русский"}
@@ -15,7 +15,13 @@ _TODOS = {i: json.loads((Path(__file__).parent / "idiomas" / f"{i}.json").read_t
 
 def detectar() -> str:
     """Idioma do sistema, ou inglês quando não temos tradução."""
-    if sys.platform.startswith("win"):
+    if pastas.EH_MAC:                               # app aberto pelo Finder não tem LANG
+        try:
+            from Foundation import NSLocale
+            codigo = str(NSLocale.preferredLanguages()[0])
+        except Exception:
+            codigo = locale.getlocale()[0] or ""
+    elif sys.platform.startswith("win"):
         import ctypes
         codigo = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "")
     else:
@@ -37,6 +43,9 @@ def usar(novo: str):
 
 
 def t(chave: str, **valores) -> str:
+    """No Mac, "<chave>.mac" ganha de "<chave>" quando existe."""
+    if pastas.EH_MAC and f"{chave}.mac" in _TODOS["en"]:
+        chave += ".mac"
     texto = _TODOS[idioma].get(chave) or _TODOS["en"].get(chave, chave)
     return texto.format(**valores) if valores else texto
 

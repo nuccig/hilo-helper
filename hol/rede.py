@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
-from . import VERSAO, textos
+from . import VERSAO, pastas, textos
 from .pastas import DADOS, INSTALADO, PROJETO, RECURSOS
 
 REPO = PROJETO["REPO"]
@@ -71,7 +71,7 @@ def programa_novo() -> dict | None:
 
 def atualiza_sozinho(novo: dict) -> bool:
     """Só o app instalado no Windows troca a si mesmo; nos outros casos abrimos a página de download."""
-    return INSTALADO and sys.platform.startswith("win") and bool(novo["url"] and novo["sha256"])
+    return INSTALADO and not pastas.EH_MAC and sys.platform.startswith("win") and bool(novo["url"] and novo["sha256"])
 
 
 def instalar_programa(novo: dict):
@@ -152,6 +152,8 @@ def baixar_cartas(info: dict):
 
 # --------------------------------------------------------------------- ajuda
 def sistema() -> str:
+    if pastas.EH_MAC:                               # platform.version() no Mac é o texto longo do kernel
+        return f"macOS {platform.mac_ver()[0]} ({platform.machine()})"
     return f"{platform.system()} {platform.release()} ({platform.version()})"
 
 
