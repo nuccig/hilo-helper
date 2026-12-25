@@ -132,9 +132,16 @@ jobs:
           PY
 
       - name: Self-test
+        id: testes
         run: python -m hol.testes --completo
 
+      - name: Screen after a failed self-test
+        if: ${{ failure() && steps.testes.outcome == 'failure' }}
+        run: screencapture -x macos-testes.png
+
+      # os dois passos seguintes rodam mesmo com o teste vermelho: cada rodada no runner conta mais
       - name: List windows
+        if: ${{ !cancelled() }}
         run: |
           open .
           sleep 5
@@ -143,6 +150,7 @@ jobs:
           [ -n "$janelas" ] || { echo "::error::No window listed"; exit 1; }
 
       - name: Open the app
+        if: ${{ !cancelled() }}
         run: |
           python -m hol &
           app=$!
@@ -163,7 +171,7 @@ jobs:
         if: always()
         with:
           name: macos-screen
-          path: macos-screen.png
+          path: macos-*.png
           retention-days: 7
 
   # needs só o windows, de propósito: o macOS é experimental e uma falha nele não segura o rascunho do release.

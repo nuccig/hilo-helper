@@ -363,37 +363,55 @@ def _testar_captura_mac():
     # outro processo: esquerda vermelha, direita azul
     alvo = subprocess.Popen([sys.executable, "-c", (
         "import tkinter as tk\n"
-        "r = tk.Tk(); r.title('HiLo alvo'); r.geometry('360x480+200+120'); r.configure(bg='#0000ff')\n"
-        "tk.Frame(r, bg='#ff0000').place(x=0, y=0, relwidth=0.5, relheight=1)\n"
-        "r.lift(); r.mainloop()\n")])
+        "r = tk.Tk(); r.title('HiLo alvo'); r.geometry('360x480+200+120')\n"
+        "c = tk.Canvas(r, width=360, height=480, highlightthickness=0, bg='#0000ff'); c.pack(fill='both', expand=True)\n"
+        "c.create_rectangle(0, 0, 180, 2000, fill='#ff0000', width=0)\n"
+        "r.lift(); r.update(); r.mainloop()\n")])
     raiz = None
     try:
+        raiz = tk.Tk()                                   # a janela do próprio teste, verde; por enquanto ao lado
+        raiz.title("HiLo por cima")
+        raiz.geometry("360x480+600+120")
+        raiz.configure(bg="#00ff00")
+        raiz.attributes("-topmost", True)
+
         def girar(segundos):
             fim = time.monotonic() + segundos
             while time.monotonic() < fim:
                 raiz.update()
                 time.sleep(0.05)
 
-        raiz = tk.Tk()                                   # a janela do próprio teste, verde, por cima da outra
-        raiz.title("HiLo por cima")
-        raiz.geometry("360x480+200+120")
-        raiz.configure(bg="#00ff00")
-        raiz.attributes("-topmost", True)
         prazo = time.monotonic() + 30
         while not any(t == "HiLo alvo" for _, t in captura.listar_janelas()):
             assert time.monotonic() < prazo and alvo.poll() is None, captura.listar_janelas()
             girar(0.5)
-        girar(2)
         cap = captura.CapturaJanela("HiLo alvo")
-        for metodo, direta_em in (("direta", 0.0), ("tela", float("inf"))):
-            cap._direta_em = direta_em
-            img = cap.capturar()
-            assert img is not None and cap.metodo == metodo, (metodo, cap.metodo, cap.erro)
-            h, w = img.shape[:2]
-            print(f"captura real: {metodo} {w}x{h}")
-            for x, cor in ((w // 4, (0, 0, 255)), (3 * w // 4, (255, 0, 0))):          # BGR
-                lida = img[int(h * 0.6), x]
-                assert np.abs(lida.astype(int) - cor).max() < 60, (metodo, x, lida)
+
+        def provar(metodo, direta_em, caso):
+            """Insiste até as cores baterem: o outro processo pode demorar a se pintar."""
+            prazo, ultima, lidas = time.monotonic() + 15, None, []
+            while time.monotonic() < prazo:
+                cap._direta_em = direta_em
+                img = cap.capturar()
+                if img is not None:
+                    ultima, (h, w) = img, img.shape[:2]
+                    lidas = [img[int(h * 0.6), x].astype(int) for x in (w // 4, 3 * w // 4)]
+                    if cap.metodo == metodo and np.abs(np.array(lidas) - [(0, 0, 255), (255, 0, 0)]).max() < 60:     # BGR
+                        print(f"captura real: {caso} {w}x{h}")
+                        return
+                girar(0.5)
+            if ultima is not None:
+                cv2.imwrite(str(RECURSOS / "macos-captura.png"), ultima)
+            # a tela agora, com as janelas ainda abertas: separa janela que não se pintou de foto errada
+            subprocess.run(["screencapture", "-x", str(RECURSOS / "macos-falha.png")], check=False)
+            raise AssertionError(f"{caso}: veio por {cap.metodo!r}, erro {cap.erro!r}, "
+                                 f"esquerda e direita em BGR {[c.tolist() for c in lidas]}")
+
+        provar("direta", 0.0, "direta, janela descoberta")     # coberta desde o começo, ela pode nunca se pintar
+        raiz.geometry("+200+120")                        # agora por cima do outro
+        girar(2)
+        provar("direta", 0.0, "direta")
+        provar("tela", float("inf"), "tela")
     finally:
         alvo.kill()
         if raiz:
