@@ -13,3 +13,9 @@ _site/
 site/projeto.json
 # página local da /fechar-rodada
 /.rodada/
+# Android: tudo que é gerado (modelos, cartas, golden) e os builds
+/android/gerado/
+/android/.gradle/
+/android/.kotlin/
+/android/app/build/
+/android/local.properties

@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Projeto, golden e CI, com um recorte lido de ponta a ponta
-status: pending
+status: done
 depends_on: []
 covers: [AC-004, AC-008, AC-009, AC-010, AC-011]
 ears_pattern: WHEN/THEN
