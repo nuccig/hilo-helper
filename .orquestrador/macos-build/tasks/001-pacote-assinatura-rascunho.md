@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Package, sign and attach the macOS app
-status: in_progress
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-013]
 created: 2026-12-25
@@ -64,7 +64,7 @@ none.
    - Um passo confere o que existe. O `HiLo-Helper-Setup.exe` ausente é erro. O zip ausente gera `::warning::` e uma
      linha nas notas que nomeia o arquivo que falta. As notas são em inglês, como as de hoje.
    - Um passo só de tag grava: sem release, `gh release create` como hoje, com os arquivos que existem e a linha antes
-     das notas geradas; com rascunho, `gh release upload --clobber`, sem tocar nas notas; com release publicado, erro.
+     das notas geradas; com rascunho, `gh release upload --clobber`, sem tocar nas notas quando há zip (sem zip, o fix 1 apaga o antigo e põe o aviso no topo); com release publicado, erro.
 5. `README.md` § Development:
    - Tabela: `empacotar/` inclui a assinatura do Mac. Em New version, diga que o rascunho traz também o zip de Mac e que
      as notas avisam quando ele falta.
