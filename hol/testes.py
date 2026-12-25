@@ -208,6 +208,22 @@ def testar_rede():
         finally:
             rede.DADOS = guardada
 
+    # no Mac, release sem o arquivo de Mac não é novidade (issue 32)
+    tag = f"v{rede.numeros(VERSAO)[0] + 1}.0.0"
+    exe = {"name": "HiLo-Helper-Setup.exe", "digest": "sha256:aaa", "browser_download_url": "https://x/setup.exe"}
+    zip_mac = {"name": "HiLo-Helper-macOS.zip", "digest": "sha256:bbb", "browser_download_url": "https://x/mac.zip"}
+    esperado = {"versao": tag[1:], "url": "https://x/setup.exe", "sha256": "aaa"}
+    guardados = rede._abrir, pastas.EH_MAC
+    try:
+        for mac, assets, resposta in ((False, [exe], esperado), (False, [exe, zip_mac], esperado),
+                                      (True, [exe, zip_mac], esperado), (True, [exe], None)):
+            pastas.EH_MAC = mac
+            rede._abrir = lambda url, timeout: json.dumps({"tag_name": tag, "assets": assets}).encode()
+            novo = rede.programa_novo()
+            assert novo == resposta, f"mac={mac}, {[a['name'] for a in assets]}: {novo}"
+    finally:
+        rede._abrir, pastas.EH_MAC = guardados
+
 
 def testar_firme():
     """Sequências reais de leitura em que a resposta mudava no meio da rodada."""
