@@ -19,3 +19,13 @@ Review 1: `code-review xhigh origin/fase/27-android...HEAD` em f1d20bc. 15 achad
 | 13 | nit | `capturar.mjs:132` | A área de toque dos botões do cartão não é medida. | body do PR | open |
 | 14 | nit | `painel.js:89` | Botão direito e segundo dedo contam como toque. | body do PR | open |
 | 15 | nit | `telas.js:148` | O foco do teclado se perde a cada passo da demo. | body do PR | open |
+
+Review 2: `code-review high 4b3ee9e..HEAD` em 9b3577a. 5 achados.
+
+| # | Sev. | Local | Achado | Decisão | Status |
+| --- | --- | --- | --- | --- | --- |
+| 16 | important | `painel.js:105` | Um arraste curto que começa no topo ou na lateral do cartão ainda para a leitura. | `fix: revert 4b3ee9e` só da lógica `saiu` em `painel.js`. O achado 1 reabre e a causa raiz é a posição do X: em `base.css`, suba o `.alvo` até o centro ficar em 655 dp na tela de 914 dp, na escala `--j`. O raio de 56 dp deixa de tocar qualquer ponto do cartão inicial. Teste em `gestos()`: arraste curto a partir do centro, do topo e das laterais. | open |
+| 17 | important | `painel.js:110` | Devolver o painel ao lugar inicial para a leitura. | `fix`: mesma causa do 16. Teste: subir 100 dp, voltar ao início e soltar mantém o painel. | open |
+| 18 | important | `painel.js:84` | O ponto estacionado perde a lateral se a pessoa move o cartão aberto antes de encolher. | body do PR: a posição final é da #22 | open |
+| 19 | nit | `painel.js:106` | Da posição inicial, arrastar direto para o X não faz nada. | `fix`: mesma causa do 16. Teste: arrastar direto do início até o X remove o painel. | open |
+| 20 | nit | `capturar.mjs:209` | Se o toque deixa de encolher, o script mostra um TypeError em vez do gesto que falhou. | body do PR | open |
