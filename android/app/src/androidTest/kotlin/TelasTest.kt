@@ -11,8 +11,10 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -26,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDateTime
 
 @RunWith(AndroidJUnit4::class)
 class TelasTest {
@@ -68,10 +71,16 @@ class TelasTest {
     fun nenhum_texto_cortado_nos_5_idiomas() {
         var largura by mutableStateOf(412)
         var situacao by mutableStateOf<Situacao?>(null)          // nula: o menu
+        var historico by mutableStateOf<List<Run>?>(null)        // não nulo: as estatísticas
         regra.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(largura.dp, 800.dp))) {
                 val s = situacao
-                if (s == null) TelaMenu({}, {}, {}, {}, {}) else TelaInicial(s, {}, {}, {})
+                val h = historico
+                when {
+                    h != null -> TelaEstatisticas(h) {}
+                    s == null -> TelaMenu({}, {}, {}, {}, {}, {})
+                    else -> TelaInicial(s, {}, {}, {})
+                }
             }
         }
         val situacoes = listOf(
@@ -79,6 +88,8 @@ class TelasTest {
             Situacao(semInternet = true),
             Situacao(sobrepor = true, notificacoes = true, cartas = true),
         )
+        // números grandes: 1.234.567 pontos e 123 h 45
+        val grande = Run(LocalDateTime.of(2026, 12, 28, 23, 59), 1234, 1_234_567, 1234, 1234, 1234, 0.54, 445_500.0)
         val defeitos = mutableListOf<String>()
         for (idioma in Textos.IDIOMAS.keys) for (dp in listOf(412, 360)) {
             regra.runOnIdle { Textos.usar(Ouro.app, idioma); largura = dp }
@@ -86,7 +97,12 @@ class TelasTest {
                 regra.runOnIdle { situacao = s }
                 defeitos += cortados().map { "$idioma $dp primeira: $it" }
             }
-            regra.runOnIdle { situacao = null }
+            for ((nome, runs) in listOf("estatísticas" to List(8) { grande }, "sem runs" to emptyList())) {
+                regra.runOnIdle { historico = runs }
+                defeitos += cortados().map { "$idioma $dp $nome: $it" }
+                regra.onNodeWithContentDescription(t("tutorial.voltar")).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+            }
+            regra.runOnIdle { historico = null; situacao = null }
             defeitos += cortados().map { "$idioma $dp menu: $it" }
             // a lista de idiomas aberta, e fechada de novo
             regra.onNodeWithText(t("menu.idioma")).performClick()

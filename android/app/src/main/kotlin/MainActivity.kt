@@ -11,32 +11,20 @@ import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,10 +73,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-        )
+        bordaABorda()
         Textos.iniciar(this)
         conferir()
         primeira = !situacao.pronto
@@ -98,6 +83,7 @@ class MainActivity : ComponentActivity() {
                 TelaInicial(situacao, ::permitirSobrepor, ::permitirNotificacoes) { primeira = false }
             } else {
                 TelaMenu(
+                    aoVerEstatisticas = { startActivity(Intent(this, Estatisticas::class.java)) },
                     aoComecar = ::comecar,
                     aoVerDemo = ::verDemo,
                     aoEscolherIdioma = { Textos.usar(this, it) },
@@ -199,43 +185,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val CERTO = "M12 34 26 48 52 18"
-private const val IR = "M24 14 42 32 24 50"
-
-/** A anatomia do painel em tela cheia: tinta em cima, folha branca embaixo. Tudo rola; o pé fica. */
-@Composable
-private fun Tela(cabeca: @Composable ColumnScope.() -> Unit, pe: (@Composable () -> Unit)?, folha: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(Cores.papel)) {
-        Spacer(Modifier.fillMaxWidth().background(Cores.tinta).windowInsetsTopHeight(WindowInsets.statusBars))
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().background(Cores.tinta).padding(start = 20.dp, top = 6.dp, end = 20.dp, bottom = 18.dp)) {
-                Selo()
-                cabeca()
-            }
-            Box(Modifier.fillMaxWidth().background(Cores.tinta)) {
-                Column(
-                    Modifier.fillMaxWidth().background(Cores.papel, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                        .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 8.dp),
-                    content = folha,
-                )
-            }
-        }
-        if (pe != null) Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) { pe() }
-        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-    }
-}
-
-@Composable
-private fun Selo() {
-    Box(
-        Modifier.padding(bottom = 10.dp).background(Cores.sobreTinta, RoundedCornerShape(9.dp)).padding(1.dp)
-            .background(Cores.tinta, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp),
-    ) { Texto(t("selo.experimental"), 11, 16, cor = Cores.sobreTinta) }
-}
-
-@Composable
-private fun Divisor() = Spacer(Modifier.fillMaxWidth().height(1.dp).background(Cores.lilas))
-
 @Composable
 fun TelaInicial(situacao: Situacao, aoPermitirSobrepor: () -> Unit, aoPermitirNotificacoes: () -> Unit, aoContinuar: () -> Unit) {
     val continuar: (@Composable () -> Unit)? = if (!situacao.pronto) null else ({
@@ -310,7 +259,7 @@ private fun megas(bytes: Long) = String.format(Locale.forLanguageTag(Textos.idio
 
 @Composable
 fun TelaMenu(
-    aoComecar: () -> Unit, aoVerDemo: () -> Unit, aoEscolherIdioma: (String) -> Unit,
+    aoVerEstatisticas: () -> Unit, aoComecar: () -> Unit, aoVerDemo: () -> Unit, aoEscolherIdioma: (String) -> Unit,
     aoPagarCafe: () -> Unit, aoRelatar: () -> Unit,
 ) {
     var escolhendo by remember { mutableStateOf(false) }
@@ -328,6 +277,7 @@ fun TelaMenu(
             }
         },
     ) {
+        Linha(t("menu.estatisticas"), aoVerEstatisticas) { Icone(IR, Cores.fraco, 16.dp) }
         Linha(t("menu.demo"), aoVerDemo) { Icone(IR, Cores.fraco, 16.dp) }
         Linha(t("menu.idioma"), { escolhendo = !escolhendo }) {
             Texto(Textos.IDIOMAS.getValue(Textos.idioma), 16, 20, cor = Cores.fraco)
@@ -355,16 +305,4 @@ fun TelaMenu(
             Texto(t("menu.versao", "versao" to BuildConfig.VERSAO), 13, 21, Modifier.padding(start = 12.dp), cor = Cores.fraco)
         }
     }
-}
-
-@Composable
-private fun Linha(texto: String, aoTocar: () -> Unit, valor: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(role = Role.Button, onClick = aoTocar),
-        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-    ) {
-        Texto(texto, 16, 20, Modifier.weight(1f), peso = 700)
-        valor()
-    }
-    Divisor()
 }
