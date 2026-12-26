@@ -1,6 +1,6 @@
 ---
 title: Android skips, run summary, stats, guide, what's new and new cards
-status: draft
+status: approved
 created: 2026-12-26
 ---
 
@@ -27,13 +27,13 @@ e nunca troca a base de cartas depois da primeira vez.
 - Novidades da versão, com as frases de `site/idiomas/`.
 - Cartas novas: busca quando o app abre e pelo item "Update cards" do menu.
 - Achados 8, 17 e 18 do PR #40.
-- Frases novas nos 5 idiomas.
+- Frases novas nos 5 idiomas, e as frases de novidades do Android para a 1.4.0.
 
 **Out (explicit non-goals):**
 - No painel, o que o cartão compacto da #21 deixou fora: a carta que encerrou a run e a chance dela (`explicar_fim`), pulos, certezas
   e tempo daquela run. Os totais ficam nas estatísticas.
 - O aviso de cada 50 acertos e os números na espera, que só o PC tem. O painel aprovado não tem lugar para eles.
-- "Check for app updates", APK assinado, `versionCode`, site e notas de versão (#24). O item continua escondido.
+- "Check for app updates", APK assinado, `versionCode`, página do site e notas de versão (#24). O item continua escondido.
 - Backup na nuvem: desinstalar o app apaga o histórico.
 - Exportar ou apagar o histórico. Registro de rodadas (`rodadas.csv`).
 - Mudança no comportamento do app do PC. Aparelho real, tablet, celular deitado.
@@ -74,12 +74,13 @@ e nunca troca a base de cartas depois da primeira vez.
 - [ ] **AC-021** — **WHEN** a pessoa sai do passo 3 ou do guia **THEN** o painel de exemplo some.
 - [ ] **AC-022** — **WHEN** a pessoa toca em "Start playing" **THEN** o app pede a captura. **WHERE** falta permissão ou faltam as cartas, ele vai à primeira tela.
 - [ ] **AC-023** — **WHEN** a pessoa toca em "See the demo" no passo 2 **THEN** a demonstração abre, e ao fechar o guia continua onde estava. **WHERE** o app não está pronto, "See the demo" não aparece.
-- [ ] **AC-024** — **WHEN** a pessoa toca em "Continue" na primeira vez **THEN** acontece o que a D1 decide.
+- [ ] **AC-024** — **WHEN** a pessoa toca em "Continue" na primeira vez **THEN** o guia abre no passo 1. Ao sair dele, a pessoa cai no menu. Nas próximas vezes o app abre direto no menu.
 
 ### Novidades
 
 - [ ] **AC-025** — **WHEN** o app abre no menu pela primeira vez depois de uma atualização **THEN** as novidades da versão abrem uma vez. Instalação nova não as mostra.
 - [ ] **AC-026** — **WHERE** as novidades estão abertas **THEN** elas mostram a versão, as frases de `site/idiomas/` no idioma da pessoa, "All changes", que abre o site no idioma, e "Close".
+- [ ] **AC-040** — **AFTER** a run **THEN** `site/idiomas/` tem as frases do Android para a 1.4.0 nos 5 idiomas, cada uma começa com o nome do sistema, e um teste as mostra na tela de novidades.
 - [ ] **AC-027** — **WHERE** a versão não tem frase **THEN** nada abre sozinho, e o item não aparece no menu.
 
 ### Cartas novas
@@ -112,9 +113,9 @@ e nunca troca a base de cartas depois da primeira vez.
 
 ## Decisões
 
-- **D1 — guia na primeira vez:** aberta.
-- **D2 — passo 2 do guia:** aberta. O desenho aprovado manda escolher "Entire screen" e não "A single app". O app só pede a tela inteira do Android 14 em diante, e antes dele a escolha não existe. A pessoa nunca vê essa escolha.
-- **D3 — frases das novidades:** aberta. A versão atual, 1.3.0, só tem uma frase, e ela fala do macOS.
+- **D1 — guia na primeira vez:** abre uma vez, como no PC. Quem já concluiu ou fechou o guia não o vê de novo. Dono, 2026-12-26.
+- **D2 — passo 2 do guia:** o passo diz que o Android pede para capturar a tela e que é só permitir, com o desenho do botão. Dono, 2026-12-26. Motivo: o desenho aprovado manda escolher "Entire screen" e não "A single app". O app só pede a tela inteira do Android 14 em diante, e antes dele a escolha não existe. A pessoa nunca vê essa escolha.
+- **D3 — frases das novidades:** esta run escreve as frases do Android da próxima versão (1.4.0) em `site/idiomas/`, nos 5 idiomas. Dono, 2026-12-26. `VERSAO`, `site/index.html` e `CHANGELOG.md` mudam no release (#24): antes disso o site anunciaria uma versão que não existe. Até lá, o app mostra a frase da 1.3.0, do macOS, sem filtro de sistema, como no PC.
 - **D4 — cartão de fim:** a frase do cartão é uma só, porque há uma linha. Ordem: recorde novo, quanto faltou, menor chance vencida.
 - **D5 — cartas em rede móvel:** baixa em qualquer rede, como na primeira vez. O pacote tem 3,4 MB.
 
@@ -133,7 +134,7 @@ e nunca troca a base de cartas depois da primeira vez.
 | 007, 008, 012, 014, 015, 019, 026, 035, 037 | teste de corte nos 5 idiomas; capturas olhadas uma a uma, ao lado das da #21 |
 | 006 | `PainelTest` que já existe |
 | 013 | run de verdade no emulador, com o log |
-| 022 a 025, 027 a 029 | teste e roteiro no emulador |
+| 022 a 025, 027 a 029, 040 | teste e roteiro no emulador |
 | 036 | instalar uma versão por cima da outra com histórico e idioma gravados |
 | 038 | body do PR |
 | 039 | lista de arquivos do app antes e depois; leitura do histórico |
