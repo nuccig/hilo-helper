@@ -32,6 +32,7 @@ class DemoTest {
     private val preferencias = app.getSharedPreferences("preferencias", Context.MODE_PRIVATE)
     private var idiomaAntes: String? = null
     private var menu: Activity? = null
+    private val pastaDasRuns = File(app.cacheDir, "runs-demo")
 
     private fun comando(c: String) =
         ParcelFileDescriptor.AutoCloseInputStream(instrumentacao.uiAutomation.executeShellCommand(c)).use { it.readBytes() }
@@ -56,12 +57,16 @@ class DemoTest {
         val dados = File(app.filesDir, "dados")
         if (!Cartas.prontas(dados)) Ouro.cartas.copyRecursively(dados, overwrite = true)
         idiomaAntes = preferencias.getString("idioma", null)
+        pastaDasRuns.deleteRecursively()
+        CapturaService.pastaDasRuns = pastaDasRuns          // o histórico de verdade fica como está
     }
 
     @After
     fun desfazer() {
         app.stopService(Intent(app, CapturaService::class.java))
         esperar("o serviço sair") { CapturaService.ativo == null }
+        CapturaService.pastaDasRuns = null
+        pastaDasRuns.deleteRecursively()
         instrumentacao.runOnMainSync { menu?.finish() }
         preferencias.edit().apply { idiomaAntes?.let { putString("idioma", it) } ?: remove("idioma") }.commit()
         comando("appops set ${app.packageName} PROJECT_MEDIA default")
@@ -166,6 +171,35 @@ class DemoTest {
         SystemClock.sleep(1_000)
         assertTrue("fechar a demonstração derrubou a leitura", CapturaService.lendo)
         assertTrue(CapturaService.ativo === servico)
+    }
+
+    /* A mesa da demonstração não tem STREAK nem RESULTS: só o histórico não provaria nada. Daí a conta das leituras
+     * entregues à run e uma rodada inteira, pronta, entregue com a demonstração na tela. */
+    @Test
+    fun aDemonstracaoNaoEntraNaRun() {
+        abrirMenu("en")
+        tocar(t("android.comecar"))
+        esperar("a leitura ligar") { CapturaService.lendo }
+        val servico = CapturaService.ativo!!
+        esperar("o menu entrar na conta") { servico.contadas > 0 }
+        abrirDemo()
+        val antes = servico.contadas
+        irPara("tutorial.avancar", "ABAIXO")
+        irPara("tutorial.avancar", "PULAR")
+        val pergunta = Leitura(ok = true, stat = "phy", nome = "Vega", sequencia = 3, pontos = 120)
+        val resposta = Conselho(pronto = true, veredito = "ACIMA", lado = "ACIMA", leitura = pergunta)
+        servico.ver(pergunta, resposta)
+        servico.ver(Leitura(resultado = true, recorde = 9), null)
+        assertEquals("leituras da demonstração na run", antes, servico.contadas)
+        assertEquals(emptyList<Conselho>(), servico.runs.respostas)
+        assertEquals(emptyList<Run>(), servico.runs.historico())
+
+        tocar(t("demo.fechar"))
+        esperarMenu()
+        esperar("o menu voltar à conta") { servico.contadas > antes }
+        servico.ver(pergunta, resposta)
+        servico.ver(Leitura(resultado = true, recorde = 9), null)
+        assertEquals("controle: fora da demonstração a run é gravada", 3, servico.runs.historico().single().sequencia)
     }
 
     /** AC-015. A demonstração é só em pé: quem gira é outra tela nossa, por cima. */

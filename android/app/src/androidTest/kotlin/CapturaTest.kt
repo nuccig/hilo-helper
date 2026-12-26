@@ -2,6 +2,7 @@ package io.github.nuccig.hilohelper
 
 import android.accessibilityservice.AccessibilityService
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Rect
@@ -17,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.nuccig.hilohelper.Textos.t
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -41,6 +43,7 @@ class CapturaTest {
     private val app = Ouro.app
     private val avisos = app.getSystemService(NotificationManager::class.java)
     private lateinit var menu: Activity
+    private val pastaDasRuns = File(app.cacheDir, "runs-captura")
 
     private fun comando(c: String) =
         ParcelFileDescriptor.AutoCloseInputStream(instrumentacao.uiAutomation.executeShellCommand(c)).use { it.readBytes() }
@@ -66,6 +69,8 @@ class CapturaTest {
         comando("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
         comando("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
         comando("appops set ${app.packageName} PROJECT_MEDIA allow")
+        pastaDasRuns.deleteRecursively()
+        CapturaService.pastaDasRuns = pastaDasRuns          // o histórico de verdade fica como está
         val dados = File(app.filesDir, "dados")
         if (!Cartas.prontas(dados)) Ouro.cartas.copyRecursively(dados, overwrite = true)
         menu = instrumentacao.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -75,6 +80,8 @@ class CapturaTest {
     fun desfazer() {
         CapturaService.ativo?.let { app.stopService(Intent(app, CapturaService::class.java)) }
         esperar("o serviço sair") { CapturaService.ativo == null }
+        CapturaService.pastaDasRuns = null
+        pastaDasRuns.deleteRecursively()
         if (::menu.isInitialized) instrumentacao.runOnMainSync { menu.finish() }
         comando("appops set ${app.packageName} PROJECT_MEDIA default")
     }
@@ -200,6 +207,7 @@ class CapturaTest {
             instrumentacao.waitForIdleSync()
             assertFalse("a sessão ficou ligada", CapturaService.lendo)
             assertTrue(naTela { servico.painel!!.view.isAttachedToWindow })
+            esperar("o título do erro") { tituloDoAviso() == t("estado.erro_carregar.titulo") }
         } finally {
             guardadas.renameTo(cartas)
         }
@@ -207,6 +215,7 @@ class CapturaTest {
         esperarCaptura()
         val servico = CapturaService.ativo!!
         esperar("o leitor carregar", 90_000) { servico.codigo == "procurando" }
+        esperar("o título de leitura") { tituloDoAviso() == t("android.servico.titulo") }
     }
 
     @Test
@@ -241,12 +250,32 @@ class CapturaTest {
         }
     }
 
+    private fun tituloDoAviso() =
+        avisos.activeNotifications.singleOrNull()?.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+
+    /** Depois de tudo parado, uma notificação órfã ainda pode aparecer. */
+    private fun conferirQueNenhumaVolta() {
+        SystemClock.sleep(2_000)
+        assertEquals(emptyList<String>(), avisos.activeNotifications.map {
+            it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        })
+    }
+
+    /* Uma rodada e o fim dela, com a leitura pronta: não há tela RESULTS nossa. */
+    private val pergunta = Leitura(ok = true, stat = "phy", nome = "Vega", sequencia = 3, pontos = 120)
+    private val resposta = Conselho(pronto = true, veredito = "ACIMA", lado = "ACIMA", leitura = pergunta)
+    private val resultado = Leitura(resultado = true, recorde = 9)
+
     @Test
     fun o_android_encerra_o_painel_fica_e_start_again_volta_a_ler() {
         val servico = ligar()
         val painel = servico.painel!!
         val leitura = servico.linhaDeLeitura!!
+        val runs = servico.runs
+        esperar("o título de leitura") { tituloDoAviso() == t("android.servico.titulo") }
+        servico.ver(pergunta, resposta)
         androidEncerra(servico)
+        esperar("o título de parado") { tituloDoAviso() == t("android.parou.titulo") }
         assertFalse(CapturaService.lendo)
         assertTrue(naTela { painel.view.isAttachedToWindow })
         leitura.join(30_000)
@@ -258,6 +287,80 @@ class CapturaTest {
         assertSame(painel, servico.painel)
         esperar("o leitor carregar", 90_000) { servico.codigo == "procurando" }
         quadro(servico).first.release()
+        esperar("o título de leitura") { tituloDoAviso() == t("android.servico.titulo") }
+
+        // a run continua: a resposta de antes do encerramento entra na conta
+        assertSame(runs, servico.runs)
+        servico.ver(resultado, null)
+        val run = runs.historico().single()
+        assertEquals(listOf(3, 120, 1), listOf(run.sequencia, run.pontos, run.certezas))
+        esperar("o resumo no painel") { naTela { painel.resumo?.sequencia ?: 0 } == 3 }
+
+        val nova = servico.linhaDeLeitura
+        app.stopService(Intent(app, CapturaService::class.java))
+        conferirQueNadaSobrou(painel, nova)
+        conferirQueNenhumaVolta()
+    }
+
+    /** O `onDestroy` já está na fila quando o idioma muda: a mensagem de `aoTrocar` fica atrás dele. */
+    @Test
+    fun parar_e_trocar_o_idioma_na_mesma_passada_nao_deixa_notificacao() = trocarAoParar(pararAntes = true)
+
+    /** A mensagem de `aoTrocar` roda com o pedido de parar já feito e o `onDestroy` ainda por vir. */
+    @Test
+    fun trocar_o_idioma_e_parar_na_mesma_passada_nao_deixa_notificacao() = trocarAoParar(pararAntes = false)
+
+    private fun trocarAoParar(pararAntes: Boolean) {
+        val servico = ligar()
+        val painel = servico.painel!!
+        val leitura = servico.linhaDeLeitura
+        val antes = Textos.idioma
+        fun parar() = app.stopService(Intent(app, CapturaService::class.java))
+        fun trocar() = Textos.usar(app, if (antes == "de") "pt" else "de")
+        try {
+            instrumentacao.runOnMainSync {
+                if (pararAntes) {
+                    parar()
+                    SystemClock.sleep(1_000)            // o tempo de o pedido do Android entrar na fila
+                    trocar()
+                } else {
+                    trocar()
+                    parar()
+                    SystemClock.sleep(1_000)
+                }
+            }
+            conferirQueNadaSobrou(painel, leitura)
+            conferirQueNenhumaVolta()
+        } finally {
+            instrumentacao.runOnMainSync { Textos.usar(app, antes) }
+        }
+    }
+
+    private fun naFrente() = String(comando("dumpsys activity activities")).lineSequence()
+        .firstOrNull { "topResumedActivity" in it || "mResumedActivity" in it }.orEmpty()
+
+    @Test
+    fun your_stats_abre_sobre_o_que_estava_na_frente_e_voltar_o_devolve() {
+        val servico = ligar()
+        val painel = servico.painel!!
+        val leitura = servico.linhaDeLeitura!!
+        // outro app na frente, como o jogo. Não os Ajustes: algumas telas deles escondem o painel
+        comando("am start -a android.intent.action.SHOW_ALARMS")
+        esperar("o outro app") { "deskclock" in naFrente() }
+        servico.ver(pergunta, resposta)
+        servico.ver(resultado, null)
+        esperar("o resumo no painel") { naTela { painel.resumo != null } }
+        SystemClock.sleep(600)
+        val area = naTela { painel.retangulos() }.first()
+        val dp = app.resources.displayMetrics.density
+        // "Your stats" fica à direita da folha branca
+        comando("input tap ${(area.right - 60 * dp).toInt()} ${(area.bottom - 39 * dp).toInt()}")
+        esperar("as estatísticas") { ".Estatisticas" in naFrente() }
+        assertTrue("a leitura parou", CapturaService.lendo && leitura.isAlive)
+        instrumentacao.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        esperar("voltar ao outro app") { "deskclock" in naFrente() }
+        assertTrue(CapturaService.lendo)
+        comando("input keyevent KEYCODE_HOME")
     }
 
     @Test

@@ -107,6 +107,16 @@ class Demo : ComponentActivity() {
         setContent { Tela() }
     }
 
+    override fun onStart() {
+        super.onStart()
+        aVista++
+    }
+
+    override fun onStop() {
+        aVista--
+        super.onStop()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(RODADA, i)
@@ -223,13 +233,20 @@ class Demo : ComponentActivity() {
     private fun Centro(x: Int, y: Int, largura: Int, altura: Int, conteudo: @Composable () -> Unit) =
         Box(Modifier.em(x - largura / 2, y - altura / 2, largura, altura), Alignment.Center) { conteudo() }
 
-    private companion object {
-        const val RODADA = "rodada"
-        const val LIGOU = "ligou"
-        const val CARTA_Y = 760
-        val CAMPO = Color(0xFF10231F)
-        val PAPEL = Color(0xFFE9E4D4)
-        val VULTO = Color(0xFFB9B19A)
-        val BORDA = Color(0xFF6A9088)
+    companion object {
+        /** Contagem, e não um sim/não: a tela nova pode aparecer antes de a velha sair. */
+        @Volatile
+        private var aVista = 0
+
+        /** Na tela, mesmo por baixo do pedido de captura: nada dela entra na run. */
+        internal val visivel get() = aVista > 0
+
+        private const val RODADA = "rodada"
+        private const val LIGOU = "ligou"
+        private const val CARTA_Y = 760
+        private val CAMPO = Color(0xFF10231F)
+        private val PAPEL = Color(0xFFE9E4D4)
+        private val VULTO = Color(0xFFB9B19A)
+        private val BORDA = Color(0xFF6A9088)
     }
 }
