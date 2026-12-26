@@ -34,11 +34,12 @@ A ordem da tela decide se a certeza falsa aparece. As duas ordens dão um result
 **In:**
 - `Ajudante.analisar`, em `hol/app.py`: qual leitura de um campo repetido entra na conta, e com qual confiança o campo
   entra na ordem de descarte.
-- O caso novo em `hol/testes.py`.
+- `Firme`, em `hol/app.py` (emenda de 26/12, aprovada pelo dono): a resposta acompanha a leitura usada.
+- Os casos novos em `hol/testes.py`.
 
 **Out:**
 - Aviso à pessoa e frase nova. Decisão do dono, comentada na issue em 26/12.
-- `hol/motor.py`, `hol/painel.py`, `Firme` e o registro. O painel continua a mostrar todas as dicas lidas.
+- `hol/motor.py`, `hol/painel.py` e o registro. O painel continua a mostrar todas as dicas lidas.
 - `android/`. A cópia em Kotlin fica para a fase Android.
 - `VERSAO`, `CHANGELOG.md` e release.
 
@@ -50,6 +51,12 @@ A ordem da tela decide se a certeza falsa aparece. As duas ordens dão um result
       campo entra na ordem com a confiança da leitura usada. Uma dica de confiança menor sai antes dele.
 - [x] **AC-003** — **GIVEN** uma leitura sem campo repetido **WHEN** `analisar` roda **THEN** o resultado é o de hoje.
 - [x] **AC-004** — **WHEN** um campo se repete **THEN** nenhum aviso novo aparece, e `hol/idiomas/` não muda.
+- [ ] **AC-006** — **GIVEN** uma resposta aceita com um campo repetido **WHEN** outra leitura da mesma pergunta traz as
+      duas leituras do campo e a mais confiável é outra **THEN** a resposta reabre, e a nova é aceita pelas regras de hoje.
+- [ ] **AC-007** — **GIVEN** uma resposta aceita com um campo repetido **WHEN** só a confiança muda e a leitura usada é a
+      mesma, ou a leitura usada saiu da tela **THEN** a resposta fica.
+- [ ] **AC-008** — **WHILE** um campo se repete **THEN** ele conta como uma das três dicas: a resposta sai depois do prazo
+      de insistir (1,2 s), e a tela parada continua a ser relida, como quando falta uma dica.
 - [x] **AC-005** — **WHEN** `python -m hol.testes --completo` roda **THEN** ele prova AC-001 e AC-002, e falha sem a
       correção.
 
@@ -57,6 +64,8 @@ A ordem da tela decide se a certeza falsa aparece. As duas ordens dão um result
 
 - A issue #42 fixa o comportamento, o lugar da correção e o silêncio sobre a leitura que ficou fora.
 - Confianças iguais: vale a última da tela, como hoje. A issue não trata desse caso.
+- Emenda de 26/12: o dono escolheu corrigir `Firme` neste PR. Risco aceito: com duas confianças quase iguais, o ruído
+  pode fazer a resposta oscilar.
 - O PR tem base `main`. O merge é da `/fechar-rodada`.
 
 ## Verificação
@@ -65,4 +74,5 @@ A ordem da tela decide se a certeza falsa aparece. As duas ordens dão um result
 | --- | --- |
 | 001, 002, 005 | caso em `testar_leitura`: vermelho sem a correção, verde com ela |
 | 003 | comparação de `analisar` antes e depois, com dicas sem campo repetido, sobre a base real; e o gate |
+| 006, 007, 008 | casos em `testar_firme`: vermelhos sem a correção onde o comportamento muda, verdes com ela |
 | 004 | `avisos` no caso novo; diff só nos dois arquivos do escopo |
