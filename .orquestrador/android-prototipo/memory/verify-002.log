@@ -1,0 +1,11 @@
+verify-002 — 2026-12-25 22:48 — SHA e9fd0b97d0a57300e238cc1dc620206a71d7d6b0
+
+GATE (run-gate.ps1): exit 0, arvore limpa. O gate do SHA final fica em ~/.claude/gate/<sha>/summary.json.
+node prototipo/capturar.mjs -> exit 0, 28 PNGs written, OK
+
+AC -> evidencia (muda em relacao a verify-001)
+  AC-008 script a 412 e a 360 dp: cartao de 134 a 138 dp e de 128 dp. A faixa a 360 dp e a do Pixel 7 em escala, nao medida.
+  AC-009 painel-dragging: olhado; o X fica a 72% da altura, nao na base (desvio)
+  AC-010 script a 412 dp e na pagina com moldura: toque, arraste curto do centro, topo e lados, volta ao inicio, solta no X.
+         Restam os achados 21, 22 e 23: alguns arrastes comuns ainda soltam no X.
+  AC-019 git diff --name-only fora de .orquestrador/android-prototipo/: 0 arquivos
