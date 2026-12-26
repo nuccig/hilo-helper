@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A seta dupla do app numa cor só: a barra de status usa só o alfa. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="32" android:viewportHeight="32">
+    <path android:fillColor="#ffffff" android:pathData="M16,1 L28,14 L4,14 Z" />
+    <path android:fillColor="#ffffff" android:pathData="M16,31 L28,18 L4,18 Z" />
+</vector>

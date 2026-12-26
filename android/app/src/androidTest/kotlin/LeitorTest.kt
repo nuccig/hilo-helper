@@ -6,6 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,6 +16,10 @@ import org.opencv.core.Point
 import org.opencv.core.Scalar
 import org.opencv.imgproc.Imgproc
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
@@ -188,5 +193,133 @@ class LeitorTest {
             assertEquals(listOf(0, 0, w, h), l.recorte)
             liso.release()
         }
+    }
+
+    private fun novoLeitor() = Leitor(Ouro.app, File(Ouro.cartas, "assets"))
+
+    private fun rodada() = Ouro.grupo("rodadas").first()
+
+    private fun Leitor.lerRodada(): Leitura {
+        val quadro = Ouro.imagem(rodada().getString("imagem"))
+        esquecer()
+        return ler(quadro).also { quadro.release() }
+    }
+
+    private fun comparaRodada(l: Leitura) {
+        val pc = rodada().getJSONObject("leitura").getJSONArray("dicas")
+        assertEquals(List(pc.length()) { pc.getJSONObject(it).getString("campo") }, l.dicas.map { it.campo })
+        assertEquals(List(pc.length()) { pc.getJSONObject(it).get("valor") }, l.dicas.map { it.valor })
+    }
+
+    /** Segura a thread das dicas até o `countDown`: a leitura para na espera por ela. */
+    private fun Leitor.segurarDicas() = CountDownLatch(1).also { trava -> fundo.submit { trava.await() } }
+
+    @Test
+    fun cargaQueFalhaMantemOBancoAntigo() {
+        novoLeitor().use { leitor ->
+            assertThrows(IOException::class.java) { leitor.recarregar(pastaComPngIlegivel("leitor")) }
+            comparaRodada(leitor.lerRodada())
+        }
+    }
+
+    @Test
+    fun pastaSemImagensNaoTrocaOBanco() {
+        novoLeitor().use { leitor ->
+            assertThrows(IllegalArgumentException::class.java) { leitor.recarregar(pastaNova("vazia")) }
+            comparaRodada(leitor.lerRodada())
+        }
+    }
+
+    @Test
+    fun recarregarECloseEsperamALeitura() {
+        val leitor = novoLeitor()
+        for (outra in listOf({ leitor.recarregar(pastaComUmaImagem("troca")) }, { leitor.close() })) {
+            val trava = leitor.segurarDicas()
+            try {
+                val leitura = Corrida { leitor.lerRodada() }.parada()
+                val depois = Corrida { outra() }
+                depois.thread.join(8000)
+                assertTrue("não esperou a leitura", depois.thread.isAlive)
+                trava.countDown()
+                assertTrue(leitura.resultado().ok)
+                depois.resultado()
+            } finally {
+                trava.countDown()
+            }
+        }
+        val erro = assertThrows(IllegalStateException::class.java) { leitor.lerRodada() }
+        assertEquals("o leitor já foi fechado", erro.message)
+        assertThrows(IllegalStateException::class.java) { leitor.aquecer() }
+        assertThrows(IllegalStateException::class.java) { leitor.recarregar(File(Ouro.cartas, "assets")) }
+    }
+
+    /** Dois caminhos: a volta antecipada (quadro liso) e a espera das dicas no meio da leitura. */
+    @Test
+    fun interrompidaSoSoltaOQuadroDepoisDasDicas() {
+        novoLeitor().use { leitor ->
+            val liso = Mat(1280, 592, CvType.CV_8UC3, Scalar(30.0, 8.0, 18.0))
+            for ((nome, quadro) in listOf("liso" to liso, "rodada" to Ouro.imagem(rodada().getString("imagem")))) {
+                leitor.esquecer()
+                val trava = leitor.segurarDicas()
+                try {
+                    val corrida = Corrida {
+                        Thread.currentThread().interrupt()
+                        val saida = runCatching { leitor.ler(quadro) }
+                        saida.exceptionOrNull() to Thread.currentThread().isInterrupted
+                    }
+                    corrida.thread.join(8000)
+                    assertTrue("$nome: soltou o quadro antes das dicas", corrida.thread.isAlive)
+                    trava.countDown()
+                    val (erro, interrompida) = corrida.resultado()
+                    assertTrue("$nome: a interrupção se perdeu", interrompida)
+                    if (nome == "rodada") assertTrue("$erro", erro is InterruptedException) else assertEquals(null, erro)
+                } finally {
+                    trava.countDown()
+                    quadro.release()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun quadroSemTresCanaisERecusado() {
+        for (tipo in listOf(CvType.CV_8UC4, CvType.CV_8UC1)) {
+            val quadro = Mat(1280, 592, tipo, Scalar(30.0, 8.0, 18.0, 255.0))
+            val erro = assertThrows(IllegalArgumentException::class.java) { leitor.ler(quadro) }
+            assertTrue(erro.message, "CV_8UC3" in erro.message!!)
+            quadro.release()
+        }
+    }
+
+    @Test
+    fun cargaQueFalhaFechaOOcr() {
+        val antes = Ocr.sessoes.get()
+        assertThrows(IOException::class.java) { Leitor(Ouro.app, pastaComPngIlegivel("construtor")) }
+        assertEquals(antes, Ocr.sessoes.get())
+    }
+
+    @Test
+    fun fecharDuasVezesNaoLanca() {
+        val leitor = novoLeitor()
+        leitor.close()
+        leitor.close()
+    }
+}
+
+/** Uma thread só para a ação; `resultado` espera o fim e repassa o que ela lançou. */
+internal class Corrida<T>(acao: () -> T) {
+    private val tarefa = FutureTask(acao)
+    val thread = Thread(tarefa).apply { start() }
+
+    fun resultado(): T = tarefa.get(60, TimeUnit.SECONDS)
+
+    /** Espera a thread parar num `get` ou `await`. */
+    fun parada(): Corrida<T> {
+        val limite = System.currentTimeMillis() + 60_000
+        while (thread.state != Thread.State.WAITING || thread.stackTrace.none { it.methodName == "ler" }) {
+            check(thread.isAlive && System.currentTimeMillis() < limite) { "a thread não parou: ${thread.state}" }
+            Thread.sleep(20)
+        }
+        return this
     }
 }

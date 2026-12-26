@@ -1,0 +1,14 @@
+# verify-003 — depois do fix 2
+Código em 62293c2 (os commits seguintes só mexem em `.orquestrador/`). Gate e CI do último SHA: no body do PR #40.
+
+## Android 11 (API 30, AVD temporário, imagem AOSP, barra de três botões)
+Suíte inteira: 92 testes, 2 falhas.
+- `nasce_inteiro_na_faixa_livre_em_cada_estado_e_idioma`: com a barra de três botões (126 px) o painel nasce em y=1876, 84 px mais alto que com gestos. O AC-023 vale para o AVD `hilo`. Limite real, no PR.
+- `fechar_no_meio_do_arraste_tira_o_x`: o teste solta o dedo depois de a janela fechar, e o Android 11 recusa o evento. Defeito do teste.
+- Passaram: CapturaTest e DemoTest, com rotação (AC-015), fim pela notificação (AC-016), fim pelo Android (AC-017).
+À mão: recusar o pedido deixa 0 serviço, 0 notificação e projeção null (AC-012); aceitar leva a "procurando" (AC-011).
+Os três testes de pedido real não rodam ali: os botões do Android 11 são "CANCEL" e "START NOW".
+Uma vez, com dois emuladores na máquina, `startActivity` do pedido ficou 14,6 s preso no sistema, e o Android deu ANR. Não se repetiu.
+
+## Rodadas de verdade
+O dono liberou palpitar no emulador. Um roteiro no PC jogou com o leitor e a conta do PC. Isso exercita as contas portadas, não o app Android.

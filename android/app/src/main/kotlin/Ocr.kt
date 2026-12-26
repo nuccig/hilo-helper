@@ -18,6 +18,7 @@ import org.opencv.geometry.Geometry
 import org.opencv.imgproc.Imgproc
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
@@ -33,27 +34,42 @@ import kotlin.math.sqrt
 data class Caixa(val x0: Double, val y0: Double, val x1: Double, val y1: Double, val texto: String, val conf: Double)
 
 /** Porte do RapidOCR 3.10.1: mesmos modelos, mesma conta antes e depois da rede. */
-class Ocr(contexto: Context, threads: Int = 6) : AutoCloseable {
+class Ocr(
+    contexto: Context, threads: Int = 6, modeloDet: String = "modelos/PP-OCRv6_det_small.onnx",
+) : AutoCloseable {
+    internal companion object {
+        val sessoes = AtomicInteger()                // abertas no processo, para os testes
+    }
+
     private val env = OrtEnvironment.getEnvironment()
+    private val abertas = mutableListOf<OrtSession>()
     private val rec: OrtSession
     private val det: OrtSession
     val alfabeto: List<String>
 
     init {
         check(OpenCVLoader.initLocal()) { "OpenCV não carregou" }
-        rec = sessao(contexto, "modelos/PP-OCRv6_rec_small.onnx", threads)
-        det = sessao(contexto, "modelos/PP-OCRv6_det_small.onnx", threads)
-        // as mesmas quebras do splitlines() do Python
-        val linhas = rec.metadata.customMetadata.getValue("character")
-            .split(Regex("\r\n|[\n\r\u000B\u000C\u001C\u001D\u001E\u0085\u2028\u2029]"))
-        alfabeto = listOf("blank") + (if (linhas.last().isEmpty()) linhas.dropLast(1) else linhas) + " "
+        try {
+            rec = sessao(contexto, "modelos/PP-OCRv6_rec_small.onnx", threads)
+            det = sessao(contexto, modeloDet, threads)
+            // as mesmas quebras do splitlines() do Python
+            val linhas = rec.metadata.customMetadata.getValue("character")
+                .split(Regex("\r\n|[\n\r\u000B\u000C\u001C\u001D\u001E\u0085\u2028\u2029]"))
+            alfabeto = listOf("blank") + (if (linhas.last().isEmpty()) linhas.dropLast(1) else linhas) + " "
+        } catch (e: Throwable) {
+            close()
+            throw e
+        }
     }
 
     private fun sessao(contexto: Context, modelo: String, threads: Int): OrtSession {
         val bytes = contexto.assets.open(modelo).use { it.readBytes() }
         return OrtSession.SessionOptions().use {
             it.setIntraOpNumThreads(threads.coerceIn(1, Runtime.getRuntime().availableProcessors()))
-            env.createSession(bytes, it)
+            env.createSession(bytes, it).also { nova ->
+                abertas += nova
+                sessoes.incrementAndGet()
+            }
         }
     }
 
@@ -352,8 +368,11 @@ class Ocr(contexto: Context, threads: Int = 6) : AutoCloseable {
     }
 
     override fun close() {
-        rec.close()
-        det.close()
+        abertas.forEach {
+            it.close()
+            sessoes.decrementAndGet()
+        }
+        abertas.clear()                                        // fechar de novo não faz nada
     }
 }
 
