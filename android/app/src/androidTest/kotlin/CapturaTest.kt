@@ -73,6 +73,7 @@ class CapturaTest {
         CapturaService.pastaDasRuns = pastaDasRuns          // o histórico de verdade fica como está
         val dados = File(app.filesDir, "dados")
         if (!Cartas.prontas(dados)) Ouro.cartas.copyRecursively(dados, overwrite = true)
+        Ouro.guiaVisto()
         menu = instrumentacao.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 

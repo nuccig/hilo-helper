@@ -72,14 +72,16 @@ class TelasTest {
         var largura by mutableStateOf(412)
         var situacao by mutableStateOf<Situacao?>(null)          // nula: o menu
         var historico by mutableStateOf<List<Run>?>(null)        // não nulo: as estatísticas
+        var passo by mutableStateOf(0)                           // 1 a 3: o guia
         regra.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(largura.dp, 800.dp))) {
                 val s = situacao
                 val h = historico
                 when {
+                    passo > 0 -> TelaGuia(passo, pronto = true, treino = true, {}, {}, {}, {})
                     h != null -> TelaEstatisticas(h) {}
-                    s == null -> TelaMenu({}, {}, {}, {}, {}, {})
-                    else -> TelaInicial(s, {}, {}, {})
+                    s == null -> TelaMenu({}, {}, {}, {}, {}, {}, {})
+                    else -> TelaInicial(s, {}, {}, {}, {})
                 }
             }
         }
@@ -102,7 +104,14 @@ class TelasTest {
                 defeitos += cortados().map { "$idioma $dp $nome: $it" }
                 regra.onNodeWithContentDescription(t("tutorial.voltar")).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
             }
-            regra.runOnIdle { historico = null; situacao = null }
+            regra.runOnIdle { historico = null }
+            for (n in 1..3) {
+                regra.runOnIdle { passo = n }
+                defeitos += cortados().map { "$idioma $dp guia $n: $it" }
+                val botoes = regra.onAllNodes(hasClickAction())
+                for (i in botoes.fetchSemanticsNodes().indices) botoes[i].assertHeightIsAtLeast(48.dp)
+            }
+            regra.runOnIdle { passo = 0; situacao = null }
             defeitos += cortados().map { "$idioma $dp menu: $it" }
             // a lista de idiomas aberta, e fechada de novo
             regra.onNodeWithText(t("menu.idioma")).performClick()

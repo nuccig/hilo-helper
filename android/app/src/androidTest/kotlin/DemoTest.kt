@@ -74,6 +74,7 @@ class DemoTest {
 
     private fun abrirMenu(idioma: String) {
         preferencias.edit().putString("idioma", idioma).commit()
+        Ouro.guiaVisto()
         menu = instrumentacao.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 

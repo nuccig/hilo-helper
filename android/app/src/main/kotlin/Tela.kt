@@ -90,7 +90,8 @@ private fun Barra(titulo: String, aoVoltar: () -> Unit) {
             Modifier.size(48.dp).clickable(role = Role.Button, onClick = aoVoltar).semantics { contentDescription = nome },
             contentAlignment = Alignment.Center,
         ) { Icone(VOLTA, Color.White, 24.dp) }
-        Titulo(titulo, 20, 26, Modifier.weight(1f), cor = Color.White, largura = 115)
+        // uma linha que encolhe: "Einrichtungsanleitung" quebraria no meio a 360 dp
+        Titulo(titulo, 20, 26, Modifier.weight(1f), cor = Color.White, largura = 115, linhas = 1, menor = 14)
     }
 }
 

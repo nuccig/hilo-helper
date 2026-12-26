@@ -111,8 +111,9 @@ internal class DonoDaJanela : SavedStateRegistryOwner {
     }
 }
 
-/** O painel flutuante aprovado na #21. Tudo na thread principal, menos a leitura de `arrastando`. */
-class Painel(private val contexto: Context) {
+/** O painel flutuante aprovado na #21. Tudo na thread principal, menos a leitura de `arrastando`.
+ *  `tipo`: sobre os outros apps; o exemplo do guia usa uma janela da própria tela, com o contexto dela. */
+class Painel(private val contexto: Context, private val tipo: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
     /** O painel mudou de lugar ou de tamanho: `retangulos` já dá o novo. */
     var aoMudar: () -> Unit = {}
     var aoFechar: () -> Unit = {}
@@ -241,7 +242,7 @@ class Painel(private val contexto: Context) {
 
     /* Com gravidade no centro, x e y são a distância do centro da tela: o cartão que cresce fica no lugar. */
     private fun janela(lado: Int) = WindowManager.LayoutParams(
-        lado, lado, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        lado, lado, tipo,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT,
     ).apply {
@@ -389,8 +390,8 @@ private class Alvo(contexto: Context) : View(contexto) {
 
 /* ------------------------------------------------------------------ desenho */
 
-private const val SETA = "M32 8 56 34H42v22H22V34H8z"
-private const val PULO = "M8 14 30 32 8 50M32 14 54 32 32 50"
+internal const val SETA = "M32 8 56 34H42v22H22V34H8z"
+internal const val PULO = "M8 14 30 32 8 50M32 14 54 32 32 50"
 private const val ESTRELA = "M32 4l8 18 20 2-15 14 4 20-17-10-17 10 4-20L4 24l20-2z"
 private val PASTA_CAMPO = mapOf("tipo" to "tipos", "clube" to "clubes", "liga" to "ligas", "nacao" to "nacoes")
 
@@ -635,7 +636,7 @@ private fun Canvas36(desenho: androidx.compose.ui.graphics.drawscope.DrawScope.(
 
 /** Os ícones do protótipo, numa caixa de 64 x 64: cheios e com traço (`Icone` de Estilo.kt só traça). */
 @Composable
-private fun Traco(traco: String, cor: Color, tamanho: Dp, grossura: Float, modifier: Modifier = Modifier, cheio: Boolean = true) {
+internal fun Traco(traco: String, cor: Color, tamanho: Dp, grossura: Float, modifier: Modifier = Modifier, cheio: Boolean = true) {
     val caminho = remember(traco) { PathParser().parsePathString(traco).toPath() }
     androidx.compose.foundation.Canvas(modifier.size(tamanho)) {
         scale(size.width / 64f, pivot = Offset.Zero) {

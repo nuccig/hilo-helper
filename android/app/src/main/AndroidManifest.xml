@@ -28,6 +28,10 @@
             android:name=".Demo"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <activity
+            android:name=".Guia"
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <!-- Sem afinidade: aberta pelo painel, vira tarefa própria, e Voltar mostra o jogo. -->
         <activity
             android:name=".Estatisticas"

@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +67,14 @@ class MainActivity : ComponentActivity() {
     private val dados by lazy { File(filesDir, "dados") }
     private val preferencias by lazy { getSharedPreferences("preferencias", Context.MODE_PRIVATE) }
 
+    private var guiaAberto = false
+
+    private val guia = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        guiaAberto = false
+        preferencias.edit().putBoolean(GUIA_VISTO, true).apply()      // fechado de qualquer jeito, não volta sozinho
+        if (r.resultCode == RESULT_OK) comecar()
+    }
+
     private val pedirNotificacao = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         anotarRecusa()
         conferir()
@@ -77,13 +86,19 @@ class MainActivity : ComponentActivity() {
         Textos.iniciar(this)
         conferir()
         primeira = !situacao.pronto
+        guiaAberto = savedInstanceState?.getBoolean(GUIA_ABERTO) ?: false
+        if (!primeira) chegarAoMenu()
         setContent {
             if (primeira) {
                 Baixar()
-                TelaInicial(situacao, ::permitirSobrepor, ::permitirNotificacoes) { primeira = false }
+                TelaInicial(situacao, ::permitirSobrepor, ::permitirNotificacoes, ::abrirGuia) {
+                    primeira = false
+                    chegarAoMenu()
+                }
             } else {
                 TelaMenu(
                     aoVerEstatisticas = { startActivity(Intent(this, Estatisticas::class.java)) },
+                    aoVerGuia = ::abrirGuia,
                     aoComecar = ::comecar,
                     aoVerDemo = ::verDemo,
                     aoEscolherIdioma = { Textos.usar(this, it) },
@@ -92,6 +107,11 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(GUIA_ABERTO, guiaAberto)
     }
 
     override fun onStart() {
@@ -125,7 +145,23 @@ class MainActivity : ComponentActivity() {
     /** Uma permissão pode ter saído desde a última vez: aí volta à primeira tela. */
     private fun abrirSePronto(tela: Class<*>) {
         conferir()
-        if (situacao.pronto) startActivity(Intent(this, tela)) else primeira = true
+        primeira = !situacao.pronto
+        if (situacao.pronto) startActivity(Intent(this, tela))
+    }
+
+    /** O que abre sozinho quando o app chega ao menu. */
+    private fun chegarAoMenu() {
+        val abre = abreAoIniciar(
+            preferencias.getBoolean(GUIA_VISTO, false), preferencias.getString("versao_vista", null), BuildConfig.VERSAO,
+            temNovidades = false,
+        )
+        if (abre == "tutorial") abrirGuia()
+    }
+
+    private fun abrirGuia() {
+        if (guiaAberto) return                            // toque duplo, ou a tela recriada por baixo do guia
+        guiaAberto = true
+        guia.launch(Intent(this, Guia::class.java).putExtra(Guia.PRONTO, situacao.pronto))
     }
 
     private fun permitirSobrepor() =
@@ -182,11 +218,15 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val MARCA = "HiLo"
         const val RECUSOU = "notificacao_recusada"
+        const val GUIA_ABERTO = "guia_aberto"
     }
 }
 
 @Composable
-fun TelaInicial(situacao: Situacao, aoPermitirSobrepor: () -> Unit, aoPermitirNotificacoes: () -> Unit, aoContinuar: () -> Unit) {
+fun TelaInicial(
+    situacao: Situacao, aoPermitirSobrepor: () -> Unit, aoPermitirNotificacoes: () -> Unit, aoVerComo: () -> Unit,
+    aoContinuar: () -> Unit,
+) {
     val continuar: (@Composable () -> Unit)? = if (!situacao.pronto) null else ({
         Botao(aoContinuar, Modifier.fillMaxWidth(), altura = 56.dp) {
             Texto(t("android.continuar"), 16, 20, cor = Color.White, peso = 700, alinhamento = TextAlign.Center)
@@ -201,12 +241,12 @@ fun TelaInicial(situacao: Situacao, aoPermitirSobrepor: () -> Unit, aoPermitirNo
     ) {
         Permissao(t("android.sobrepor.titulo"), t("android.sobrepor.texto"), situacao.sobrepor, aoPermitirSobrepor)
         Permissao(t("android.notificacao.titulo"), t("android.notificacao.texto"), situacao.notificacoes, aoPermitirNotificacoes)
-        Permissao(t("android.captura.titulo"), t("android.captura.texto"), null) {}
+        Permissao(t("android.captura.titulo"), t("android.captura.texto"), null, aoVerComo)
         EstadoDasCartas(situacao)
     }
 }
 
-/** `permitido` nulo: nada a pedir aqui (a captura o Android pede a cada vez). */
+/** `permitido` nulo: nada a pedir aqui (a captura o Android pede a cada vez), e o botão só mostra como é. */
 @Composable
 private fun Permissao(titulo: String, texto: String, permitido: Boolean?, aoPermitir: () -> Unit) {
     Row(
@@ -225,6 +265,10 @@ private fun Permissao(titulo: String, texto: String, permitido: Boolean?, aoPerm
         } else if (permitido == false) {
             Botao(aoPermitir, Modifier.widthIn(min = 100.dp), lado = 12.dp) {
                 Texto(t("android.permitir"), 16, 20, cor = Color.White, peso = 700, alinhamento = TextAlign.Center)
+            }
+        } else {
+            Botao(aoPermitir, Modifier.widthIn(min = 100.dp), fundo = Cores.papel, borda = BorderStroke(2.dp, Cores.lilas), lado = 12.dp) {
+                Texto(t("android.ver_como"), 16, 20, cor = Cores.roxo, peso = 700, alinhamento = TextAlign.Center)
             }
         }
     }
@@ -259,8 +303,8 @@ private fun megas(bytes: Long) = String.format(Locale.forLanguageTag(Textos.idio
 
 @Composable
 fun TelaMenu(
-    aoVerEstatisticas: () -> Unit, aoComecar: () -> Unit, aoVerDemo: () -> Unit, aoEscolherIdioma: (String) -> Unit,
-    aoPagarCafe: () -> Unit, aoRelatar: () -> Unit,
+    aoVerEstatisticas: () -> Unit, aoVerGuia: () -> Unit, aoComecar: () -> Unit, aoVerDemo: () -> Unit,
+    aoEscolherIdioma: (String) -> Unit, aoPagarCafe: () -> Unit, aoRelatar: () -> Unit,
 ) {
     var escolhendo by remember { mutableStateOf(false) }
     Tela(
@@ -278,6 +322,7 @@ fun TelaMenu(
         },
     ) {
         Linha(t("menu.estatisticas"), aoVerEstatisticas) { Icone(IR, Cores.fraco, 16.dp) }
+        Linha(t("menu.tutorial"), aoVerGuia) { Icone(IR, Cores.fraco, 16.dp) }
         Linha(t("menu.demo"), aoVerDemo) { Icone(IR, Cores.fraco, 16.dp) }
         Linha(t("menu.idioma"), { escolhendo = !escolhendo }) {
             Texto(Textos.IDIOMAS.getValue(Textos.idioma), 16, 20, cor = Cores.fraco)

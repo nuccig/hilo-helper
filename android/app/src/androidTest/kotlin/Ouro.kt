@@ -17,6 +17,11 @@ object Ouro {
     /** O app (modelos e referências). */
     val app: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
+    /** Quem abre o menu num teste grava isto antes: senão o guia abre por cima. */
+    fun guiaVisto() {
+        app.getSharedPreferences("preferencias", Context.MODE_PRIVATE).edit().putBoolean(GUIA_VISTO, true).commit()
+    }
+
     private fun abrir(nome: String) = InstrumentationRegistry.getInstrumentation().context.assets.open(nome)
 
     private fun texto(nome: String) = abrir("ouro/$nome").use { it.readBytes().decodeToString() }
