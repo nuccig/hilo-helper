@@ -1,0 +1,21 @@
+# Findings — android-prototipo
+
+Review 1: `code-review xhigh origin/fase/27-android...HEAD` em f1d20bc. 15 achados.
+
+| # | Sev. | Local | Achado | Decisão | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | important | `painel.js:85` | O alvo X fica embaixo da posição inicial. Um arraste curto solta o painel no X e para a leitura. | `fix`: quebra AC-010. O X só vale depois que o dedo saiu do raio dele uma vez. Acrescente um arraste curto a `gestos()`. | open |
+| 2 | important | `capturar.mjs:248` | A 360 dp a faixa livre escalada tem 131 dp e o cartão tem 134 a 138. O script não mede. | `fix`: quebra AC-008. Meça a faixa nas duas larguras, com topo e base na escala da largura. Em tela estreita, reduza os espaços do cartão até caber, com folga de pelo menos 1 dp. A 412 dp nada muda. | open |
+| 3 | important | `painel.js:74` | O ponto estacionado na lateral volta para o meio depois de abrir e encolher. | `fix`: quebra AC-010, o arraste se desfaz. Guarde a posição escolhida separada da posição ajustada à tela. Acrescente o caso a `gestos()`. | open |
+| 4 | nit | `telas.js:35` | A primeira tela não tem botão para seguir ao menu. | body do PR | open |
+| 5 | nit | `base.css:9` | O russo é medido em Segoe UI, que o Android não tem. | body do PR | open |
+| 6 | nit | `capturar.mjs:136` | A busca por palavras de PC perde a palavra no fim de um título. | body do PR | open |
+| 7 | nit | `capturar.mjs:38` | Se o Chrome trava, o script só diz "timeout". | body do PR | open |
+| 8 | nit | `capturar.mjs:14` | `--quebrar zona`, sem o sinal de igual, vira execução normal. | body do PR | open |
+| 9 | nit | `painel.js:57` | "Your stats" e "Start again" do painel não reagem ao toque. | body do PR | open |
+| 10 | nit | `index.html:41` | Redimensionar o navegador recomeça a tela. | body do PR | open |
+| 11 | nit | `textos-novos.md:23` | Faltam os textos da notificação da captura. | body do PR | open |
+| 12 | nit | `capturar.mjs:109` | A medida de contraste não vê opacidade acima do primeiro fundo opaco. | body do PR | open |
+| 13 | nit | `capturar.mjs:132` | A área de toque dos botões do cartão não é medida. | body do PR | open |
+| 14 | nit | `painel.js:89` | Botão direito e segundo dedo contam como toque. | body do PR | open |
+| 15 | nit | `telas.js:148` | O foco do teclado se perde a cada passo da demo. | body do PR | open |
