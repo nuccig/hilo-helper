@@ -1,6 +1,6 @@
 ---
 title: Android panel and screens prototype — technical plan
-status: draft
+status: approved
 spec: ./spec.md
 created: 2026-12-25
 ---
@@ -35,9 +35,9 @@ Tudo em `.orquestrador/android-prototipo/`.
 - Textos: frase que existe em `hol/idiomas/{en,ru}.json` é copiada sem mudança. Frase nova entra em `textos-novos.md`.
 - Dicas: escudo, bandeira e posição desenhados em SVG. Nenhuma arte do jogo e nenhum arquivo de `dados/`.
 
-## Trade-offs
+## Trade-offs (aprovados pelo dono em 2026-12-25)
 
-| # | Opções | Escolha proposta |
+| # | Opções | Escolha |
 | --- | --- | --- |
 | T1 | Verde do PC `#0b8a4b` (4,42:1 com branco) ou `#0a8045` (5,02:1) | `#0a8045` só no Android: a frase do painel é pequena e o PC fica como está |
 | T2 | O menu é a primeira tela do app, com um botão grande de começar, ou uma lista atrás de um botão ≡ | primeira tela: um toque a menos a cada sessão |
