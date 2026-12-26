@@ -8,6 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -144,4 +145,33 @@ class BancoDicasTest {
         Log.i("BancoDicasTest", "triagem x nota: maior diferença $maior em ${amostra.count()} itens")
         assertTrue("diferença $maior", maior < 1e-3)
     }
+
+    @Test
+    fun cargaQueFalhaNaoDeixaBancoAberto() {
+        val antes = BancoDicas.abertos.get()
+        assertThrows(Exception::class.java) { BancoDicas(pastaComPngIlegivel("banco"), Ouro.app.assets) }
+        assertEquals(antes, BancoDicas.abertos.get())
+    }
+
+    @Test
+    fun fecharDuasVezesNaoLanca() {
+        val antes = BancoDicas.abertos.get()
+        val outro = BancoDicas(pastaComUmaImagem("banco"), Ouro.app.assets)
+        outro.close()
+        outro.close()
+        assertEquals(antes, BancoDicas.abertos.get())
+    }
 }
+
+/** Pasta nova, só deste teste, no formato dos assets do pacote de cartas. */
+internal fun pastaNova(nome: String) = File(Ouro.app.cacheDir, "t001/$nome-${System.nanoTime()}").apply { mkdirs() }
+
+internal fun pastaComUmaImagem(nome: String) = pastaNova(nome).also { porUmaImagem(it) }
+
+internal fun porUmaImagem(assets: File) {
+    val png = File(Ouro.cartas, "assets/clubes").listFiles()!!.first { it.name.endsWith(".png") }
+    png.copyTo(File(assets, "clubes/${png.name}"))
+}
+
+/** Um "png" que é uma pasta: a carga do banco lança no meio. */
+internal fun pastaComPngIlegivel(nome: String) = pastaNova(nome).also { File(it, "tipos/x.png").mkdirs() }

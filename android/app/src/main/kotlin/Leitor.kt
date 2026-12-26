@@ -82,26 +82,42 @@ class Leitor(
     private val larguraOcr: Int = 640, private val notaMinima: Double = 0.50, threadsOcr: Int = 6,
 ) : AutoCloseable {
     private val ocr = Ocr(contexto, threadsOcr)
-    private var banco = BancoDicas(pasta, contexto.assets)
+    private var banco = try {
+        BancoDicas(pasta, contexto.assets)
+    } catch (e: Throwable) {
+        ocr.close()
+        throw e
+    }
+    private var fechado = false
     private val memo = HashMap<ByteBuffer, List<Candidato>>()
-    private val fundo = Executors.newSingleThreadExecutor()
+    internal val fundo = Executors.newSingleThreadExecutor()
 
     /* Tempos do último quadro que chegou ao OCR, para a medição. A thread das dicas corre junto com o OCR. */
     internal var msOcr = 0L
     internal var msDicas = 0L        // círculos e imagens, na thread
     internal var msDepois = 0L       // o que ainda faltou das dicas depois do OCR e das etapas de texto
 
-    /** Depois de trocar a base de cartas. */
+    /* Um quadro, uma troca ou o fechamento de cada vez: o banco e o OCR soltam memória nativa.
+       A thread das dicas não pega este lock: `ler` espera por ela com ele na mão. */
+
+    /** Depois de trocar a base de cartas. Se o banco novo não carrega, o antigo fica. */
+    @Synchronized
     fun recarregar(pasta: File) {
+        conferirAberto()
+        val novo = BancoDicas(pasta, contexto.assets)
         banco.close()
-        banco = BancoDicas(pasta, contexto.assets)
+        banco = novo
         esquecer()
     }
+
+    private fun conferirAberto() = check(!fechado) { "o leitor já foi fechado" }
 
     internal fun esquecer() = memo.clear()
 
     /** A primeira inferência é ~2x mais lenta: gasta ela aqui, antes da primeira rodada. */
+    @Synchronized
     fun aquecer() {
+        conferirAberto()
         for ((h, w) in listOf(1280 to 592, 48 to 320)) {
             val preta = Mat.zeros(h, w, CvType.CV_8UC3)
             if (h > 48) ocr.texto(preta, larguraOcr) else soReconhecer(preta)
@@ -187,7 +203,12 @@ class Leitor(
         }
     }
 
+    @Synchronized
     fun ler(quadro: Mat): Leitura {
+        conferirAberto()
+        require(quadro.type() == CvType.CV_8UC3) {
+            "o leitor só lê quadro BGR de 3 canais (CV_8UC3); veio ${CvType.typeToString(quadro.type())}"
+        }
         val l = Leitura()
         val area = areaUtil(quadro)
         l.recorte = area
@@ -233,14 +254,20 @@ class Leitor(
             l.atual = if (stat == "ovr") l.ovr else l.stats[stat]
             l.ok = true                                       // o app ainda pode completar 'atual' pela base
             return l
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()                // o `get` e o `invokeAll` apagam a marca ao lançar
+            throw e
         } finally {
             // a thread usa o recorte: só solta depois dela, também quando a leitura para no meio
-            runCatching { adiantado.get() }
+            runCatching { semInterromper { adiantado.get() } }
             img.release()
         }
     }
 
+    @Synchronized
     override fun close() {
+        if (fechado) return
+        fechado = true
         fundo.shutdown()
         banco.close()
         ocr.close()
