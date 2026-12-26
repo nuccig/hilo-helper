@@ -1,5 +1,5 @@
 // Captures every state at 1080x2400, measures the panel and tests the gestures. Exit != 0 on failure.
-// Self-check of a measure (must exit != 0, writes nothing): node capturar.mjs --quebrar=zona|corte|contraste|toque|gesto|png|fonte
+// Self-check of a measure (must exit != 0, writes nothing): node capturar.mjs --quebrar=zona|corte|contraste|toque|gesto|png|fonte|botao|demo|totais|termos|navegacao
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,6 +20,11 @@ const QUEBRAS = {                                                       // CSS i
   gesto: '.alvo { display: none !important }',
   fonte: '.palavra { font-family: serif !important }',
   png: '',
+  botao: '.a-voltar { height: 30px }',
+  demo: '.a-explica { top: 1500px !important }',
+  totais: '.a-tabela tbody tr:last-child { display: none }',
+  termos: '',
+  navegacao: '.a-bt { pointer-events: none }',
 };
 if (quebrar !== undefined && !(quebrar in QUEBRAS)) throw new Error('unknown --quebrar=' + quebrar);
 
@@ -93,7 +98,7 @@ function medirTextos() {
   const nos = document.createTreeWalker(fone, NodeFilter.SHOW_TEXT);
   for (let no; (no = nos.nextNode());) {
     const texto = no.textContent.trim(), el = no.parentElement;
-    if (!texto || el.closest('svg') && !el.closest('.disco') || !el.checkVisibility()) continue;
+    if (!texto || el.closest('[data-desenho]') || el.closest('svg') && !el.closest('.disco') || !el.checkVisibility()) continue;
     const faixa = document.createRange();
     faixa.selectNodeContents(no);
     const caixas = [...faixa.getClientRects()], limites = [tela];
@@ -121,6 +126,40 @@ function medirTextos() {
   return problemas;
 }
 
+// The app screens: touch targets, phone wording, what the panel and the demo sheet leave free, and the stats adding up.
+function medirTelas() {
+  const problemas = [], dp = ZONA.dp, fone = document.getElementById('fone');
+  for (const b of fone.querySelectorAll('.a-tela button, .a-explica button')) {
+    const r = b.getBoundingClientRect();
+    if (Math.min(r.width, r.height) < 48 * dp - 0.5) problemas.push(`touch target ${(r.width / dp).toFixed(1)}x${(r.height / dp).toFixed(1)} dp < 48: "${b.textContent || b.ariaLabel}"`);
+  }
+  const termo = fone.textContent.match(/\b(PC|computer|window|mouse|click|mirror\w*|AirMirror|scrcpy)\b/i);
+  if (termo) problemas.push(`PC wording: "${termo[0]}"`);
+  const caixa = fone.querySelector('.a-explica')?.getBoundingClientRect();
+  if (caixa) for (const el of fone.querySelectorAll('.rodada .botao, .zona .cartao')) {
+    if (caixa.bottom > el.getBoundingClientRect().top) problemas.push(`demo explanation covers ${el.className}`);
+  }
+  const cartao = fone.querySelector('.zona .cartao')?.getBoundingClientRect();
+  if (cartao) for (const b of fone.querySelectorAll('.a-tela button')) {
+    if (b.getBoundingClientRect().bottom > cartao.top) problemas.push(`panel covers a button: "${b.textContent || b.ariaLabel}"`);
+  }
+  if (fone.querySelector('.a-tabela')) {
+    const linhas = [...fone.querySelectorAll('.a-tabela tbody tr')].filter(l => l.checkVisibility()).map(l => [...l.cells].map(c => c.textContent));
+    const col = i => linhas.map(l => +l[i].replace(/\D/g, ''));
+    const total = v => v.reduce((a, b) => a + b, 0), min = total(col(3));
+    const esperado = { runs: linhas.length, pontos: total(col(2)).toLocaleString('en-US'), melhor: Math.max(...col(1)),
+      media: (total(col(1)) / linhas.length).toFixed(1), por_run: Math.round(total(col(2)) / linhas.length).toLocaleString('en-US'),
+      tempo: min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` };
+    const n = k => +fone.querySelector(`[data-k="${k}"]`).textContent.replace(/\D/g, '');
+    if (n('certezas') + n('riscos') !== total(col(1))) problemas.push('stats: sure calls + risks won differ from the streaks in the table');
+    for (const [k, v] of Object.entries(esperado)) {
+      const visto = fone.querySelector(`[data-k="${k}"]`).textContent;
+      if (visto !== String(v)) problemas.push(`stats ${k}: shows ${visto}, table gives ${v}`);
+    }
+  }
+  return problemas;
+}
+
 const retangulo = seletor => avaliar(s => document.querySelector(s)?.getBoundingClientRect().toJSON() ?? null, seletor);
 const visivel = seletor => avaliar(s => !!document.querySelector(s)?.checkVisibility(), seletor);
 const centro = r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
@@ -132,6 +171,24 @@ async function arrastar(de, ate, antesDeSoltar) {
   if (antesDeSoltar) await antesDeSoltar();
   await toque('touchEnd');
   await esperar(50);
+}
+
+// Guide and demo buttons move through the page.
+async function navegacao() {
+  await tamanho(LARGURAS[360]);
+  const passos = [['guide-start', ['.a-pe .a-bt:last-child', '#guide-colors'], ['.a-pe .a-bt:last-child', '#guide-panel'], ['.a-pe .a-bt:first-child', '#guide-colors']],
+    ['demo', ['[data-passo="1"]', 'Blue means Lower'], ['[data-passo="1"]', 'Yellow means Skip'], ['[data-passo="-1"]', 'Blue means Lower'], ['.a-explica .texto', '#menu']]];
+  for (const [id, ...toques] of passos) {
+    await abrir(id, 'en');
+    for (const [seletor, esperado] of toques) {
+      const r = await retangulo(seletor);
+      if (r) await tocar(centro(r));
+      await esperar(100);
+      const visto = await avaliar(() => [location.hash, document.querySelector('.a-explica h1')?.textContent]);
+      if (!visto.includes(esperado)) { falhar('navigation', `${id}: ${seletor} did not reach ${esperado}`); break; }
+      for (const p of new Set([...await avaliar(medirTextos), ...await avaliar(medirTelas)])) falhar(`${id} after ${seletor}`, p);
+    }
+  }
 }
 
 async function gestos(moldura) {
@@ -182,14 +239,15 @@ try {
     const onde = `${id} ${idioma} ${dp}dp`;
     await tamanho(LARGURAS[dp]);
     await abrir(id, idioma);
-    for (const p of new Set(await avaliar(medirTextos))) falhar(onde, p);
+    if (quebrar === 'termos') await avaliar(() => document.getElementById('fone').append('Open the window on your PC'));
+    for (const p of new Set([...await avaliar(medirTextos), ...await avaliar(medirTelas)])) falhar(onde, p);
 
     for (const r of await avaliar(() => [...document.querySelectorAll('.ponto')].map(p => p.getBoundingClientRect().toJSON()))) {
       if (Math.min(r.width, r.height) < 48 * DP - 0.5) falhar(onde, `touch target ${(r.width / DP).toFixed(1)}x${(r.height / DP).toFixed(1)} dp < 48`);
     }
     if (dp !== 412) continue;
 
-    const c = id !== 'dragging' && await retangulo('.cartao');
+    const c = id !== 'dragging' && await retangulo('.zona .cartao');
     if (c) {
       const { topo, base, folga, maximo } = await avaliar(() => ZONA);
       console.log(`card ${id} ${idioma}: ${(c.top / DP).toFixed(1)}-${(c.bottom / DP).toFixed(1)} dp, height ${(c.height / DP).toFixed(1)} dp`);
@@ -201,6 +259,7 @@ try {
     if (w !== 1080 || h !== 2400) falhar(onde, `PNG is ${w}x${h}, not 1080x2400`);
     else if (!quebrar) { writeFileSync(join(saida, `${prefixo}-${id}-${idioma}.png`), png); gravadas++; }
   }
+  await navegacao();
   await gestos(false);
   await gestos(true);
   console.log(`${gravadas} PNGs written`);

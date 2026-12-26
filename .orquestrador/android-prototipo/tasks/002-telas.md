@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Telas do app
-status: pending
+status: done
 depends_on: [001]
 covers: [AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019]
 ears_pattern: WHERE/WHEN/THEN

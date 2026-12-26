@@ -11,6 +11,7 @@
 <main id="palco"><div class="fone" id="fone"></div></main>
 <script src="rodada.js"></script>
 <script src="painel.js"></script>
+<script src="telas.js"></script>
 <script>
 // Address: ?nu (no frame, for captures) &lang=en|ru #state
 (() => {
@@ -28,6 +29,7 @@
     fone.style.zoom = '';
     if (!nu) fone.style.transform = `scale(${Math.min((innerHeight - 32) / 2400, 1)})`;
     fone.replaceChildren();
+    fone.className = 'fone';
     fone.lang = idioma;
     tela.montar(fone, idioma);
     const link = (texto, href, atual) => `<a href="${href}"${atual ? ' aria-current="page"' : ''}>${texto}</a>`;
