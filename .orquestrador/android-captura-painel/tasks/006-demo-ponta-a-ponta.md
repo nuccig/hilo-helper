@@ -19,6 +19,7 @@ As três rodadas inventadas passam pela captura de verdade e dão Higher, Lower 
 - `android/app/src/main/kotlin/Demo.kt`, `MainActivity.kt` (só ligar "Demo"), `AndroidManifest.xml`
 - `android/app/src/androidTest/kotlin/DemoTest.kt`
 - `CapturaService.kt` (só o passo 7), `android/app/src/main/res/drawable/aviso.xml`, `CapturaTest.kt`
+- `Motor.kt` e `MotorTest.kt` (só o passo 8)
 - `README.md` (seção Android), `.github/workflows/android.yml` (só se o teste precisar)
 
 ## Governing skill
@@ -39,6 +40,7 @@ Nenhuma.
    - com a tela apagada (`PowerManager.isInteractive`), não leia;
    - ícone da notificação: a seta dupla do app, em vetor de uma cor;
    - teste: girar, voltar, e a leitura dá uma resposta nova depois (AC-015).
+8. **Campo repetido** (PR #39, já na base). Em `Motor.kt`, a `ordemDescarte` vale sem repetição, na primeira posição, como em `hol/motor.py`. Teste: o mesmo caso novo de `testar_leitura` (`clube, liga, clube, nacao`).
 
 ## Acceptance check
 

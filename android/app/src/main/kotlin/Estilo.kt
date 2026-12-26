@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /** A identidade da janela do PC e do site, como no protótipo aprovado (base.css). */
@@ -58,18 +60,28 @@ private fun familia(assets: AssetManager, arquivo: String, peso: Int, vararg eix
         FontVariation.Settings(FontVariation.weight(peso), *eixos)),
 )
 
+/* Com `menor`, a fonte encolhe de `tamanho` até ele para o texto caber na caixa dada. */
+@Composable
+private fun Escrito(texto: String, modifier: Modifier, estilo: TextStyle, tamanho: Int, linha: Int, linhas: Int, menor: Int?) =
+    BasicText(
+        texto, modifier, if (menor == null) estilo else estilo.copy(lineHeight = (linha.toFloat() / tamanho).em),
+        maxLines = linhas, softWrap = linhas > 1,
+        autoSize = menor?.let { TextAutoSize.StepBased(it.sp, tamanho.sp, 0.5.sp) },
+    )
+
 /** Atkinson: o texto corrido. */
 @Composable
 fun Texto(
     texto: String, tamanho: Int, linha: Int, modifier: Modifier = Modifier,
     cor: Color = Cores.tinta, peso: Int = 400, alinhamento: TextAlign = TextAlign.Start,
+    linhas: Int = Int.MAX_VALUE, menor: Int? = null,
 ) {
     val assets = LocalContext.current.assets
     val fonte = remember(peso) { familia(assets, "atkinson", peso) }
-    BasicText(texto, modifier, TextStyle(
+    Escrito(texto, modifier, TextStyle(
         color = cor, fontSize = tamanho.sp, lineHeight = linha.sp, fontFamily = fonte,
         fontWeight = FontWeight(peso), textAlign = alinhamento,
-    ))
+    ), tamanho, linha, linhas, menor)
 }
 
 /** Anybody: títulos, a palavra da resposta e os botões grandes. `largura` é o eixo wdth. */
@@ -78,13 +90,14 @@ fun Texto(
 fun Titulo(
     texto: String, tamanho: Int, linha: Int, modifier: Modifier = Modifier,
     cor: Color = Cores.tinta, peso: Int = 900, largura: Int = 100, alinhamento: TextAlign = TextAlign.Start,
+    linhas: Int = Int.MAX_VALUE, menor: Int? = null,
 ) {
     val assets = LocalContext.current.assets
     val fonte = remember(peso, largura) { familia(assets, "anybody", peso, FontVariation.width(largura.toFloat())) }
-    BasicText(texto, modifier, TextStyle(
+    Escrito(texto, modifier, TextStyle(
         color = cor, fontSize = tamanho.sp, lineHeight = linha.sp, fontFamily = fonte,
         fontWeight = FontWeight(peso), textAlign = alinhamento,
-    ))
+    ), tamanho, linha, linhas, menor)
 }
 
 /** Área de toque de pelo menos 48 dp; cresce com o texto, nunca o corta. */

@@ -1,7 +1,7 @@
 ---
 id: 005
 title: O painel flutuante aprovado
-status: pending
+status: done
 depends_on: [004]
 covers: [AC-022, AC-023, AC-024, AC-025, AC-027]
 ears_pattern: WHERE/WHEN/THEN
