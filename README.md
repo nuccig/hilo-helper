@@ -116,12 +116,28 @@ atualizar_dados.bat          downloads new promos (--tudo: everything)
 | `hol/referencias/` | crests the card data gets wrong, cropped from the game. They ship with the app |
 | `hol/` | the app: `visao` reads the screen, `motor` does the math, `painel` draws the window, `rede` updates |
 | `empacotar/` | PyInstaller and Inno Setup files, and the macOS signing script |
+| `android/` | the Android port, experimental |
 | `testes/dicas/` | clue circles cropped from real rounds, used by `hol.testes` (never full screenshots) |
 | `site/` | the landing page, plain HTML, CSS and JS |
 
 The installed app keeps cards, settings, your run history (`registros\runs.csv`) and a text log in `%LOCALAPPDATA%\HiLo Helper`. It saves no screenshots.
 
 To preview the site: `copy projeto.json site\` and `python -m http.server -d site`.
+
+### Android (experimental)
+
+`android/` holds the reading and the math in Kotlin, with no screen yet. The PC app is the reference: `android/preparar.py`
+runs it and writes the models, the card package and the expected results to `android/gerado/` (not in git), and the tests
+on an emulator compare. A change in `hol/` that is not ported turns the Android job red. It never blocks the Windows release.
+
+You need JDK 17 (`JAVA_HOME`), the Android SDK with platform 35 (`ANDROID_HOME`), a running API 35 emulator and the cards
+in `dados/`. From the repository root, in Git Bash:
+
+```bash
+.venv/Scripts/python -m android.preparar                               # prepare: rewrites android/gerado
+cd android && ./gradlew assembleDebug --console=plain                  # build
+cd android && ./gradlew connectedDebugAndroidTest --console=plain      # test on the emulator
+```
 
 ### Links (`projeto.json`)
 
