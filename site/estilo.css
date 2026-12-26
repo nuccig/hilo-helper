@@ -47,6 +47,7 @@ h1 { font-size: clamp(2.6rem, 6.2vw, 4.9rem); font-weight: 900; font-stretch: 12
 .palco[data-veredito="PULAR"] .botao { color: #fff; }
 .palco .botao.vazado { background: none; color: var(--sobre); }
 .palco .botao:hover { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.palco .selo { background: var(--sobre); color: var(--fundo); }
 
 .rodada { position: relative; justify-self: center; width: min(100%, 25rem); padding-bottom: 5.5rem; }
 .telefone { position: relative; width: 17.5rem; margin-inline: auto; padding: 2.4rem 1.2rem 6rem; border-radius: 2.4rem; background: var(--campo); color: #fff; text-align: center; }
