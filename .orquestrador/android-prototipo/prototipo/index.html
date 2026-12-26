@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HiLo Helper: Android prototype</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<nav id="seletor"></nav>
+<main id="palco"><div class="fone" id="fone"></div></main>
+<script src="rodada.js"></script>
+<script src="painel.js"></script>
+<script>
+// Address: ?nu (no frame, for captures) &lang=en|ru #state
+(() => {
+  const q = new URLSearchParams(location.search), nu = q.has('nu');
+  const fone = document.getElementById('fone'), nav = document.getElementById('seletor');
+  document.documentElement.classList.toggle('nu', nu);
+  function desenhar() {
+    window.PRONTO = null;
+    const id = TELAS[location.hash.slice(1)] ? location.hash.slice(1) : 'higher';
+    const tela = TELAS[id], idioma = tela.idiomas.includes(q.get('lang')) ? q.get('lang') : 'en';
+    const larg = nu ? Math.min(innerWidth, 1080) : 1080;
+    fone.style.width = larg + 'px';
+    fone.style.height = larg * 2400 / 1080 + 'px';
+    fone.style.setProperty('--j', larg / 1080);
+    fone.style.zoom = '';
+    if (!nu) fone.style.transform = `scale(${Math.min((innerHeight - 32) / 2400, 1)})`;
+    fone.replaceChildren();
+    fone.lang = idioma;
+    tela.montar(fone, idioma);
+    const link = (texto, href, atual) => `<a href="${href}"${atual ? ' aria-current="page"' : ''}>${texto}</a>`;
+    nav.innerHTML = '<p>' + ['en', 'ru'].map(l => link(l, `?lang=${l}#${id}`, l === idioma)).join('') + '</p>' +
+      Object.entries(TELAS).map(([k, t]) => link(t.titulo, '#' + k, k === id)).join('');
+    document.fonts.ready.then(() => { window.PRONTO = location.href; });
+  }
+  addEventListener('hashchange', desenhar);
+  addEventListener('resize', desenhar);
+  nav.addEventListener('click', e => { if (e.target.hash === location.hash) desenhar(); });
+  desenhar();
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Painel sobre a rodada inventada e script de captura
-status: pending
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009, AC-010, AC-017, AC-018, AC-019]
 ears_pattern: WHERE/WHEN/THEN
