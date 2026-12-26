@@ -8,6 +8,6 @@ Issue: #22 (GitHub). Mãe: #27. Base do PR: `fase/27-android`. Branch: `nuccig/h
 | plan+tasks | DONE | 2026-12-25 23:54 | 2026-12-25 23:54 | T1 Compose (dono, contra a recomendação de Views); T2 fontes do site; T3 ponta a ponta no CI. Hora de início não medida: é a da emenda |
 | implement | DONE | 2026-12-25 23:54 | 2026-12-26 14:50 | 6 tasks; pausas por queda do emulador (reiniciado com ok do dono) e limite de uso; `fase/27-android` mergeada em `aa10ba5` |
 | verify | DONE | 2026-12-26 14:50 | 2026-12-26 15:08 | gate e CI verdes; rodada de verdade igual ao PC |
-| code-review | WIP | 2026-12-26 15:08 | | xhigh, range da fase |
-| fix | TODO | | | |
+| code-review | DONE | 2026-12-26 15:08 | 2026-12-26 15:23 | xhigh: 11 achados; 5 ou 6 no fix, 5 no PR |
+| fix | WIP | 2026-12-26 15:23 | | |
 | verify final + PR | TODO | | | |
