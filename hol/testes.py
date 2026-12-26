@@ -288,6 +288,24 @@ def testar_firme():
         assert f.ler(quadro, 0.0, parada=True) is None
         assert f.ler(quadro, 1.3, parada=True) is quadro and f.reler(1.3) < float("inf")
 
+    f = Firme()                                              # dica nova que perde para outra leitura do campo: reabre
+    liga = ("liga", 5)
+    ler(f, 0.0, clube(1, 0.9), liga, cb)
+    c, r = ler(f, 1.3, clube(1, 0.9), liga, cb)
+    assert r is c
+    assert ler(f, 2.0, clube(1, 0.9), clube(99, 0.55), cb)[1] is None, "o clube 99 é novo na resposta"
+    f = Firme()                                              # a nova leitura usada traz o valor antigo como alternativa
+    ler(f, 0.0, clube(1, 0.60), clube(21, 0.55), cb)
+    c, r = ler(f, 1.3, clube(1, 0.60), clube(21, 0.55), cb)
+    assert r is c
+    outra = Dica("clube", 21, 0.95, (0, 0, 1), None, [1])
+    assert ler(f, 2.0, clube(1, 0.51), outra, cb)[1] is None, "a leitura usada perdeu e continua na tela"
+    f = Firme()                                              # confianças quase iguais que se alternam: a resposta sai
+    ler(f, 0.0, clube(1, 0.60), clube(21, 0.59), cb)
+    ler(f, 0.6, clube(1, 0.60), clube(21, 0.61), cb)
+    c, r = ler(f, 1.3, clube(1, 0.60), clube(21, 0.59), cb)
+    assert r is c, "passado o prazo, sai uma resposta"
+
 
 def testar_circulos():
     """Aba NEXT CARD desenhada com o painel SKIPS dois passos acima, como no iPhone 13 Pro Max."""

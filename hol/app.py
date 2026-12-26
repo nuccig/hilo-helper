@@ -341,23 +341,9 @@ class Firme:
         self.resposta, self.lida, self.desde = None, None, agora
 
     @staticmethod
-    def valores(d) -> frozenset:
-        """Sem ordem: França/Nova Caledônia em dúvida é igual a Nova Caledônia/França."""
-        return frozenset([d.valor, *d.alternativas])
-
-    @classmethod
-    def dicas(cls, c: Conselho) -> frozenset:
-        """As leituras usadas, sem ordem e sem as não reconhecidas."""
-        return frozenset((campo, cls.valores(d)) for campo, d in por_campo(c.leitura.dicas).items())
-
-    @classmethod
-    def trocou(cls, agora: list, antes: list) -> bool:
-        """Uma leitura usada é nova na resposta, ou a usada nela continua na tela e perdeu para outra."""
-        def tem(lista, d):
-            return any(d.campo == o.campo and cls.valores(d) & cls.valores(o) for o in lista)
-        usadas = por_campo(agora).values()
-        return (any(not tem(antes, d) for d in usadas)
-                or any(tem(agora, d) and not tem(usadas, d) for d in por_campo(antes).values()))
+    def dicas(c: Conselho) -> frozenset:
+        """Sem ordem e sem as não reconhecidas: França/Nova Caledônia em dúvida é igual a Nova Caledônia/França."""
+        return frozenset((d.campo, frozenset([d.valor, *d.alternativas])) for d in c.leitura.dicas if d.campo != "desconhecida")
 
     @staticmethod
     def paradas(L: Leitura, antes: np.ndarray, depois: np.ndarray | None) -> bool:
@@ -374,12 +360,19 @@ class Firme:
     def ler(self, c: Conselho, agora: float, parada: bool = False) -> Conselho | None:
         """Recebe cada leitura, com a hora do quadro lido, e devolve a resposta que vale para a tela (None: ainda lendo)."""
         pergunta, dicas = (c.previsao.stat, c.previsao.atual), self.dicas(c)
-        nova = self.resposta is not None and self.trocou(c.leitura.dicas, self.resposta.leitura.dicas)
+        nova = False
+        if self.resposta is not None:
+            usar = por_campo(c.leitura.dicas)
+            nova = not all(
+                any(campo == outro and valores & antes for outro, antes in self.dicas(self.resposta)) for campo, valores in dicas
+            ) or any(     # a leitura usada na resposta continua na tela e perdeu para outra
+                d.campo == u.campo and d.valor == u.valor != usar[u.campo].valor
+                for u in por_campo(self.resposta.leitura.dicas).values() for d in c.leitura.dicas)
         if pergunta != self.pergunta or nova:
             self.pergunta = pergunta
             self.recomecar(agora)
         if self.resposta is None and (
-                len(dicas) >= self.DICAS and (parada or dicas == self.lida)
+                len({campo for campo, _ in dicas}) >= self.DICAS and (parada or dicas == self.lida)
                 or dicas == self.lida and agora - self.desde >= self.INSISTIR):
             self.resposta = c
         self.lida = dicas
@@ -389,7 +382,7 @@ class Firme:
         """Quando ler de novo com a tela parada: já, enquanto não há resposta; de vez em quando, se falta dica."""
         if self.resposta is None:
             return 0.0
-        return float("inf") if len(self.lida) >= self.DICAS else agora + 1.0
+        return float("inf") if len({campo for campo, _ in self.lida}) >= self.DICAS else agora + 1.0
 
 
 def ligar_log(pasta: Path):
