@@ -9,4 +9,4 @@ Issue: #42 (GitHub). Base do PR: `main`. Branch: `nuccig/hilo-42-campo-leitura-c
 | verify | DONE | 2026-12-26 17:36 | 2026-12-26 17:38 | memory/verify-001.log |
 | code-review | DONE | 2026-12-26 17:36 | 2026-12-26 17:38 | high, contra origin/main; 3 achados reproduzidos, no PR |
 | fix | DONE | 2026-12-26 17:44 | 2026-12-26 18:03 | dono escolheu corrigir o achado 1 (emenda da spec, AC-006 a AC-008); task 002, 82e5e21; review do fix 1: 3 achados na régua, fix 2, task 003, e31e8a5 |
-| verify final + PR | WIP | 2026-12-26 18:03 | | |
+| verify final + PR | DONE | 2026-12-26 18:03 | 2026-12-26 18:05 | memory/verify-002.log; review do fix 2: 5 achados, no PR (teto de dois fixes, nenhum Critical); gate final e CI no body do PR #43; não mergear: a `/fechar-rodada` mergeia |

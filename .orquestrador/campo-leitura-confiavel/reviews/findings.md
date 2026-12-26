@@ -29,3 +29,16 @@ montadas à mão. O dono decidiu o achado 1 em 26/12: corrigir neste PR.
 | 5 | important | `Firme.trocou` | A resposta não reabre quando a nova leitura usada traz o valor antigo como alternativa. Quebra o AC-006. | fix 2, task 003 |
 | 6 | important | `Firme.dicas` | Com duas confianças quase iguais que se alternam, nenhuma resposta sai. A `main` responde. | fix 2: revert origin/main, task 003 |
 | 7 | pre_existing | `Firme` | A leitura usada, errada, some da tela e fica só a outra: a resposta fica. A `main` faz o mesmo, e o AC-007 pede isso para a animação de saída. | PR, sem fix |
+
+## Review do fix 2
+
+`code-review high 2078c64..HEAD`, em 63b4cc2. Cinco achados, reproduzidos na `main` e na branch com leituras montadas à
+mão. O teto de dois fixes foi atingido e nenhum é Critical: nada grava nem expõe dado. Todos vão para o body do PR.
+
+| # | Severidade | Local | Achado | `main` | Decisão |
+| --- | --- | --- | --- | --- | --- |
+| 8 | important | `Firme.ler` | Um campo repetido, com a leitura fraca que some e volta ou troca de valor a cada quadro: nenhuma resposta sai enquanto isso dura. | responde | PR, teto; a branch piora |
+| 9 | important | `Firme.ler` | Leitura usada em dúvida (18/215) que volta invertida (215/18) e perde para outra: a resposta fica. Falha do AC-006 neste caso. | igual | PR, teto |
+| 10 | important | `Firme.ler` | Uma leitura fraca nova de um campo já lido limpa a resposta certa. Ela volta igual, depois do prazo. | limpa também, por menos tempo | PR, teto |
+| 11 | nit | `Firme.ler` | Duas leituras com a mesma dúvida em ordem inversa trocam de lugar: a resposta some e volta igual. | não some | PR, teto |
+| 7 | pre_existing | `Firme.ler` | O mesmo achado 7, visto de novo. | igual | PR, sem fix |
