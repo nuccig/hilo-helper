@@ -1,6 +1,6 @@
 ---
 title: Android panel and screens prototype
-status: draft
+status: approved
 created: 2026-12-25
 ---
 
@@ -55,6 +55,7 @@ O botão PLAY NEXT ROUND, da tela entre rodadas, tem o texto em y ≈ 1782 a 191
 | D3 | As telas saem em inglês. Os estados do painel saem também em russo. | dono, 2026-12-25 |
 | D4 | Um toque encolhe o painel a um ponto só com a cor. O painel começa embaixo e pode ser arrastado. | issue #21 |
 | D5 | Selo "experimental" no painel e item fixo "Tell me what broke" no menu. | issue #21 |
+| D7 | O fim de run é compacto: título, sequência, pontos, recorde e atalho. Tem a altura do cartão normal. | dono, 2026-12-25 |
 | D6 | As cores são as do PC: verde, azul, amarelo, e lilás na espera. | `hol/painel.py` |
 
 ## Acceptance criteria
