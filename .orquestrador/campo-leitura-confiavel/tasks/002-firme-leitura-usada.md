@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Firme acompanha a leitura usada de um campo repetido
-status: todo
+status: done
 depends_on: [001]
 covers: [AC-006, AC-007, AC-008]
 created: 2026-12-26
@@ -44,6 +44,6 @@ como hoje. Não toque em outros arquivos.
 
 ## Done when
 
-- [ ] Vermelho sem a correção, verde com ela, os dois citados.
-- [ ] Gate com exit 0.
-- [ ] Só os dois arquivos do escopo mudaram.
+- [x] Vermelho sem a correção, verde com ela, os dois citados.
+- [x] Gate com exit 0.
+- [x] Só os dois arquivos do escopo mudaram.

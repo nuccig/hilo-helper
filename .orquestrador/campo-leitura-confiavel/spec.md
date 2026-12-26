@@ -51,11 +51,11 @@ A ordem da tela decide se a certeza falsa aparece. As duas ordens dão um result
       campo entra na ordem com a confiança da leitura usada. Uma dica de confiança menor sai antes dele.
 - [x] **AC-003** — **GIVEN** uma leitura sem campo repetido **WHEN** `analisar` roda **THEN** o resultado é o de hoje.
 - [x] **AC-004** — **WHEN** um campo se repete **THEN** nenhum aviso novo aparece, e `hol/idiomas/` não muda.
-- [ ] **AC-006** — **GIVEN** uma resposta aceita com um campo repetido **WHEN** outra leitura da mesma pergunta traz as
+- [x] **AC-006** — **GIVEN** uma resposta aceita com um campo repetido **WHEN** outra leitura da mesma pergunta traz as
       duas leituras do campo e a mais confiável é outra **THEN** a resposta reabre, e a nova é aceita pelas regras de hoje.
-- [ ] **AC-007** — **GIVEN** uma resposta aceita com um campo repetido **WHEN** só a confiança muda e a leitura usada é a
+- [x] **AC-007** — **GIVEN** uma resposta aceita com um campo repetido **WHEN** só a confiança muda e a leitura usada é a
       mesma, ou a leitura usada saiu da tela **THEN** a resposta fica.
-- [ ] **AC-008** — **WHILE** um campo se repete **THEN** ele conta como uma das três dicas: a resposta sai depois do prazo
+- [x] **AC-008** — **WHILE** um campo se repete **THEN** ele conta como uma das três dicas: a resposta sai depois do prazo
       de insistir (1,2 s), e a tela parada continua a ser relida, como quando falta uma dica.
 - [x] **AC-005** — **WHEN** `python -m hol.testes --completo` roda **THEN** ele prova AC-001 e AC-002, e falha sem a
       correção.
