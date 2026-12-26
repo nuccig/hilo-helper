@@ -18,3 +18,14 @@ montadas à mão. O dono decidiu o achado 1 em 26/12: corrigir neste PR.
 - A diferença não precisa ser pequena: 0,60 e 0,55 nos quadros iniciais, 0,51 e 0,95 depois, dá o mesmo resultado.
 - A correção muda `Firme`, que a spec deixava fora. O dono aprovou a emenda e o risco de a resposta oscilar com duas
   confianças quase iguais.
+
+## Review do fix 1
+
+`code-review high 365dfe3..HEAD`, em 27ab6f3. Quatro achados, todos reproduzidos com leituras montadas à mão.
+
+| # | Severidade | Local | Achado | Decisão |
+| --- | --- | --- | --- | --- |
+| 4 | important | `Firme.trocou` | Depois de um pulo, uma dica nova que perde para outra leitura do mesmo campo não reabre a resposta. A da carta anterior fica. A `main` reabre. | fix 2: revert origin/main, task 003 |
+| 5 | important | `Firme.trocou` | A resposta não reabre quando a nova leitura usada traz o valor antigo como alternativa. Quebra o AC-006. | fix 2, task 003 |
+| 6 | important | `Firme.dicas` | Com duas confianças quase iguais que se alternam, nenhuma resposta sai. A `main` responde. | fix 2: revert origin/main, task 003 |
+| 7 | pre_existing | `Firme` | A leitura usada, errada, some da tela e fica só a outra: a resposta fica. A `main` faz o mesmo, e o AC-007 pede isso para a animação de saída. | PR, sem fix |
