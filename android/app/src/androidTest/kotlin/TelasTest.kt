@@ -1,0 +1,106 @@
+package io.github.nuccig.hilohelper
+
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.nuccig.hilohelper.Textos.t
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class TelasTest {
+    @get:Rule
+    val regra = createComposeRule()
+
+    private val anterior = Ouro.app.also { Textos.iniciar(it) }.let { Textos.idioma }
+
+    @After
+    fun voltar() = Textos.usar(Ouro.app, anterior)
+
+    /** Texto cortado: passa da caixa, é escondido pelo pai na largura, ou uma palavra quebra no meio. */
+    private fun cortados(): List<String> {
+        regra.waitForIdle()
+        val nos = regra.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertTrue("nenhum texto na tela", nos.isNotEmpty())
+        return regra.runOnIdle {
+            nos.mapNotNull { no ->
+                val medidas = mutableListOf<TextLayoutResult>()
+                no.config[SemanticsActions.GetTextLayoutResult].action!!(medidas)
+                val medida = medidas.single()
+                val texto = medida.layoutInput.text.text
+                val partida = (0 until medida.lineCount - 1).any { linha ->
+                    val fim = medida.getLineEnd(linha)
+                    fim in 1 until texto.length && !texto[fim - 1].isWhitespace() && !texto[fim].isWhitespace() &&
+                        texto[fim - 1] !in "-/"
+                }
+                val escondido = no.boundsInRoot.height > 0 && no.boundsInRoot.width < no.size.width - 1
+                /* hasVisualOverflow de um BasicText(String) vem das semânticas medido sem a caixa real e acusa tudo:
+                   comparam-se as linhas com o tamanho do nó. */
+                val largo = (0 until medida.lineCount).any { medida.getLineRight(it) - medida.getLineLeft(it) > no.size.width + 1 }
+                val alto = medida.multiParagraph.height > no.size.height + 1
+                texto.takeIf { largo || alto || medida.multiParagraph.didExceedMaxLines || partida || escondido }
+            }
+        }
+    }
+
+    @Test
+    fun nenhum_texto_cortado_nos_5_idiomas() {
+        var largura by mutableStateOf(412)
+        var situacao by mutableStateOf<Situacao?>(null)          // nula: o menu
+        regra.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(largura.dp, 800.dp))) {
+                val s = situacao
+                if (s == null) TelaMenu({}, {}, {}, {}, {}) else TelaInicial(s, {}, {}, {})
+            }
+        }
+        val situacoes = listOf(
+            Situacao(baixado = 1_500_000L to 3_600_000L),
+            Situacao(semInternet = true),
+            Situacao(sobrepor = true, notificacoes = true, cartas = true),
+        )
+        val defeitos = mutableListOf<String>()
+        for (idioma in Textos.IDIOMAS.keys) for (dp in listOf(412, 360)) {
+            regra.runOnIdle { Textos.usar(Ouro.app, idioma); largura = dp }
+            for (s in situacoes) {
+                regra.runOnIdle { situacao = s }
+                defeitos += cortados().map { "$idioma $dp primeira: $it" }
+            }
+            regra.runOnIdle { situacao = null }
+            defeitos += cortados().map { "$idioma $dp menu: $it" }
+            // a lista de idiomas aberta, e fechada de novo
+            regra.onNodeWithText(t("menu.idioma")).performClick()
+            defeitos += cortados().map { "$idioma $dp idiomas: $it" }
+            regra.onNodeWithText(t("menu.idioma")).performClick()
+            val toques = regra.onAllNodes(hasClickAction())
+            for (i in toques.fetchSemanticsNodes().indices) toques[i].assertHeightIsAtLeast(48.dp)
+        }
+        assertEquals(emptyList<String>(), defeitos)
+    }
+
+    @Test
+    fun a_busca_acha_uma_palavra_partida() {
+        regra.setContent { Texto("Benachrichtigungseinstellungen", 16, 20, Modifier.width(60.dp)) }
+        assertEquals(listOf("Benachrichtigungseinstellungen"), cortados())
+    }
+}

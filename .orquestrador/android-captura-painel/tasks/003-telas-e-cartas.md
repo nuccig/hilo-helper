@@ -1,7 +1,7 @@
 ---
 id: 003
 title: Primeira tela, menu, download das cartas e textos
-status: pending
+status: done
 depends_on: [001, 002]
 covers: [AC-007, AC-008, AC-009, AC-010, AC-028, AC-029, AC-030]
 ears_pattern: WHERE/WHEN/THEN
