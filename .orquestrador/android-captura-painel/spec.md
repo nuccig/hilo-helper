@@ -1,6 +1,6 @@
 ---
 title: Android capture, floating panel and demo
-status: draft
+status: approved
 created: 2026-12-25
 ---
 
@@ -64,7 +64,7 @@ Esta run faz o primeiro app Android que responde uma rodada.
 - [ ] **AC-014** — **WHEN** o painel muda de lugar ou de tamanho **THEN** o app não lê quadro anterior à mudança.
 - [ ] **AC-015** — **WHEN** a tela gira **THEN** a captura acompanha o novo tamanho, e a leitura continua ao voltar.
 - [ ] **AC-016** — **WHEN** a pessoa para a leitura, no X ou na notificação **THEN** a captura para, e o painel e a notificação somem.
-- [ ] **AC-017** — **WHEN** o Android encerra a captura **THEN** <D2>.
+- [ ] **AC-017** — **WHEN** o Android encerra a captura **THEN** o painel diz que a leitura parou e mostra "Start again", que pede a captura de novo. Soltar no X tira o painel.
 - [ ] **AC-018** — **WHILE** o app lê **THEN** nenhum quadro é gravado em disco nem sai do celular.
 
 ### Resposta
@@ -84,7 +84,7 @@ Esta run faz o primeiro app Android que responde uma rodada.
 
 ### Menu e textos
 
-- [ ] **AC-028** — **WHERE** o menu está aberto **THEN** ele mostra o selo experimental, começar, demonstração, idioma, café, versão e "Tell me what broke". <D1>
+- [ ] **AC-028** — **WHERE** o menu está aberto **THEN** ele mostra o selo experimental, começar, demonstração, idioma, café, versão e "Tell me what broke". Nenhum item fica sem reação.
 - [ ] **AC-029** — **WHEN** a pessoa toca em "Tell me what broke" **THEN** o navegador abre o formulário do idioma dela com versão do app, versão do Android, aparelho e idioma preenchidos.
 - [ ] **AC-030** — **WHEN** a pessoa troca o idioma **THEN** telas, painel e notificação passam para ele, e a escolha fica gravada. Sem escolha, vale o idioma do celular, ou inglês.
 - [ ] **AC-031** — **AFTER** a run **THEN** toda frase do app Android existe nos 5 idiomas, e o gate falha quando o Kotlin cita uma chave que não existe.
@@ -93,7 +93,7 @@ Esta run faz o primeiro app Android que responde uma rodada.
 
 - [ ] **AC-032** — **WHEN** o PR roda no CI **THEN** os testes novos rodam no emulador do CI junto com os da #20.
 - [ ] **AC-033** — **AFTER** a run **THEN** o body do PR tem a captura de cada estado do painel e das telas, sem imagem do jogo.
-- [ ] **AC-034** — **WHEN** uma rodada de verdade está na tela do emulador **THEN** o app a lê e mostra a resposta. <D3>
+- [ ] **AC-034** — **WHEN** uma rodada de verdade está na tela do emulador **THEN** o app a lê e mostra a resposta. O teste não palpita nem usa pulo.
 
 ## Constraints
 
@@ -102,11 +102,11 @@ Esta run faz o primeiro app Android que responde uma rodada.
 - O gate do repositório só prova que o PC não mudou e que os textos existem. O valor desta run está no emulador.
 - Kotlin nativo, Android 11 (API 30) ou mais novo.
 
-## Decisões
+## Decisões (spec aprovada pelo dono em 2026-12-25)
 
-- **D1 — itens do menu que ainda não existem:** aberta.
-- **D2 — o que o painel faz quando o Android encerra a captura:** aberta. A issue #22 e o protótipo da #21 dizem coisas diferentes.
-- **D3 — a rodada de verdade:** aberta.
+- **D1 — itens do menu que ainda não existem:** escondidos até a #23 e a #24, com o "See how" da primeira tela. Dono, 2026-12-25.
+- **D2 — Android encerra a captura:** o painel mostra "Reading stopped", como no protótipo. Quando a pessoa para, ele some. Dono, 2026-12-25.
+- **D3 — rodada de verdade:** o controller abre o jogo por adb e entra em Higher or Lower, sem palpite e sem pulo. Capturas temporárias são apagadas e listadas no PR. Dono, 2026-12-25.
 - **D4 — tela inteira:** do Android 14 em diante, o pedido só oferece a tela inteira. Com "um app só", o painel não entra no quadro e a conta da área dele sairia errada.
 - **D5 — desenho da rodada da demonstração:** a posição do cartão de explicação e do painel é a do protótipo. A carta segue o desenho da demo do PC, com a linha PAC SHO PAS DRI DEF PHY e os números embaixo. O leitor não lê a grade 3 × 2 do protótipo.
 - **D6 — painel em cima de uma dica:** limite conhecido. A dica coberta não entra na conta, e o painel mostra só as que leu.
@@ -129,4 +129,4 @@ Já decididas pelo dono no PR #36: X a 72% da altura e botão "Continue" na prim
 | 022, 023, 027, 028, 033 | capturas olhadas uma a uma; medida da faixa por script |
 | 031 | gate, com uma chave trocada como teste negativo |
 | 032 | log do job no PR |
-| 034 | conforme D3 |
+| 034 | log da leitura, com o jogo aberto pelo controller |
