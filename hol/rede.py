@@ -22,12 +22,13 @@ import zipfile
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
-from . import VERSAO, textos
+from . import VERSAO, pastas, textos
 from .pastas import DADOS, INSTALADO, PROJETO, RECURSOS
 
 REPO = PROJETO["REPO"]
 PAGINA_DOWNLOAD = f"https://github.com/{REPO}/releases/latest"
 INSTALADOR = "HiLo-Helper-Setup.exe"
+ARQUIVO_MAC = "HiLo-Helper-macOS.zip"
 CARTAS_URL = f"https://github.com/{REPO}/releases/download/cards/"       # Release fixa, só de dados
 AGENTE = f"HiLo-Helper/{VERSAO} (+https://github.com/{REPO})"
 
@@ -60,9 +61,13 @@ def numeros(versao: str) -> tuple:
 
 
 def programa_novo() -> dict | None:
-    """{"versao", "url", "sha256"} da última Release, ou None se esta já é a mais nova."""
+    """{"versao", "url", "sha256"} da última Release, ou None se esta já é a mais nova.
+
+    No Mac, também None se a Release não tem o arquivo de Mac: não há o que baixar."""
     r = json.loads(_abrir(f"https://api.github.com/repos/{REPO}/releases/latest", 10))
     if numeros(r["tag_name"]) <= numeros(VERSAO):
+        return None
+    if pastas.EH_MAC and not any(a["name"] == ARQUIVO_MAC for a in r.get("assets", [])):
         return None
     arq = next((a for a in r.get("assets", []) if a["name"] == INSTALADOR), {})
     return {"versao": r["tag_name"].lstrip("v"), "url": arq.get("browser_download_url", ""),
@@ -71,7 +76,7 @@ def programa_novo() -> dict | None:
 
 def atualiza_sozinho(novo: dict) -> bool:
     """Só o app instalado no Windows troca a si mesmo; nos outros casos abrimos a página de download."""
-    return INSTALADO and sys.platform.startswith("win") and bool(novo["url"] and novo["sha256"])
+    return INSTALADO and not pastas.EH_MAC and sys.platform.startswith("win") and bool(novo["url"] and novo["sha256"])
 
 
 def instalar_programa(novo: dict):
@@ -152,6 +157,8 @@ def baixar_cartas(info: dict):
 
 # --------------------------------------------------------------------- ajuda
 def sistema() -> str:
+    if pastas.EH_MAC:                               # platform.version() no Mac é o texto longo do kernel
+        return f"macOS {platform.mac_ver()[0]} ({platform.machine()})"
     return f"{platform.system()} {platform.release()} ({platform.version()})"
 
 

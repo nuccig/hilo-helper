@@ -19,7 +19,7 @@ import webbrowser
 
 from PIL import Image, ImageChops, ImageDraw, ImageStat, ImageTk
 
-from . import VERSAO, rede, textos
+from . import VERSAO, pastas, rede, textos
 from .pastas import PROJETO, gravar_preferencias, ler_preferencias
 from .textos import t as txt, tn as txtn
 from .visao import REFERENCIAS
@@ -145,7 +145,13 @@ def abre_ao_iniciar(prefs: dict) -> str:
 
 
 def _animacoes_ligadas() -> bool:
-    """Respeita Configurações > Acessibilidade > Efeitos visuais > Efeitos de animação."""
+    """Respeita Configurações > Acessibilidade > Efeitos visuais > Efeitos de animação (no Mac, "Reduzir movimento")."""
+    if pastas.EH_MAC:
+        try:
+            from AppKit import NSWorkspace
+            return not NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceMotion()
+        except Exception:
+            return True
     if not sys.platform.startswith("win"):
         return True
     ligado = ctypes.c_int(1)
@@ -203,7 +209,10 @@ class Painel:
         return round(v * self.esc)
 
     def fonte(self, tam: int, familia: str = "Segoe UI") -> tkfont.Font:
-        return tkfont.Font(family=familia, size=-self.px(tam))       # negativo = pixels, acompanha self.esc
+        peso = "normal"
+        if pastas.EH_MAC:                                            # fonte do sistema; lá o negrito não é uma família
+            familia, peso = ".AppleSystemUIFont", "normal" if familia == "Segoe UI" else "bold"
+        return tkfont.Font(family=familia, size=-self.px(tam), weight=peso)    # negativo = pixels, acompanha self.esc
 
     def fonte_mede(self, fonte, texto: str) -> float:
         """Largura do texto em px a 100%."""
@@ -322,6 +331,13 @@ class Painel:
         t.coords(self.estat_texto, px(x), self.y_rodape)
         t.coords(self.estat_icone, px(x_icone), self.y_rodape)
         t.coords(self.novidade, px((cafe_fim + x_icone - 16) / 2), self.y_rodape)
+        t.delete("selo")
+        if pastas.EH_MAC:                           # no canto, acima da porcentagem e do título
+            texto, f = txt("selo.experimental"), self.fonte(11, "Segoe UI Semibold")
+            w = f.measure(texto) / self.esc + 16
+            pilula = self._imagem("selo", w, 17, lambda d, e: d.rounded_rectangle((0, 0, w * e - 1, 17 * e - 1), 8.5 * e, fill=TINTA))
+            t.create_image(px(LARG - 12), px(5), anchor="ne", image=pilula, tags="selo")
+            t.create_text(px(LARG - 12 - w / 2), px(13.5), text=texto, font=f, fill="#ffffff", tags="selo")
 
     def _alinhar(self, desce: float):
         """Sem a barra embaixo, o conjunto desce para ficar centrado no painel."""
@@ -594,6 +610,7 @@ class Painel:
             w = random.uniform(4, 8)
             item = t.create_rectangle(0, 0, px(w), px(w * 0.6), width=0, fill=random.choice(CONFETE), tags="confete")
             pecas.append((item, random.uniform(0, LARG), random.uniform(-160, -10), random.uniform(0.7, 1.3), random.uniform(0, 6)))
+        t.tag_raise("selo")                         # o selo fica por cima de tudo
         def passo(p):
             if p >= 1.0:
                 t.delete("confete")

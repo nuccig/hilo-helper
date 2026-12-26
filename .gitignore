@@ -19,3 +19,5 @@ site/projeto.json
 /android/.kotlin/
 /android/app/build/
 /android/local.properties
+# fotos de falha do teste de captura no Mac
+macos-*.png

@@ -42,6 +42,7 @@ nav a { color: inherit; text-underline-offset: .25em; }
 h1 { font-size: clamp(2.6rem, 6.2vw, 4.9rem); font-weight: 900; font-stretch: 125%; line-height: .98; letter-spacing: -.02em; }
 .chamada p { max-width: 34rem; font-size: 1.2rem; }
 .chamada .miudo { font-size: 1rem; }
+.chamada .miudo a { color: inherit; }
 .palco .botao { background: var(--sobre); border-color: var(--sobre); color: var(--fundo); }
 .palco[data-veredito="PULAR"] .botao { color: #fff; }
 .palco .botao.vazado { background: none; color: var(--sobre); }
@@ -89,6 +90,12 @@ section { padding-block: 5rem; }
 .lilas { background: var(--lilas); }
 .sistemas { max-width: 42rem; margin-top: 1.8rem; padding: 0; list-style: none; border-top: 2px solid var(--tinta); }
 .sistemas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; min-height: 5rem; padding-block: .8rem; border-bottom: 1px solid #cdc2ee; }
+.selo { display: inline-block; padding: .1rem .65rem; border-radius: 99px; background: #ffc23c; color: #3a2600; font: 700 .85rem/1.5 Atkinson, system-ui, sans-serif; white-space: nowrap; vertical-align: middle; }
+.sistema { flex: 1 1 14rem; }
+#mac { margin-top: 4rem; }
+#mac .passos { margin-top: 2rem; }
+#mac h4 { font: 700 1.15rem/1.2 Anybody, system-ui, sans-serif; }
+#mac details { margin-top: 2rem; }
 .passos { margin-top: 3rem; padding: 0; list-style: none; counter-reset: passo; }
 .passos > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: 0 0 2.6rem 4.4rem; counter-increment: passo; }
 .passos > li::before { content: counter(passo); position: absolute; left: 0; top: -.35rem; font: 900 2.9rem/1 Anybody, sans-serif; font-stretch: 125%; color: var(--roxo); }
