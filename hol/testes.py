@@ -703,6 +703,10 @@ def testar_leitura():
     assert not sem.certeza, "sem dicas não pode virar certeza"
     vazia = aconselhar("phy", 78, [("tipo", "bundesliga_potm"), ("clube", 1), ("posicao", "RW")])
     assert vazia.previsao.ignoradas and not vazia.certeza, "dica descartada não pode virar certeza"
+    # Campo repetido na ordem de descarte entra uma vez, na primeira posição (a menos confiável).
+    rep = M.prever("phy", 78, {"clube": -1, "liga": -1, "nacao": -1},
+                   ordem_descarte=["clube", "liga", "clube", "nacao"])
+    assert rep.ignoradas == ["clube", "liga", "nacao"] and not rep.usadas, rep
     parelho = min((aconselhar("phy", v, [("posicao", "CM")]) for v in range(50, 95)), key=lambda c: c.confianca)
     assert parelho.confianca < 0.60
     favorito = max((aconselhar("phy", v, [("posicao", "CM")]) for v in range(30, 99)),

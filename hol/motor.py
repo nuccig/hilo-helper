@@ -133,7 +133,8 @@ class Motor:
 
         usadas = dict(dicas)
         ignoradas: list = []
-        fila = [c for c in (ordem_descarte or []) if c in usadas] + [c for c in usadas if c not in (ordem_descarte or [])]
+        # Um campo repetido na ordem vale uma vez, na primeira posição: já saiu de `usadas`, não sai de novo.
+        fila = [c for c in dict.fromkeys(ordem_descarte or []) if c in usadas] + [c for c in usadas if c not in (ordem_descarte or [])]
         while True:
             m = self._mascara(usadas) & fora & (valores != atual)
             if m.any() or not usadas:
