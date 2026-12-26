@@ -62,32 +62,32 @@ O botão PLAY NEXT ROUND, da tela entre rodadas, tem o texto em y ≈ 1782 a 191
 
 ### Painel
 
-- [ ] **AC-001** — **WHERE** o painel está em Higher ou Lower **WHEN** a captura é feita **THEN** ela mostra seta, palavra, frase, fila de dicas e selo "experimental", sem porcentagem, como no PC.
-- [ ] **AC-002** — **WHERE** o painel está em Skip **WHEN** há pulos **THEN** a captura mostra "Skip", a seta e a porcentagem do palpite e a frase que manda usar um pulo.
-- [ ] **AC-003** — **WHERE** o painel está em Skip **WHEN** não há pulos **THEN** a captura mostra "Higher?" com a porcentagem e a frase que manda arriscar.
-- [ ] **AC-004** — **WHERE** o app espera o jogo **WHEN** a captura é feita **THEN** o painel é lilás e diz o que falta.
-- [ ] **AC-005** — **WHERE** a captura de tela terminou **WHEN** a captura do protótipo é feita **THEN** o painel diz que a leitura parou e tem um botão para recomeçar.
-- [ ] **AC-006** — **WHERE** uma run terminou **WHEN** a captura é feita **THEN** o painel mostra sequência, pontos, recorde e um atalho para as estatísticas.
-- [ ] **AC-007** — **WHERE** o painel está encolhido **WHEN** a captura é feita **THEN** só um ponto com a cor da resposta aparece, com área de toque de pelo menos 48 dp.
-- [ ] **AC-008** — **WHILE** o painel está aberto na posição inicial **THEN** ele fica inteiro entre a base dos botões e a barra de gestos, em todos os estados, em inglês e em russo.
+- [x] **AC-001** — **WHERE** o painel está em Higher ou Lower **WHEN** a captura é feita **THEN** ela mostra seta, palavra, frase, fila de dicas e selo "experimental", sem porcentagem, como no PC.
+- [x] **AC-002** — **WHERE** o painel está em Skip **WHEN** há pulos **THEN** a captura mostra "Skip", a seta e a porcentagem do palpite e a frase que manda usar um pulo.
+- [x] **AC-003** — **WHERE** o painel está em Skip **WHEN** não há pulos **THEN** a captura mostra "Higher?" com a porcentagem e a frase que manda arriscar.
+- [x] **AC-004** — **WHERE** o app espera o jogo **WHEN** a captura é feita **THEN** o painel é lilás e diz o que falta.
+- [x] **AC-005** — **WHERE** a captura de tela terminou **WHEN** a captura do protótipo é feita **THEN** o painel diz que a leitura parou e tem um botão para recomeçar.
+- [x] **AC-006** — **WHERE** uma run terminou **WHEN** a captura é feita **THEN** o painel mostra sequência, pontos, recorde e um atalho para as estatísticas.
+- [x] **AC-007** — **WHERE** o painel está encolhido **WHEN** a captura é feita **THEN** só um ponto com a cor da resposta aparece, com área de toque de pelo menos 48 dp.
+- [x] **AC-008** — **WHILE** o painel está aberto na posição inicial **THEN** ele fica inteiro entre a base dos botões e a barra de gestos, em todos os estados, em inglês e em russo.
 - [ ] **AC-009** — **WHILE** o painel é arrastado **THEN** um alvo X aparece embaixo. Uma captura mostra isso.
 - [ ] **AC-010** — **WHEN** o dono abre a página e toca no painel **THEN** o painel encolhe, e outro toque o abre de novo. Arrastar move o painel.
 
 ### Telas do app
 
-- [ ] **AC-011** — **WHERE** é a primeira vez **WHEN** a captura é feita **THEN** a tela explica as permissões (sobrepor apps, notificação, captura a cada sessão) e mostra o download das cartas.
-- [ ] **AC-012** — **WHERE** o menu está aberto **WHEN** a captura é feita **THEN** ele tem começar a leitura, "Tell me what broke", estatísticas, guia, demonstração, novidades, idioma, cartas, café e versão, com o selo "experimental".
-- [ ] **AC-013** — **WHERE** o guia está aberto **WHEN** as capturas são feitas **THEN** elas ensinam a começar, o que cada cor manda fazer, e os gestos do painel.
-- [ ] **AC-014** — **WHERE** há runs gravadas **WHEN** a captura das estatísticas é feita **THEN** ela mostra os mesmos nove números do PC e as runs recentes.
-- [ ] **AC-015** — **WHERE** a demonstração está aberta **WHEN** a captura é feita **THEN** ela mostra uma rodada inventada, o painel com a resposta, a explicação e a navegação.
-- [ ] **AC-016** — **WHERE** o app acabou de atualizar **WHEN** a captura das novidades é feita **THEN** ela mostra a versão e a lista de mudanças.
+- [x] **AC-011** — **WHERE** é a primeira vez **WHEN** a captura é feita **THEN** a tela explica as permissões (sobrepor apps, notificação, captura a cada sessão) e mostra o download das cartas.
+- [x] **AC-012** — **WHERE** o menu está aberto **WHEN** a captura é feita **THEN** ele tem começar a leitura, "Tell me what broke", estatísticas, guia, demonstração, novidades, idioma, cartas, café e versão, com o selo "experimental".
+- [x] **AC-013** — **WHERE** o guia está aberto **WHEN** as capturas são feitas **THEN** elas ensinam a começar, o que cada cor manda fazer, e os gestos do painel.
+- [x] **AC-014** — **WHERE** há runs gravadas **WHEN** a captura das estatísticas é feita **THEN** ela mostra os mesmos nove números do PC e as runs recentes.
+- [x] **AC-015** — **WHERE** a demonstração está aberta **WHEN** a captura é feita **THEN** ela mostra uma rodada inventada, o painel com a resposta, a explicação e a navegação.
+- [x] **AC-016** — **WHERE** o app acabou de atualizar **WHEN** a captura das novidades é feita **THEN** ela mostra a versão e a lista de mudanças.
 
 ### Qualidade e entrega
 
-- [ ] **AC-017** — **WHILE** a tela tem 411 ou 360 dp de largura **THEN** nenhum texto é cortado nem sai da tela, em todos os estados e telas.
-- [ ] **AC-018** — **WHILE** há texto sobre cor **THEN** o contraste é de pelo menos 4,5:1, medido por script.
-- [ ] **AC-019** — **AFTER** a implementação **THEN** o diff só toca `.orquestrador/android-prototipo/`.
-- [ ] **AC-020** — **AFTER** a run **THEN** o body do PR mostra todas as capturas em 1080x2400, e a issue #21 tem o link.
+- [x] **AC-017** — **WHILE** a tela tem 411 ou 360 dp de largura **THEN** nenhum texto é cortado nem sai da tela, em todos os estados e telas.
+- [x] **AC-018** — **WHILE** há texto sobre cor **THEN** o contraste é de pelo menos 4,5:1, medido por script.
+- [x] **AC-019** — **AFTER** a implementação **THEN** o diff só toca `.orquestrador/android-prototipo/`.
+- [x] **AC-020** — **AFTER** a run **THEN** o body do PR mostra todas as capturas em 1080x2400, e a issue #21 tem o link.
 
 ## Verification
 

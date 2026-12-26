@@ -9,5 +9,5 @@ Issue: #21 (GitHub). Mãe: #27. Base do PR: `fase/27-android`. Branch: `nuccig/h
 | implement | DONE | 2026-12-25 21:45 | 2026-12-25 22:21 | 001 e 002; dois ajustes pedidos pelo controller antes do commit da 002 |
 | verify | DONE | 2026-12-25 22:21 | 2026-12-25 22:33 | memory/verify-001.log |
 | code-review | DONE | 2026-12-25 22:33 | 2026-12-25 22:33 | xhigh; 15 achados: 3 para o fix, 12 no PR |
-| fix | WIP | 2026-12-25 22:33 | | |
-| verify final + PR | TODO | | | |
+| fix | DONE | 2026-12-25 22:33 | 2026-12-25 22:48 | 9b3577a e e9fd0b9; teto de dois fixes; o X subiu (desvio de D2, no PR) |
+| verify final + PR | DONE | 2026-12-25 22:48 | 2026-12-25 22:48 | gate final em ~/.claude/gate; resumo, checks e achados abertos no body do PR #36 |

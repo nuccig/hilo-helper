@@ -29,3 +29,15 @@ Review 2: `code-review high 4b3ee9e..HEAD` em 9b3577a. 5 achados.
 | 18 | important | `painel.js:84` | O ponto estacionado perde a lateral se a pessoa move o cartão aberto antes de encolher. | body do PR: a posição final é da #22 | open |
 | 19 | nit | `painel.js:106` | Da posição inicial, arrastar direto para o X não faz nada. | `fix`: mesma causa do 16. Teste: arrastar direto do início até o X remove o painel. | resolved |
 | 20 | nit | `capturar.mjs:209` | Se o toque deixa de encolher, o script mostra um TypeError em vez do gesto que falhou. | body do PR | open |
+
+Review 3: `code-review high 7531a7a..HEAD` em e9fd0b9. 5 achados. O teto de dois fixes foi atingido: todos vão para o body do PR.
+
+| # | Sev. | Local | Achado | Decisão | Status |
+| --- | --- | --- | --- | --- | --- |
+| 21 | important | `base.css:103` | A 360 dp, um arraste de 30 dp para cima, a partir do topo do cartão, ainda para a leitura. | body do PR | open |
+| 22 | important | `base.css:103` | Subir o painel pelo centro entre 104 e 216 dp solta em cima do X e para a leitura. | body do PR, com pergunta de layout ao dono | open |
+| 23 | important | `painel.js:109` | Com o painel já em cima da área do X, um arraste curto pelo meio para a leitura. | body do PR | open |
+| 24 | nit | `capturar.mjs:210` | Os gestos não são testados a 360 dp. | body do PR | open |
+| 25 | nit | `capturar.mjs:202` | O teste de soltar no X passa mesmo com o X escondido; outra medida pega o caso. | body do PR | open |
+
+Desvio da spec: D2 e AC-009 dizem que o X aparece "embaixo". Ele fica a 72% da altura da tela, acima do painel inicial. O dono decide no PR.
