@@ -1,0 +1,18 @@
+verify-001 — motor-campo-repetido — 2026-12-25
+
+Gate oficial (run-gate.ps1) em 745b975599fb91bbc0994bcb6a69fb839faa029d
+  .venv/Scripts/python -m hol.testes --completo   exit 0, 21.2 s, green, árvore limpa
+  A suíte não imprime contagem de testes (tests: null no summary.json).
+
+Avisos na saída: três linhas "captura recusada" / "foto direta: ScreenCaptureKit", das respostas falsas de
+_testar_janelas_mac. Não vêm deste diff.
+
+| AC | Status | Prova |
+| --- | --- | --- |
+| AC-001 | auto-verified | caso em testar_leitura: KeyError 'clube' sem a correção (Report da task 001), verde com ela |
+| AC-002 | auto-verified | o caso exige ["clube", "liga", "nacao"] para a ordem ["clube", "liga", "clube", "nacao"] |
+| AC-003 | auto-verified | 1500 chamadas de prever na base real, 666 com descarte, ordens sem repetição, vazias ou ausentes: sha256 ff7e09ad... igual antes e depois |
+| AC-004 | auto-verified | o caso roda com --completo: exit 1 sem a correção, exit 0 com ela |
+
+Caminho do app: Ajudante.analisar na base real, leitura montada à mão com dois "clube" e uma "liga" sem carta:
+  pronto=True, PULAR, ignoradas ['clube', 'liga'], aviso com cada campo uma vez.
