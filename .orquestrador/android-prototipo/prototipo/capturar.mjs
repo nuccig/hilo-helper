@@ -193,8 +193,31 @@ async function navegacao() {
 
 async function gestos(moldura) {
   await (moldura ? cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }) : tamanho(LARGURAS[412]));
-  await abrir('higher', 'en', moldura);
   const exigir = (ok, o) => { if (!ok) falhar(moldura ? 'gestures (framed page)' : 'gestures', o); return ok; };
+
+  // A short drag from the start position ends over the X, which is under the panel: the panel stays.
+  await abrir('higher', 'en', moldura);
+  const inicial = await retangulo('.cartao'), curto = (await retangulo('.fone')).height / 80;        // about 11 dp
+  await arrastar(centro(inicial), { x: centro(inicial).x, y: centro(inicial).y + curto });
+  const pouco = await retangulo('.cartao');
+  exigir(pouco && Math.abs(pouco.y - inicial.y - curto) < 5, 'short drag from the start position did not just move the panel');
+
+  // A dot parked on the side goes back there after the card is opened and shrunk again.
+  await abrir('higher', 'en', moldura);
+  const fone = await retangulo('.fone');
+  await tocar(centro(await retangulo('.cartao')));
+  const ponto = centro(await retangulo('.ponto'));
+  await arrastar(ponto, { x: fone.x + fone.width / 10, y: ponto.y });
+  const parado = await retangulo('.ponto');
+  await tocar(centro(parado));
+  const aberto = await retangulo('.cartao');
+  if (exigir(aberto && aberto.left >= fone.left - 1 && aberto.right <= fone.right + 1, 'card opened from a parked dot is not on screen')) {
+    await tocar(centro(aberto));
+    const volta = await retangulo('.ponto');
+    exigir(volta && Math.abs(volta.x - parado.x) < 2 && Math.abs(volta.y - parado.y) < 2, 'parked dot moved after open and shrink');
+  }
+
+  await abrir('higher', 'en', moldura);
   await tocar(centro(await retangulo('.cartao')));
   if (!exigir(await visivel('.ponto') && !(await visivel('.cartao')), 'tap did not shrink the panel')) return;
   await tocar(centro(await retangulo('.ponto')));
@@ -245,14 +268,15 @@ try {
     for (const r of await avaliar(() => [...document.querySelectorAll('.ponto')].map(p => p.getBoundingClientRect().toJSON()))) {
       if (Math.min(r.width, r.height) < 48 * DP - 0.5) falhar(onde, `touch target ${(r.width / DP).toFixed(1)}x${(r.height / DP).toFixed(1)} dp < 48`);
     }
+    const c = id !== 'dragging' && await retangulo('.zona .cartao');
+    if (c) {                                                            // the round, and its free strip, scale with the width
+      const { topo, base, folga, maximo } = await avaliar(() => ZONA);
+      const j = LARGURAS[dp] / 1080, margem = (dp === 412 ? folga : 1) * DP;
+      console.log(`card ${id} ${idioma} ${dp}dp: ${(c.top / DP).toFixed(1)}-${(c.bottom / DP).toFixed(1)} dp, height ${(c.height / DP).toFixed(1)} dp`);
+      if (c.top < topo * j + margem - 0.5 || c.bottom > base * j - margem + 0.5 || c.height > maximo * DP + 0.5) falhar(onde, 'card leaves the free strip');
+    }
     if (dp !== 412) continue;
 
-    const c = id !== 'dragging' && await retangulo('.zona .cartao');
-    if (c) {
-      const { topo, base, folga, maximo } = await avaliar(() => ZONA);
-      console.log(`card ${id} ${idioma}: ${(c.top / DP).toFixed(1)}-${(c.bottom / DP).toFixed(1)} dp, height ${(c.height / DP).toFixed(1)} dp`);
-      if (c.top < topo + folga * DP - 0.5 || c.bottom > base - folga * DP + 0.5 || c.height > maximo * DP + 0.5) falhar(onde, 'card leaves the free strip');
-    }
     const png = Buffer.from((await cdp('Page.captureScreenshot', { format: 'png',
       ...(quebrar === 'png' && { clip: { x: 0, y: 0, width: 1080, height: 2399, scale: 1 } }) })).data, 'base64');
     const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];

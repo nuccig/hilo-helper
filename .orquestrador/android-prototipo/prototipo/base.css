@@ -89,6 +89,12 @@ button.acao { flex: none; min-height: calc(48 * var(--dp)); padding: 0 calc(22 *
 button.atalho { min-height: calc(48 * var(--dp)); display: flex; align-items: center; justify-content: flex-end; gap: calc(2 * var(--dp)); border: 0; background: none; color: var(--roxo); font: 700 calc(14 * var(--dp))/calc(17 * var(--dp)) var(--texto); text-align: right; cursor: pointer; }
 button.atalho svg { flex: none; width: calc(14 * var(--dp)); height: calc(14 * var(--dp)); }
 
+/* 360 dp: the free strip is 131 dp, so the card gives up padding to stay at 128 dp */
+:where(.estreito) .topo { padding-top: calc(7 * var(--dp)); padding-bottom: calc(3 * var(--dp)); }
+:where(.estreito) .folha { height: calc(40 * var(--dp)); }
+.estreito .fim .frase { margin-top: calc(2 * var(--dp)); }
+.estreito .fim .folha { height: calc(54 * var(--dp)); }
+
 .ponto { width: calc(48 * var(--dp)); height: calc(48 * var(--dp)); display: flex; align-items: center; justify-content: center; }
 .ponto i { width: calc(30 * var(--dp)); height: calc(30 * var(--dp)); border-radius: 50%; background: var(--fundo); border: calc(3 * var(--dp)) solid #fff; box-shadow: 0 calc(3 * var(--dp)) calc(10 * var(--dp)) rgba(0, 0, 0, .55); }
 .quatro { display: flex; gap: calc(36 * var(--dp)); }

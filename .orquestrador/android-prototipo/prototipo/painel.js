@@ -68,18 +68,20 @@
   function painel(raiz, idioma, estado) {
     const dp = ZONA.dp;
     raiz.style.setProperty('--largura', raiz.style.width);
+    raiz.classList.toggle('estreito', raiz.offsetWidth < 390 * dp);            // 360 dp phones: tighter card
     raiz.insertAdjacentHTML('beforeend', `<div class="zona"><div class="painel" tabindex="0"></div></div><div class="alvo">${ICONE.x}</div>`);
     const zona = raiz.querySelector('.zona'), el = raiz.querySelector('.painel'), alvo = raiz.querySelector('.alvo');
-    let aberto = true, x = 0, y = 0, inicio = null, arrastou = false;
-    const desenhar = () => { el.innerHTML = aberto ? CARTOES[estado](T[idioma]) : PONTO(CORES_PONTO[estado], T[idioma]); mover(x, y); };
+    let aberto = true, x = 0, y = 0, escolhidoX = 0, escolhidoY = 0, inicio = null, arrastou = false;
+    const desenhar = () => { el.innerHTML = aberto ? CARTOES[estado](T[idioma]) : PONTO(CORES_PONTO[estado], T[idioma]); ajustar(escolhidoX, escolhidoY); };
     const escala = () => raiz.getBoundingClientRect().width / raiz.offsetWidth;    // the frame page scales the phone
-    const mover = (nx, ny) => {                                                   // keeps the panel on screen
+    const ajustar = (nx, ny) => {                                                 // keeps the panel on screen
       const s = escala(), r = el.getBoundingClientRect(), tela = raiz.getBoundingClientRect();
       const dx = Math.min(Math.max(nx - x, (tela.left - r.left) / s), (tela.right - r.right) / s);
       const dy = Math.min(Math.max(ny - y, (tela.top - r.top) / s), (tela.bottom - r.bottom) / s);
       x += dx; y += dy;
       el.style.transform = `translate(${x}px, ${y}px)`;
     };
+    const mover = (nx, ny) => { ajustar(nx, ny); escolhidoX = x; escolhidoY = y; };   // only a move changes the chosen spot
     const noAlvo = e => {
       const a = alvo.getBoundingClientRect();
       return Math.hypot(e.clientX - a.x - a.width / 2, e.clientY - a.y - a.height / 2) < 56 * dp * escala();
@@ -99,12 +101,14 @@
       arrastou = true;
       raiz.classList.add('arrastando');
       mover(inicio.x + dx, inicio.y + dy);
-      alvo.classList.toggle('sobre', noAlvo(e));
+      // The X sits under the start position: it counts only after the finger was outside it once.
+      inicio.saiu ||= !noAlvo({ clientX: inicio.px, clientY: inicio.py }) || !noAlvo(e);
+      alvo.classList.toggle('sobre', inicio.saiu && noAlvo(e));
     });
     el.addEventListener('pointerup', e => {
       if (!inicio) return;
+      const fechar = arrastou && inicio.saiu && noAlvo(e);                     // measured while the X is still shown
       inicio = null;
-      const fechar = arrastou && noAlvo(e);                                    // measured while the X is still shown
       raiz.classList.remove('arrastando');
       if (!arrastou) alternar();
       else if (fechar) zona.remove();                                          // reading stops
