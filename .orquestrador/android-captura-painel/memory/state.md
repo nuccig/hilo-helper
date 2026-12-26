@@ -9,5 +9,5 @@ Issue: #22 (GitHub). Mãe: #27. Base do PR: `fase/27-android`. Branch: `nuccig/h
 | implement | DONE | 2026-12-25 23:54 | 2026-12-26 14:50 | 6 tasks; pausas por queda do emulador (reiniciado com ok do dono) e limite de uso; `fase/27-android` mergeada em `aa10ba5` |
 | verify | DONE | 2026-12-26 14:50 | 2026-12-26 15:08 | gate e CI verdes; rodada de verdade igual ao PC |
 | code-review | DONE | 2026-12-26 15:08 | 2026-12-26 15:23 | xhigh: 11 achados; 5 ou 6 no fix, 5 no PR |
-| fix | WIP | 2026-12-26 15:23 | | |
-| verify final + PR | TODO | | | |
+| fix | DONE | 2026-12-26 15:23 | 2026-12-26 16:00 | 1 fix: achados 1, 2, 3, 6, 10; o 4 não reproduziu; a 2ª rodada foi toda para o PR |
+| verify final + PR | WIP | 2026-12-26 16:00 | | |

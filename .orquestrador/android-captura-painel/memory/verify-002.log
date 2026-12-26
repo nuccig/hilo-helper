@@ -1,0 +1,11 @@
+# verify-002 — depois do fix 1
+SHA 3e1ce4524b8d27109c77cf73508b44ec92844f12 — 2026-12-26
+
+run-gate.ps1: green=true, dirty=0. `.venv/Scripts/python -m hol.testes --completo` exit 0 (28,6 s).
+Emulador hilo: CapturaTest 9 de 9; DemoTest 6 de 6; PainelTest 3 de 3; PainelJanelaTest 11, 0 falhas, 1 pulado. pedidoReal=true.
+Os dois testes novos falharam antes do fix (o erro de carregar; o painel encolhido).
+Achado 4: caminho antigo forçado na API 35, tamanho certo nas duas rotações. Android 11 a 13 não foi testado.
+Suíte completa: CI do PR #40.
+
+AC-011, 014, 017 e 028 conferidos de novo. Os demais seguem a tabela de verify-001.
+AC-033: capturas em `capturas/`, ligadas no body do PR.

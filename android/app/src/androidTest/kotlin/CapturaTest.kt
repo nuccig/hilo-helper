@@ -2,7 +2,6 @@ package io.github.nuccig.hilohelper
 
 import android.accessibilityservice.AccessibilityService
 import android.app.Activity
-import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Rect
@@ -18,7 +17,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.nuccig.hilohelper.Textos.t
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -183,9 +181,6 @@ class CapturaTest {
         conferirQueNadaSobrou(painel, leitura)
     }
 
-    private fun tituloDoAviso() =
-        avisos.activeNotifications.singleOrNull()?.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-
     @Test
     fun falha_ao_carregar_solta_a_captura_e_um_novo_pedido_volta_a_ler() {
         // sem cartas o menu voltaria à primeira tela e baixaria outras: ele sai antes
@@ -205,7 +200,6 @@ class CapturaTest {
             instrumentacao.waitForIdleSync()
             assertFalse("a sessão ficou ligada", CapturaService.lendo)
             assertTrue(naTela { servico.painel!!.view.isAttachedToWindow })
-            esperar("a notificação de parado") { tituloDoAviso() == t("android.parou.titulo") }
         } finally {
             guardadas.renameTo(cartas)
         }
@@ -213,7 +207,6 @@ class CapturaTest {
         esperarCaptura()
         val servico = CapturaService.ativo!!
         esperar("o leitor carregar", 90_000) { servico.codigo == "procurando" }
-        esperar("a notificação de leitura") { tituloDoAviso() == t("android.servico.titulo") }
     }
 
     @Test

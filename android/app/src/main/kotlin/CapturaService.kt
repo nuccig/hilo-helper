@@ -191,7 +191,7 @@ class CapturaService : Service() {
 
     /** A ordem que o Android 14 exige: primeiro plano, projeção, retorno, um só VirtualDisplay. */
     private fun comecar(intent: Intent) {
-        startForeground(AVISO, aviso(lendo = true), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        startForeground(AVISO, aviso(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         @Suppress("DEPRECATION")
         val dados = intent.getParcelableExtra<Intent>(DADOS)!!
         val projecao = getSystemService(MediaProjectionManager::class.java)
@@ -255,7 +255,6 @@ class CapturaService : Service() {
         if (sessao !== qual) return false
         sessao = null
         qual.encerrar()
-        avisar()
         return true
     }
 
@@ -401,7 +400,7 @@ class CapturaService : Service() {
 
     private fun agora() = SystemClock.elapsedRealtime() / 1000.0
 
-    private fun aviso(lendo: Boolean = sessao != null): Notification {
+    private fun aviso(): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CANAL, t("android.servico.canal"), NotificationManager.IMPORTANCE_LOW)
         )
@@ -410,7 +409,7 @@ class CapturaService : Service() {
         )
         return Notification.Builder(this, CANAL)
             .setSmallIcon(R.drawable.aviso)
-            .setContentTitle(t(if (lendo) "android.servico.titulo" else "android.parou.titulo"))
+            .setContentTitle(t("android.servico.titulo"))
             .setOngoing(true)
             .setForegroundServiceBehavior31()
             .addAction(Notification.Action.Builder(null, t("android.servico.parar"), parar).build())
