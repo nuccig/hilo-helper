@@ -1,6 +1,6 @@
 ---
 title: App — vale a leitura mais confiável de um campo repetido
-status: draft
+status: approved
 created: 2026-12-26
 issue: 42
 ---
