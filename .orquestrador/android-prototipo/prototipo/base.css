@@ -99,7 +99,8 @@ button.atalho svg { flex: none; width: calc(14 * var(--dp)); height: calc(14 * v
 .ponto i { width: calc(30 * var(--dp)); height: calc(30 * var(--dp)); border-radius: 50%; background: var(--fundo); border: calc(3 * var(--dp)) solid #fff; box-shadow: 0 calc(3 * var(--dp)) calc(10 * var(--dp)) rgba(0, 0, 0, .55); }
 .quatro { display: flex; gap: calc(36 * var(--dp)); }
 
-.alvo { position: absolute; left: 50%; bottom: calc(150px * var(--j)); width: calc(64 * var(--dp)); height: calc(64 * var(--dp)); margin-left: calc(-32 * var(--dp)); border-radius: 50%; background: var(--tinta); border: calc(2 * var(--dp)) solid #fff; display: none; align-items: center; justify-content: center; box-shadow: 0 0 0 calc(12 * var(--dp)) rgba(35, 25, 66, .5); }
+/* centre at 655 of 914 dp (1719 of 2400 px): above the start card, so its 56 dp radius never touches it */
+.alvo { position: absolute; left: 50%; top: calc(1719px * var(--j) - 32 * var(--dp)); width: calc(64 * var(--dp)); height: calc(64 * var(--dp)); margin-left: calc(-32 * var(--dp)); border-radius: 50%; background: var(--tinta); border: calc(2 * var(--dp)) solid #fff; display: none; align-items: center; justify-content: center; box-shadow: 0 0 0 calc(12 * var(--dp)) rgba(35, 25, 66, .5); }
 .alvo svg { width: calc(28 * var(--dp)); height: calc(28 * var(--dp)); }
 .arrastando .alvo { display: flex; }
 .arrastando .painel { cursor: grabbing; }

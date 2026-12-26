@@ -195,12 +195,37 @@ async function gestos(moldura) {
   await (moldura ? cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }) : tamanho(LARGURAS[412]));
   const exigir = (ok, o) => { if (!ok) falhar(moldura ? 'gestures (framed page)' : 'gestures', o); return ok; };
 
-  // A short drag from the start position ends over the X, which is under the panel: the panel stays.
-  await abrir('higher', 'en', moldura);
-  const inicial = await retangulo('.cartao'), curto = (await retangulo('.fone')).height / 80;        // about 11 dp
-  await arrastar(centro(inicial), { x: centro(inicial).x, y: centro(inicial).y + curto });
-  const pouco = await retangulo('.cartao');
-  exigir(pouco && Math.abs(pouco.y - inicial.y - curto) < 5, 'short drag from the start position did not just move the panel');
+  // Where the X shows up during a drag.
+  const centroDoX = () => avaliar(() => {
+    const f = document.getElementById('fone');
+    f.classList.add('arrastando');
+    const r = document.querySelector('.alvo').getBoundingClientRect();
+    f.classList.remove('arrastando');
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  const cartaoInicial = async () => { await abrir('higher', 'en', moldura); return retangulo('.cartao'); };
+  const dpNaPagina = async () => DP * (await retangulo('.fone')).height / 2400;
+
+  // A short drag, from anywhere on the card, up or down, only moves the panel.
+  for (const [onde, fx, fy] of [['centre', .5, .5], ['top', .5, .05], ['left side', .03, .5], ['right side', .97, .5]]) {
+    for (const sentido of [1, -1]) {
+      const c = await cartaoInicial(), dy = sentido * 30 * await dpNaPagina();
+      const de = { x: c.x + c.width * fx, y: c.y + c.height * fy };
+      await arrastar(de, { x: de.x, y: de.y + dy });
+      const q = await retangulo('.cartao');
+      exigir(q && Math.abs(q.y - c.y - dy) < 5, `short drag ${sentido > 0 ? 'down' : 'up'} from the ${onde} did not just move the panel`);
+    }
+  }
+
+  // Dragging the panel away and putting it back keeps it.
+  const volta100 = centro(await cartaoInicial());
+  await arrastar(volta100, { x: volta100.x, y: volta100.y - 100 * await dpNaPagina() }, () => toque('touchMove', volta100));
+  exigir(await visivel('.cartao'), 'putting the panel back where it started removed it');
+
+  // Straight from the start position onto the X stops the reading.
+  const reto = centro(await cartaoInicial());
+  await arrastar(reto, await centroDoX());
+  exigir(!(await visivel('.painel')), 'drag from the start position onto the X did not remove the panel');
 
   // A dot parked on the side goes back there after the card is opened and shrunk again.
   await abrir('higher', 'en', moldura);
@@ -229,11 +254,7 @@ async function gestos(moldura) {
   const depois = await retangulo('.cartao');
   if (!exigir(depois && Math.abs(antes.y - depois.y - sobe) < 5, 'drag did not move the panel')) return;
   exigir(!(await visivel('.alvo')), 'X target still visible after the drop');
-  const alvo = await avaliar(() => {                                     // hidden until the drag starts
-    const a = getComputedStyle(document.querySelector('.alvo')), f = document.getElementById('fone'), r = f.getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.bottom - (parseFloat(a.bottom) + parseFloat(a.height) / 2) * r.height / f.offsetHeight };
-  });
-  await arrastar(centro(depois), alvo);
+  await arrastar(centro(depois), await centroDoX());
   exigir(!(await visivel('.painel')), 'drop on the X did not remove the panel');
 }
 

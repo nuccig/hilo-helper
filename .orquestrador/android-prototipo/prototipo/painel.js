@@ -101,14 +101,12 @@
       arrastou = true;
       raiz.classList.add('arrastando');
       mover(inicio.x + dx, inicio.y + dy);
-      // The X sits under the start position: it counts only after the finger was outside it once.
-      inicio.saiu ||= !noAlvo({ clientX: inicio.px, clientY: inicio.py }) || !noAlvo(e);
-      alvo.classList.toggle('sobre', inicio.saiu && noAlvo(e));
+      alvo.classList.toggle('sobre', noAlvo(e));
     });
     el.addEventListener('pointerup', e => {
       if (!inicio) return;
-      const fechar = arrastou && inicio.saiu && noAlvo(e);                     // measured while the X is still shown
       inicio = null;
+      const fechar = arrastou && noAlvo(e);                                    // measured while the X is still shown
       raiz.classList.remove('arrastando');
       if (!arrastou) alternar();
       else if (fechar) zona.remove();                                          // reading stops
@@ -144,6 +142,6 @@
   });
   registrar('dragging', 'Dragging', 'higher', (p, raiz) => {
     raiz.classList.add('arrastando');
-    p.mover(0, -270 * ZONA.dp * raiz.offsetWidth / 1080);
+    p.mover(0, -280 * ZONA.dp * raiz.offsetWidth / 1080);
   });
 })();
