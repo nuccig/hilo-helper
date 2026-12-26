@@ -1,6 +1,6 @@
 ---
 title: Motor — responder quando um campo de dica se repete
-status: draft
+status: approved
 created: 2026-12-25
 issue: 38
 ---
