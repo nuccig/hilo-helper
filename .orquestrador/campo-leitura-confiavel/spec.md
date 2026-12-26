@@ -23,10 +23,11 @@ Medida neste checkout, em 2026-12-26, com a base real e a carta Richards 80 (CB,
 | Leituras, na ordem da tela | Hoje | Certo |
 | --- | --- | --- |
 | `clube=21` (0,95), `clube=1` (0,51), `posicao=LW` (0,90), PHY 78 | ABAIXO com certeza, por `clube=1` (2 cartas) | PULAR, por `clube=21` (38 cartas) |
-| As mesmas, com `clube=1` antes de `clube=21` | PULAR, por `clube=21` | igual |
+| As mesmas, com `clube=1` antes de `clube=21` | PULAR, só por `posicao=LW` (506 cartas): `clube` sai primeiro | PULAR, por `clube=21` (38 cartas) |
 | `clube=21` (0,95), `liga=-1` (0,70) e um segundo `clube` (0,51) | descarta `clube`, depois `liga` | descarta só `liga` |
 
-A ordem da tela decide se o primeiro defeito aparece. Um teste só com a leitura fraca antes da forte passa sem a correção.
+A ordem da tela decide se a certeza falsa aparece. As duas ordens dão um resultado errado. Nenhuma carta bate com
+`clube=21` e `posicao=LW`: o certo descarta `posicao`, e o aviso de dica ignorada que já existe aparece.
 
 ## Scope
 
