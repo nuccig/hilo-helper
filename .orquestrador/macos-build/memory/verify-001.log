@@ -1,0 +1,26 @@
+verify 001: provas do runner em b582ab1, 884fba1 e affce6b. O segundo fix (3bf300b) so tira duas linhas do passo que grava
+no release; o build do SHA final esta no body do PR.
+
+Windows: .venv/Scripts/python -m hol.testes --completo -> "tudo certo", exit=0 (controller, 2026-12-25 02:18; de novo no gate final)
+
+Build  Run / intento      SHA      Secrets          macos    draft-release
+1      51730262182 / 1    b582ab1  nenhum           success  success, 2 arquivos
+2      51730961500 / 1    884fba1  senha errada     FAILURE  success, 1 arquivo e aviso
+3      51730961500 / 2    884fba1  certos           success  success, 2 arquivos
+4      51733888728 / 1    affce6b  certos           success  ver o PR (na fila quando este log foi escrito)
+
+AC      Prova                                                                                         Onde
+001     artefato HiLo-Helper-macOS com HiLo-Helper-macOS.zip (107 MB)                                 builds 1, 3
+002     app do zip aberto com open: "pronto em 3.6 s: 21267 cartas"; sem ERROR; processo vivo         builds 1, 3, 4; capturas/app-runner.png
+003     app empacotado: listou " - hilo-helper" e "captura: modo direta, janela 920x436"              builds 1, 3, 4
+004     identifier "io.github.nuccig.hilo-helper" and certificate leaf = H"5e012b4a...c9d2f3",        builds 3 e 4, de commits
+        igual nos dois, e igual ao SHA-1 do certificado criado neste PC                               diferentes
+005     "No signing certificate: ad-hoc signature..." e designated => cdhash; job verde               build 1
+006     "The user name or passphrase you entered is not correct"; job vermelho; sem zip               build 2
+007     montagem com os dois arquivos no runner; gh release create com gh falso. Tag real: DEFERRED   builds 1, 3; Report do fix, caso (b)
+008     instalador sozinho, "::warning::...is missing"; notas com a linha no gh falso                 build 2; Report do fix, caso (a)
+009     if: always() && needs.windows.result == 'success' (leitura do YAML). Nao rodou com windows vermelho
+010     gh falso: rascunho recebe o zip, notas intocadas; publicado recusado. Tag real: DEFERRED      Report do fix, casos (f), (g)
+011     Info.plist: nome, 1.2.0, identificador, 15.0, icone gerado; icone na foto do Dock             build 1. A recusa num macOS antigo nao rodou
+012     openssl req e pkcs12 rodados neste PC (senha por arquivo, nao digitada); os dois gh secret set gravados
+013     job windows verde; lista de arquivos de dist/HiLo Helper igual antes e depois (1206 entradas) builds 1 a 4; Report do implement

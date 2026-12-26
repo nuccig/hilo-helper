@@ -1,0 +1,22 @@
+# verify-001 — macos-release-sem-arquivo
+
+Gate local em debdd17: `.venv/Scripts/python -m hol.testes --completo`, exit 0, "tudo certo". O repo não conta testes.
+O gate do último SHA fica em ~/.claude/gate/<sha>/summary.json e no corpo do PR.
+
+Controle positivo, com o teste novo e `rede.py` sem a correção: exit 1,
+`AssertionError: mac=True, ['HiLo-Helper-Setup.exe']: {'versao': '2.0.0', ...}`. Os outros três casos passaram.
+
+API real, com VERSAO = "0.0.1" (último release: v1.2.0, sem arquivo de Mac), exit 0:
+- EH_MAC True: None
+- EH_MAC False: {'versao': '1.2.0', 'url': '.../v1.2.0/HiLo-Helper-Setup.exe', 'sha256': '13a236cf...'}
+
+## AC -> evidência
+
+| AC | Status | Prova |
+| --- | --- | --- |
+| 001 | auto-verified, plataforma simulada | teste vermelho sem a correção, verde com ela; API real |
+| 002 | auto-verified, plataforma simulada | teste: dict inteiro igual ao do Windows |
+| 003 sem o zip | auto-verified | teste: dict inteiro; API real |
+| 003 com o zip | auto-verified | teste: dict inteiro |
+| 004 Windows | auto-verified | gate local |
+| 004 macOS | deferred até o CI | job `macos` do build.yml, no PR |

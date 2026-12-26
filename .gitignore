@@ -13,3 +13,5 @@ _site/
 site/projeto.json
 # página local da /fechar-rodada
 /.rodada/
+# fotos de falha do teste de captura no Mac
+macos-*.png

@@ -1,0 +1,22 @@
+verify 001: codigo em 41e2cc1. O segundo fix (d67adc8) so muda a ordem da busca por titulo:
+gate no Windows verde de novo; o run do macOS do SHA final esta no body do PR.
+
+Windows: .venv/Scripts/python -m hol.testes --completo -> "tudo certo", exit=0 (controller, 2026-12-24 22:01)
+macOS 15.8.3 arm64: run 51698598157, job macos -> success em todos os passos
+
+AC      Prova                                                                                 Onde
+001     requisitos, cartas e "tudo certo" no job macos                                        run 51698598157
+002     draft-release com needs: windows; job macos sem continue-on-error (leitura do YAML).  build.yml
+        Runs 51691477424, 51692576556, 51693348061: macos vermelho deixou o PR vermelho.
+003     passo List windows imprimiu " - hilo-helper"                                          run 51698598157
+004     dados inventados; identificador conferido com o iPhone Mirroring.app do runner        _testar_janelas_mac, _testar_captura_mac
+005     "captura real: direta 360x508" com janela por cima. So escala 1; Retina nao provado   run 51698598157
+006     "captura real: tela 360x508"; teste da foto preta em imagem sintetica                 run 51698598157
+007     dados inventados; faixa e botao nas capturas. Ajuste do sistema nao provado           capturas/mac-*.png
+008     testar_mac: chaves e palavras proibidas nos 5 idiomas                                 gate
+009     capturas de 3 estados x 5 idiomas; foto do runner                                     capturas/
+010     testar_mac: texto e rede.sistema(). O menu aberto num Mac nao foi visto               gate
+011     testar_mac: pasta_usuario("darwin"). App empacotado fica para a #17                   gate
+012     titulos em negrito na foto do runner; NSLocale respondeu ['en-US']                    run 51698598157
+013     "pronto em 3.5 s: 21267 cartas, 945 imagens"; sem ERROR/CRITICAL; foto guardada       run 51698598157
+014     testar_mac com o modo Mac desligado: cada texto igual ao da tabela; gate no Windows   gate

@@ -1,0 +1,26 @@
+# verify-001 — macos-site
+
+Gate local em f7f1a06 e depois de cada fix: `.venv/Scripts/python -m hol.testes --completo`, exit 0.
+O repo não conta testes: a prova é a linha final "tudo certo".
+O gate do último SHA fica em ~/.claude/gate/<sha>/summary.json e no corpo do PR.
+
+## AC -> evidência
+
+| AC | Status | Prova |
+| --- | --- | --- |
+| 001 | auto-verified | capturas/site-{en,pt,es,de,ru}.png e lista-375.png: botão, selo e requisitos |
+| 002 | auto-verified, download deferred | href lido no navegador nos 5 idiomas: releases/latest/download/HiLo-Helper-macOS.zip. O arquivo só existe depois do próximo release |
+| 003 | auto-verified | capturas/site-*.png: 4 passos na ordem da spec |
+| 004 | auto-verified | capturas; hol.testes confere os nomes do menu e do botão nos 5 idiomas |
+| 005 | auto-verified | leitura do diff do README |
+| 006 | auto-verified, plataforma simulada | hol.testes: url_issue() leva os = "macOS 15.7 (arm64)" |
+| 007 | auto-verified | hol.testes: o exemplo do campo os cita Windows e macOS nos 5 formulários |
+| 008 | auto-verified | CHANGELOG.md, novidades.130.mac nos 5 idiomas, README § New version |
+| 009 com zip | auto-verified, release real deferred | gh falso: --notes igual ao parágrafo fixo. O mesmo texto sai no log do CI, run 51790471823. Link #mac medido no Chromium: de 617 e 1531 px de desvio para no máximo 95 px, com o bloco na tela |
+| 010 sem zip | auto-verified, release real deferred | gh falso: --notes só com o aviso "is missing" |
+| 010 rascunho existente | auto-verified, release real deferred | gh falso: nenhum --notes; zip antigo apagado quando falta o novo |
+| 011 | auto-verified | README § New version e skill, passo 3.3 |
+| 012 | auto-verified | script contra origin/fase/26-macos: 106 chaves por idioma, saiu só baixar.mac, 0 valores mudados; 0 linhas removidas no README; link baixar igual |
+| 013 | auto-verified | 375 px reais, 5 idiomas: scrollWidth = clientWidth = 375, nenhum elemento fora |
+
+As capturas são de f7f1a06. Os commits seguintes só mudam para onde a página rola ao abrir com âncora.

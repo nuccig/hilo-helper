@@ -7,9 +7,13 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
+import plistlib
 import re
+import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,7 +22,7 @@ from urllib.parse import parse_qs, urlsplit
 import cv2
 import numpy as np
 
-from . import VERSAO, captura, rede, textos
+from . import VERSAO, captura, pastas, rede, textos
 from .app import Ajudante, Conselho, Fim, Firme, Runs, carregar_config
 from .pastas import DADOS, PROJETO, RECURSOS
 from .visao import LADO, LADO_MINI, MESMO_DESENHO, Caixa, Dica, Leitor, Leitura
@@ -43,6 +47,80 @@ def testar_textos():
         assert chave in en or chave in prefixos, chave
 
 
+def testar_mac():
+    """A camada do macOS, ligada e desligada à força: roda em qualquer sistema."""
+    en = textos._TODOS["en"]
+    for chave in en:
+        assert not chave.endswith(".mac") or chave[:-4] in en, chave
+    # as chaves que o guia monta na hora escapam da regex de testar_textos
+    guia = [f"tutorial.{q}.{f}" for q in ("celular", "iphone", "android", "jogar") for f in ("titulo", "texto")]
+    guia += [f"tutorial.{q}.{n}{d}" for q in ("iphone", "android") for n in (1, 2, 3) for d in ("", ".dica")]
+    guia += [f"tutorial.{q}.link" for q in ("iphone", "android")]
+    guia += [f"tutorial.celular.{q}{c}" for q in ("iphone", "android") for c in ("", ".como")]
+    guia += [f"tutorial.passo.{n}" for n in ("celular", "espelhar", "jogar")]
+    guia += [f"tutorial.estado.sem_janela.{q}" for q in ("iphone", "android")]
+    guia += [f"tutorial.estado.{e}" for e in ("sem_celular", "minimizada", "janela_pequena", "apertado", "achou", "sem_permissao")]
+    guia += [f"tutorial.jogar.{v}" for v in ("ACIMA", "ABAIXO", "PULAR")]
+    guia += ["tutorial.abrir_ajustes", "tutorial.outra_janela", "selo.experimental"]
+    proibido = re.compile(r"AirMirror|Windows|\.exe|\b(PC|ПК)\b")
+    antes = textos.idioma, pastas.EH_MAC
+    try:
+        for mac in (False, True):
+            pastas.EH_MAC = mac
+            for idioma, tabela in textos._TODOS.items():
+                textos.usar(idioma)
+                for chave in guia:
+                    assert textos.t(chave) != chave, (mac, idioma, chave)
+                for chave in tabela:
+                    if chave.endswith(".mac"):
+                        continue
+                    if not mac:
+                        assert textos.t(chave) == tabela[chave], (idioma, chave)
+                    elif chave.startswith(("tutorial.", "estado.", "menu.", "recado.")) and not chave.startswith("estado.so_windows."):
+                        assert not proibido.search(textos.t(chave)), (idioma, chave, textos.t(chave))
+        textos.usar("en")
+        assert textos.t("menu.bug") == "Tell me what broke"
+
+        # pasta do usuário nas duas plataformas
+        casa = Path("casa")
+        assert pastas.pasta_usuario("darwin", {}, casa) == casa / "Library" / "Application Support" / "HiLo Helper"
+        assert pastas.pasta_usuario("win32", {"LOCALAPPDATA": "local"}, casa) == Path("local") / "HiLo Helper"
+        assert pastas.pasta_usuario("win32", {}, casa) == casa / "HiLo Helper"
+
+        if sys.platform == "darwin":                     # no Mac de verdade: as chamadas que o app protege aparecem no log
+            from AppKit import NSWorkspace
+            from Foundation import NSLocale
+            print("macOS: idiomas", list(NSLocale.preferredLanguages()), "| reduzir movimento",
+                  NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceMotion(), "|", rede.sistema())
+
+        guardado = rede.platform, rede.INSTALADO
+        rede.platform = SimpleNamespace(mac_ver=lambda: ("15.7", ("", "", ""), ""), machine=lambda: "arm64")
+        rede.INSTALADO = True
+        try:
+            assert rede.sistema() == "macOS 15.7 (arm64)"
+            assert parse_qs(urlsplit(rede.url_issue()).query)["os"] == ["macOS 15.7 (arm64)"]     # o formulário chega com o Mac
+            assert not rede.atualiza_sozinho({"url": "u", "sha256": "s"})
+        finally:
+            rede.platform, rede.INSTALADO = guardado
+
+        # o Mac diz o idioma pelo Foundation; sem ele, o app abre assim mesmo
+        guardado = sys.modules.get("Foundation")
+        try:
+            for preferidos, esperado in ((["pt-BR", "en-US"], "pt"), (["ru-RU"], "ru"), (["fr-FR"], "en")):
+                sys.modules["Foundation"] = SimpleNamespace(NSLocale=SimpleNamespace(preferredLanguages=lambda p=preferidos: p))
+                assert textos.detectar() == esperado, preferidos
+            sys.modules["Foundation"] = None                 # None faz o import falhar
+            assert textos.detectar() in textos.IDIOMAS
+        finally:
+            if guardado is None:
+                sys.modules.pop("Foundation", None)
+            else:
+                sys.modules["Foundation"] = guardado
+    finally:
+        textos.usar(antes[0])
+        pastas.EH_MAC = antes[1]
+
+
 def testar_site():
     pasta = RECURSOS / "site"
     tabelas = {i: json.loads((pasta / "idiomas" / f"{i}.json").read_text(encoding="utf-8")) for i in textos.IDIOMAS}
@@ -50,6 +128,12 @@ def testar_site():
         assert tabela.keys() == tabelas["en"].keys(), (idioma, tabela.keys() ^ tabelas["en"].keys())
     citadas = set(re.findall(r'data-t="([\w.]+)"', (pasta / "index.html").read_text(encoding="utf-8")))
     assert citadas <= tabelas["en"].keys(), citadas - tabelas["en"].keys()
+    for arquivo in ("site/app.js", "README.md", ".github/workflows/build.yml"):     # o mesmo nome do zip nos três
+        assert "HiLo-Helper-macOS.zip" in (RECURSOS / arquivo).read_text(encoding="utf-8"), f"{arquivo} sem o zip do Mac"
+    for idioma, tabela in tabelas.items():               # o bloco de Mac cita os nomes que o app mostra
+        app = textos._TODOS[idioma]
+        assert app["menu.bug.mac"] in tabela["mac.texto"], (idioma, "mac.texto")
+        assert app["tutorial.abrir_ajustes"] in tabela["mac.3.texto"], (idioma, "mac.3.texto")
     assert f'({PROJETO["BMC_URL"]})' in (RECURSOS / "README.md").read_text(encoding="utf-8"), "README com outro link de café"
     usuario = PROJETO["BMC_URL"].rstrip("/").rsplit("/", 1)[-1]
     assert f"buy_me_a_coffee: {usuario}\n" in (RECURSOS / ".github" / "FUNDING.yml").read_text(encoding="utf-8"), "FUNDING.yml com outro usuário"
@@ -78,6 +162,8 @@ def testar_rede():
         modelo = (RECURSOS / ".github" / "ISSUE_TEMPLATE" / q["template"][0]).read_text(encoding="utf-8")
         for campo in q.keys() - {"template", "title"}:
             assert f"id: {campo}\n" in modelo, (idioma, campo)
+        exemplo = re.search(r'id: os\n.*?placeholder: "([^"]*)"', modelo, re.S)[1]        # para quem abre à mão
+        assert "Windows" in exemplo and "macOS" in exemplo, (idioma, exemplo)
 
     # dicas não reconhecidas no link: as 3 últimas, sem repetir; sem nenhuma, só o modelo
     detalhes = lambda: parse_qs(urlsplit(rede.url_issue()).query, keep_blank_values=True)["details"][0]
@@ -121,6 +207,22 @@ def testar_rede():
                 assert rede._ler_info(rede.DADOS)["versao"] == "2"
         finally:
             rede.DADOS = guardada
+
+    # no Mac, release sem o arquivo de Mac não é novidade (issue 32)
+    tag = f"v{rede.numeros(VERSAO)[0] + 1}.0.0"
+    exe = {"name": "HiLo-Helper-Setup.exe", "digest": "sha256:aaa", "browser_download_url": "https://x/setup.exe"}
+    zip_mac = {"name": "HiLo-Helper-macOS.zip", "digest": "sha256:bbb", "browser_download_url": "https://x/mac.zip"}
+    esperado = {"versao": tag[1:], "url": "https://x/setup.exe", "sha256": "aaa"}
+    guardados = rede._abrir, pastas.EH_MAC
+    try:
+        for mac, assets, resposta in ((False, [exe], esperado), (False, [exe, zip_mac], esperado),
+                                      (True, [exe, zip_mac], esperado), (True, [exe], None)):
+            pastas.EH_MAC = mac
+            rede._abrir = lambda url, timeout: json.dumps({"tag_name": tag, "assets": assets}).encode()
+            novo = rede.programa_novo()
+            assert novo == resposta, f"mac={mac}, {[a['name'] for a in assets]}: {novo}"
+    finally:
+        rede._abrir, pastas.EH_MAC = guardados
 
 
 def testar_firme():
@@ -270,6 +372,9 @@ def testar_captura():
     apagado = np.zeros((40, 60), bool)
     apagado[:10, :20] = apagado[30:, 50:] = True
     assert (foto.max(axis=2) == np.where(apagado, 0, 200)).all()
+    _testar_janelas_mac()
+    if captura.EH_MAC:
+        _testar_captura_mac()
     if not captura.EH_WINDOWS:
         return
     import ctypes
@@ -289,6 +394,194 @@ def testar_captura():
         assert cap.capturar() is aceso and cap.metodo == "direta", "um quadro preto aposentou a captura direta"
     finally:
         captura._printwindow, captura._minhas_janelas = guardado
+
+
+def _testar_janelas_mac():
+    """As regras do macOS com janelas inventadas: rodam em qualquer sistema."""
+    eu = os.getpid()
+
+    def janela(numero, pid, dono, nome="", camada=0, alfa=1.0, larg=400, alt=800):
+        return {"kCGWindowNumber": numero, "kCGWindowOwnerPID": pid, "kCGWindowOwnerName": dono, "kCGWindowName": nome,
+                "kCGWindowLayer": camada, "kCGWindowAlpha": alfa, "kCGWindowBounds": {"X": 10, "Y": 20, "Width": larg, "Height": alt}}
+
+    apps = {1: ("com.apple.ScreenContinuity", "iPhone Mirroring"), 2: ("", "scrcpy"), 3: ("com.apple.finder", "Finder")}
+    iphone = janela(11, 1, "iPhone Mirroring", "Видеоповтор iPhone")
+    auxiliar = janela(12, 1, "iPhone Mirroring", "aux", larg=200, alt=100)
+    android = janela(21, 2, "scrcpy", "SM-G991B", larg=300, alt=600)
+    finder = janela(31, 3, "Finder", camada=3, larg=900, alt=900)
+    fora = [janela(41, eu, "Python", "HiLo Helper", camada=25), janela(42, 4, "Dock", camada=20),
+            janela(43, 4, "Fundo", camada=-1), janela(44, 4, "Invisível", alfa=0.0), janela(45, eu, "Python", "guia")]
+    na_tela, todas = [], []
+    guardado = {n: getattr(captura, n) for n in ("EH_MAC", "_info_mac", "_app_mac", "_preflight", "_recusada", "_foto_mac")}
+    captura.EH_MAC = True
+    captura._info_mac = lambda tudo=False: todas if tudo else na_tela
+    captura._app_mac = lambda pid: apps.get(pid, ("", ""))
+    captura._preflight = lambda: True
+    captura._recusada = False
+    try:
+        na_tela[:] = [*fora, finder, auxiliar, iphone, android]
+        assert captura.listar_janelas() == [(31, "Finder"), (12, "aux"), (11, "Видеоповтор iPhone"), (21, "SM-G991B")]
+        assert captura._minhas_janelas() == [(10, 20, 410, 820)] * 2, "as janelas do app, em qualquer camada"
+        todas[:] = [*na_tela, janela(51, 5, "SemApp")]
+        assert [captura.programa(n) for n in (11, 21, 51, 99)] == ["com.apple.screencontinuity", "scrcpy", "semapp", ""]
+
+        cap = captura.CapturaJanela(["AirMirror"])
+        assert cap._achar() == (11, "Видеоповтор iPhone"), "pelo programa, e a maior janela dele"
+        assert captura.janela_do_celular("android") == (21, "SM-G991B")
+        assert captura.CapturaJanela("finder")._achar() == (31, "Finder"), "a janela escolhida à mão ganha"
+
+        gemea = janela(13, 1, "iPhone Mirroring", "Видеоповтор iPhone", larg=200, alt=100)
+        na_tela[:] = [gemea, iphone]
+        escolhida = captura.CapturaJanela("Видеоповтор iPhone")
+        assert escolhida._achar() == (11, "Видеоповтор iPhone"), "de dois títulos iguais, a janela maior"
+
+        pagina = janela(61, 6, "Safari", "AirMirror: baixar", larg=900, alt=900)
+        na_tela[:] = [pagina, iphone]
+        assert cap._achar() == (61, "AirMirror: baixar"), "o título parecido ganha do programa na tela"
+        na_tela[:] = [pagina]
+        todas[:] = [pagina, iphone]
+        assert cap._achar() == (61, "AirMirror: baixar"), "o título parecido ganha com o celular minimizado"
+        na_tela[:] = [*fora, finder, auxiliar, iphone, android]
+
+        foto = np.zeros((300, 200, 3), np.uint8)
+        foto[:56] = 230                                  # a barra de título, em 2 pixels por ponto
+        assert captura._preta(foto, 2.0), "a barra de título não conta"
+        foto[56] = 230
+        assert not captura._preta(foto, 2.0)
+
+        # direta e, se ela falha ou sai preta (None), a tela
+        captura._foto_mac = lambda cache, numero, caixa, direta: None if direta else (numero, caixa)
+        assert cap.capturar() == (11, (10, 20, 400, 800)) and (cap.metodo, cap.erro) == ("tela", "")
+
+        na_tela[:] = [finder]
+        todas[:] = [finder, iphone]
+        assert cap.capturar() is None and cap.erro == "minimizada"
+        todas[:] = [finder, auxiliar]
+        assert cap.capturar() is None and cap.erro == "sem_janela", "janela auxiliar escondida não é o celular minimizado"
+        na_tela[:] = [iphone]
+        captura._preflight = lambda: False
+        assert cap.capturar() is None and cap.erro == "sem_permissao" and not captura.tem_permissao()
+        captura._preflight = lambda: True
+
+        # o sistema diz que sim, mas o ScreenCaptureKit recusa, na foto direta ou na da tela
+        def responde(codigo):
+            falha = SimpleNamespace(domain=lambda: captura.RECUSA_SCK[0], code=lambda: codigo)
+            return lambda *a: captura._esperar(lambda f: f(None, falha))
+
+        for recusa in (responde(-3801), lambda c, n, caixa, direta: None if direta else responde(-3801)()):
+            captura._recusada, cap._direta_em = False, 0.0
+            captura._foto_mac = recusa
+            assert cap.capturar() is None and cap.erro == "sem_permissao" and not captura.tem_permissao()
+        captura._foto_mac = lambda *a: "foto"
+        assert cap.capturar() == "foto" and captura.tem_permissao(), "a permissão voltou e o guia não soube"
+        captura._foto_mac, cap._direta_em = responde(-3802), 0.0
+        try:
+            cap.capturar()
+        except OSError as e:
+            assert type(e) is OSError and captura.tem_permissao(), "outro erro do ScreenCaptureKit não é falta de permissão"
+        else:
+            raise AssertionError("o erro da foto da tela sumiu")
+    finally:
+        for nome, valor in guardado.items():
+            setattr(captura, nome, valor)
+
+
+def _testar_captura_mac():
+    """No Mac de verdade: o identificador do iPhone Mirroring e a foto da janela de outro processo."""
+    plist = Path("/System/Applications/iPhone Mirroring.app/Contents/Info.plist")
+    if plist.exists():
+        identificador = plistlib.loads(plist.read_bytes())["CFBundleIdentifier"]
+        assert identificador.lower() == captura.CELULAR_MAC["iphone"], identificador
+    else:
+        print("iPhone Mirroring não existe neste Mac: identificador não conferido")
+    import ScreenCaptureKit as sck
+    assert captura.RECUSA_SCK == (str(sck.SCStreamErrorDomain), sck.SCStreamErrorUserDeclined)
+    if not captura.tem_permissao():
+        print("captura real: SEM permissão neste Mac")
+        return
+    import tkinter as tk
+    # outro processo: esquerda vermelha, direita azul
+    alvo = subprocess.Popen([sys.executable, "-c", (
+        "import tkinter as tk\n"
+        "r = tk.Tk(); r.title('HiLo alvo'); r.geometry('360x480+200+120')\n"
+        "c = tk.Canvas(r, width=360, height=480, highlightthickness=0, bg='#0000ff'); c.pack(fill='both', expand=True)\n"
+        "def pintar():\n"
+        "    c.delete('all'); c.create_rectangle(0, 0, 180, 2000, fill='#ff0000', width=0); r.after(300, pintar)\n"
+        "pintar(); r.lift(); r.update(); r.mainloop()\n")])
+    raiz = None
+    try:
+        def girar(segundos):
+            fim = time.monotonic() + segundos
+            while time.monotonic() < fim:
+                if raiz:
+                    raiz.update()
+                time.sleep(0.05)
+
+        prazo = time.monotonic() + 30
+        while not any(t == "HiLo alvo" for _, t in captura.listar_janelas()):
+            assert time.monotonic() < prazo and alvo.poll() is None, captura.listar_janelas()
+            girar(0.5)
+        cap = captura.CapturaJanela("HiLo alvo")
+
+        def provar(metodo, direta_em, caso):
+            """Insiste até as cores baterem: o outro processo pode demorar a se pintar."""
+            prazo, ultima, lidas, falha = time.monotonic() + 15, None, [], None
+            while time.monotonic() < prazo:
+                cap._direta_em = direta_em
+                try:
+                    img = cap.capturar()
+                except Exception as e:           # as imagens abaixo são salvas mesmo assim
+                    img, falha = None, e
+                if img is not None:
+                    ultima, (h, w) = img, img.shape[:2]
+                    lidas = [img[int(h * 0.6), x].astype(int) for x in (w // 4, 3 * w // 4)]
+                    if cap.metodo == metodo and np.abs(np.array(lidas) - [(0, 0, 255), (255, 0, 0)]).max() < 60:     # BGR
+                        print(f"captura real: {caso} {w}x{h}")
+                        return
+                girar(0.5)
+            if ultima is not None:
+                cv2.imwrite(str(RECURSOS / "macos-captura.png"), ultima)
+            # a tela agora, com as janelas ainda abertas: separa janela que não se pintou de foto errada
+            subprocess.run(["screencapture", "-x", str(RECURSOS / "macos-falha.png")], check=False)
+            if metodo == "tela":     # o monitor inteiro pelo mesmo filtro: separa recorte no lugar errado de janela excluída
+                try:
+                    tudo = (0, 0, raiz.winfo_screenwidth(), raiz.winfo_screenheight())
+                    cv2.imwrite(str(RECURSOS / "macos-monitor.png"), captura._foto_mac({}, 0, tudo, False))
+                except Exception as e:
+                    print("sem a foto do monitor:", e)
+            raise AssertionError(f"{caso}: veio por {cap.metodo!r}, erro {cap.erro!r}, exceção {falha!r}, "
+                                 f"esquerda e direita em BGR {[c.tolist() for c in lidas]}")
+
+        # Só o alvo na tela: um app Tk que já nasce atrás de outro não se pinta no Aqua.
+        provar("direta", 0.0, "direta, janela descoberta")
+        raiz = tk.Tk()                                   # a janela do próprio teste, verde, por cima do outro
+        raiz.title("HiLo por cima")
+        raiz.geometry("360x480+200+120")
+        raiz.configure(bg="#00ff00")
+        raiz.attributes("-topmost", True)
+
+        def coberto() -> bool:
+            """Há uma janela nossa à frente do alvo, sobre os dois pontos lidos."""
+            janelas = captura._info_mac()                # da frente para trás
+            k = next(k for k, j in enumerate(janelas) if j["kCGWindowNumber"] == cap._achar()[0])
+            x, y, w, h = captura._caixa(janelas[k])
+            na_frente = [captura._caixa(j) for j in janelas[:k]]
+            minhas = [(x0, y0, x1, y1) for x0, y0, x1, y1 in captura._minhas_janelas()
+                      if (x0, y0, x1 - x0, y1 - y0) in na_frente]
+            return all(any(x0 <= px < x1 and y0 <= y + int(h * 0.6) < y1 for x0, y0, x1, y1 in minhas)
+                       for px in (x + w // 4, x + 3 * w // 4))
+
+        prazo = time.monotonic() + 10
+        while not coberto():
+            assert time.monotonic() < prazo, ("a janela verde não cobriu o alvo", captura._minhas_janelas())
+            girar(0.5)
+        girar(2)
+        provar("direta", 0.0, "direta")
+        provar("tela", float("inf"), "tela")
+    finally:
+        alvo.kill()
+        if raiz:
+            raiz.destroy()
 
 
 def testar_dicas(leitor):
@@ -359,6 +652,10 @@ def testar_leitura():
         lidas = {d.campo: d.valor for d in c.leitura.dicas}
         assert (c.veredito, c.leitura.stat, c.leitura.atual) == (r["veredito"], r["stat"], r["stats"][r["stat"]]), (r, c)
         assert lidas == r["dicas"] and not c.avisos, (r, lidas, c.avisos)
+
+    # A foto da janela no Mac traz a barra de título, clara: a rodada sai igual.
+    c = aj.analisar(np.vstack([np.full((28, cel.shape[1], 3), 236, np.uint8), cel]))
+    assert (c.veredito, {d.campo: d.valor for d in c.leitura.dicas}, c.avisos) == (r["veredito"], r["dicas"], []), c
 
     # Espelhamento em tela cheia, fotografado da tela: celular no meio das barras pretas e a janelinha, acesa,
     # colada nele. Apagada da foto, o recorte é só o celular e a rodada sai igual.
@@ -444,6 +741,7 @@ def testar_leitura():
 
 def main() -> int:
     testar_textos()
+    testar_mac()
     testar_site()
     testar_novidades()
     testar_rede()

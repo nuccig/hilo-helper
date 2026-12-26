@@ -6,10 +6,20 @@ import os
 import sys
 from pathlib import Path
 
+EH_MAC = sys.platform == "darwin"                          # ler como pastas.EH_MAC: os testes forçam o outro sistema
 INSTALADO = bool(getattr(sys, "frozen", False))             # empacotado pelo PyInstaller
 RECURSOS = Path(sys._MEIPASS) if INSTALADO else Path(__file__).resolve().parent.parent
+
+
+def pasta_usuario(plataforma: str, ambiente, casa: Path) -> Path:
+    """Onde o app empacotado guarda o que é do usuário."""
+    if plataforma == "darwin":
+        return casa / "Library" / "Application Support" / "HiLo Helper"
+    return Path(ambiente.get("LOCALAPPDATA") or casa) / "HiLo Helper"
+
+
 # Instalado, a pasta do programa é trocada a cada versão: o que é do usuário mora fora dela.
-USUARIO = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "HiLo Helper" if INSTALADO else RECURSOS
+USUARIO = pasta_usuario(sys.platform, os.environ, Path.home()) if INSTALADO else RECURSOS
 DADOS = USUARIO / "dados"
 REGISTROS = USUARIO / "registros"
 PREFERENCIAS = USUARIO / "preferencias.json"
