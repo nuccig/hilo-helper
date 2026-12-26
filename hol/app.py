@@ -94,6 +94,15 @@ class Conselho:
     previsao: Previsao | None = None
 
 
+def por_campo(dicas: list) -> dict:
+    """A leitura que vale de cada campo reconhecido; campo lido duas vezes: a mais confiável."""
+    usar = {}
+    for d in dicas:
+        if d.campo != "desconhecida" and (d.campo not in usar or d.conf >= usar[d.campo].conf):  # empate: a última da tela
+            usar[d.campo] = d
+    return usar
+
+
 class Ajudante:
     """Junta leitura da tela + base de cartas. Não depende de janela nem de captura."""
 
@@ -136,10 +145,7 @@ class Ajudante:
             return Conselho(status="sem_numero", leitura=L)
 
         reconhecidas = [d for d in L.dicas if d.campo != "desconhecida"]
-        usar = {}                                   # campo lido duas vezes: vale a leitura mais confiável
-        for d in reconhecidas:
-            if d.campo not in usar or d.conf >= usar[d.campo].conf:     # empate: a última da tela
-                usar[d.campo] = d
+        usar = por_campo(reconhecidas)
         dicas = {c: ([d.valor] + d.alternativas if d.alternativas else d.valor) for c, d in usar.items()}
         ordem = [d.campo for d in sorted(usar.values(), key=lambda d: d.conf)]
         prev = self.motor.prever(L.stat, int(atual), dicas, ordem_descarte=ordem,
@@ -323,7 +329,8 @@ class Firme:
 
     As dicas entram e saem da tela com animação: uma leitura no meio disso vem com dica a menos e daria outra resposta.
     Vale a leitura com as três dicas paradas na tela ou que se repetir; faltando alguma, só depois de insistir um pouco.
-    Depois disso, só dica diferente (carta nova na mesma pergunta, como após um pulo) reabre a leitura."""
+    Depois disso, só dica diferente (carta nova na mesma pergunta, como após um pulo) reabre a leitura,
+    ou outra leitura de um campo repetido passar a ser a mais confiável. O repetido conta como uma dica só."""
     DICAS, INSISTIR = 3, 1.2
 
     def __init__(self):
@@ -334,9 +341,23 @@ class Firme:
         self.resposta, self.lida, self.desde = None, None, agora
 
     @staticmethod
-    def dicas(c: Conselho) -> frozenset:
-        """Sem ordem e sem as não reconhecidas: França/Nova Caledônia em dúvida é igual a Nova Caledônia/França."""
-        return frozenset((d.campo, frozenset([d.valor, *d.alternativas])) for d in c.leitura.dicas if d.campo != "desconhecida")
+    def valores(d) -> frozenset:
+        """Sem ordem: França/Nova Caledônia em dúvida é igual a Nova Caledônia/França."""
+        return frozenset([d.valor, *d.alternativas])
+
+    @classmethod
+    def dicas(cls, c: Conselho) -> frozenset:
+        """As leituras usadas, sem ordem e sem as não reconhecidas."""
+        return frozenset((campo, cls.valores(d)) for campo, d in por_campo(c.leitura.dicas).items())
+
+    @classmethod
+    def trocou(cls, agora: list, antes: list) -> bool:
+        """Uma leitura usada é nova na resposta, ou a usada nela continua na tela e perdeu para outra."""
+        def tem(lista, d):
+            return any(d.campo == o.campo and cls.valores(d) & cls.valores(o) for o in lista)
+        usadas = por_campo(agora).values()
+        return (any(not tem(antes, d) for d in usadas)
+                or any(tem(agora, d) and not tem(usadas, d) for d in por_campo(antes).values()))
 
     @staticmethod
     def paradas(L: Leitura, antes: np.ndarray, depois: np.ndarray | None) -> bool:
@@ -353,8 +374,7 @@ class Firme:
     def ler(self, c: Conselho, agora: float, parada: bool = False) -> Conselho | None:
         """Recebe cada leitura, com a hora do quadro lido, e devolve a resposta que vale para a tela (None: ainda lendo)."""
         pergunta, dicas = (c.previsao.stat, c.previsao.atual), self.dicas(c)
-        nova = self.resposta is not None and not all(
-            any(campo == outro and valores & antes for outro, antes in self.dicas(self.resposta)) for campo, valores in dicas)
+        nova = self.resposta is not None and self.trocou(c.leitura.dicas, self.resposta.leitura.dicas)
         if pergunta != self.pergunta or nova:
             self.pergunta = pergunta
             self.recomecar(agora)

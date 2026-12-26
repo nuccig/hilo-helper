@@ -229,7 +229,7 @@ def testar_firme():
     """Sequências reais de leitura em que a resposta mudava no meio da rodada."""
     def ler(firme, agora, *dicas, stat="def", atual=45):
         c = Conselho(pronto=True, previsao=SimpleNamespace(stat=stat, atual=atual), leitura=Leitura(dicas=[
-            Dica(campo, valores[0] if valores else None, 0.9, (0, 0, 1), None, list(valores[1:])) for campo, *valores in dicas]))
+            d if isinstance(d, Dica) else Dica(d[0], d[1] if d[1:] else None, 0.9, (0, 0, 1), None, list(d[2:])) for d in dicas]))
         return c, firme.ler(c, agora)
 
     ouro, psg, cb, nada = ("tipo", "rare_gold", "rare_bronze"), ("clube", 73), ("posicao", "CB"), ("desconhecida",)
@@ -267,6 +267,26 @@ def testar_firme():
     ler(f, 0.0, ouro, ("nacao", 18, 215), cb)
     c, r = ler(f, 0.5, ouro, ("nacao", 215, 18), cb)
     assert r is c
+
+    # Campo lido duas vezes: a resposta acompanha a leitura usada, em qualquer ordem da tela.
+    def clube(valor, conf):
+        return Dica("clube", valor, conf, (0, 0, 1))
+
+    for ordem in (1, -1):
+        antes, depois = [clube(1, 0.60), clube(21, 0.55)][::ordem], [clube(1, 0.51), clube(21, 0.95)][::ordem]
+        f = Firme()
+        ler(f, 0.0, *antes, cb)
+        c, r = ler(f, 1.3, *antes, cb)
+        assert r is c
+        assert ler(f, 2.0, *depois, cb)[1] is None, "a outra leitura do campo passou a valer: a resposta some"
+        assert ler(f, 2.5, *depois, cb)[1] is None, "e o prazo recomeça"
+        c, r = ler(f, 3.3, *depois, cb)
+        assert r is c
+        assert ler(f, 4.0, clube(1, 0.70), clube(21, 0.80), cb)[1] is c, "só a confiança mudou"
+        assert ler(f, 4.5, clube(1, 0.51), cb)[1] is c, "a leitura usada saindo da tela não troca a resposta"
+        f, quadro = Firme(), ler(Firme(), 0.0, *antes, cb)[0]     # repetido conta como uma dica só
+        assert f.ler(quadro, 0.0, parada=True) is None
+        assert f.ler(quadro, 1.3, parada=True) is quadro and f.reler(1.3) < float("inf")
 
 
 def testar_circulos():
