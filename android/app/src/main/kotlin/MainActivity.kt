@@ -15,7 +15,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,7 +99,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 TelaMenu(
                     aoComecar = ::comecar,
-                    aoVerDemo = ::comecar,
+                    aoVerDemo = ::conferirAntes,
                     aoEscolherIdioma = { Textos.usar(this, it) },
                     aoPagarCafe = { navegar(BuildConfig.BMC_URL) },
                     aoRelatar = { navegar(Ajuda.urlIssue()) },
@@ -133,8 +132,13 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    /* Começar e a demonstração ainda não fazem nada além de conferir: PedirCaptura é da task 004, Demo da 006. */
     private fun comecar() {
+        conferirAntes()
+        if (situacao.pronto) startActivity(Intent(this, PedirCaptura::class.java))
+    }
+
+    /* A demonstração ainda não faz nada além de conferir: Demo é da task 006. */
+    private fun conferirAntes() {
         conferir()
         if (!situacao.pronto) primeira = true
     }

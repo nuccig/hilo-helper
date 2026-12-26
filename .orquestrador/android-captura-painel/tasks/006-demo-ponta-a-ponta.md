@@ -18,6 +18,7 @@ As três rodadas inventadas passam pela captura de verdade e dão Higher, Lower 
 
 - `android/app/src/main/kotlin/Demo.kt`, `MainActivity.kt` (só ligar "Demo"), `AndroidManifest.xml`
 - `android/app/src/androidTest/kotlin/DemoTest.kt`
+- `CapturaService.kt` (só o passo 7), `android/app/src/main/res/drawable/aviso.xml`, `CapturaTest.kt`
 - `README.md` (seção Android), `.github/workflows/android.yml` (só se o teste precisar)
 
 ## Governing skill
@@ -33,6 +34,11 @@ Nenhuma.
 4. **Captura.** Abre por `PedirCaptura`. Recusa: volta ao menu.
 5. **`DemoTest`.** Dá as permissões por comando, abre a demonstração, espera cada resposta com prazo folgado e compara com ACIMA, ABAIXO e PULAR. Confere que a resposta anterior sai antes da nova. Repita uma rodada com o texto em russo, o mais longo.
 6. **README.** O que o app faz hoje e como rodar no emulador, em inglês, no tom do arquivo.
+7. **Sobras da task 004**, em `CapturaService.kt`:
+   - não converta de novo um quadro com a mesma hora do último, antes de `relerEm`: hoje a tela parada custa uma conversão a cada 80 ms;
+   - com a tela apagada (`PowerManager.isInteractive`), não leia;
+   - ícone da notificação: a seta dupla do app, em vetor de uma cor;
+   - teste: girar, voltar, e a leitura dá uma resposta nova depois (AC-015).
 
 ## Acceptance check
 

@@ -1,7 +1,7 @@
 ---
 id: 004
 title: Serviço de captura, laço de leitura e a espera
-status: pending
+status: done
 depends_on: [003]
 covers: [AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, AC-019, AC-021, AC-026]
 ears_pattern: WHEN/THEN
