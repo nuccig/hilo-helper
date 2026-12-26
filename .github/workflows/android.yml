@@ -1,0 +1,84 @@
+# Experimental: compila o app Android e compara a leitura e a conta com as do PC, num emulador.
+# Fica num workflow separado do build.yml de propósito: vermelho aqui não segura o release do Windows.
+name: Android
+on:
+  pull_request:
+    paths:
+      - "android/**"
+      - "hol/**"
+      - "testes/**"
+      - "requirements.txt"
+      - "config.json"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+
+      - name: Get cards package
+        run: |
+          mkdir cartas
+          gh release download cards --pattern "cards.*" --dir cartas
+          python - <<'PY'
+          import json, pathlib
+          from hol import rede
+          rede.instalar_cartas(pathlib.Path("cartas/cards.zip").read_bytes(), json.loads(pathlib.Path("cartas/cards.json").read_text()))
+          PY
+
+      - name: Generate models, cards and golden files
+        run: python -m android.preparar
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          working-directory: android
+          script: bash gradlew connectedDebugAndroidTest --console=plain
+
+      # o Gradle fica verde sem teste nenhum: aqui isso é erro
+      - name: Check the test count
+        run: |
+          python - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          xmls = list(pathlib.Path("android/app/build/outputs/androidTest-results/connected").rglob("*.xml"))
+          total = sum(int(s.get("tests", 0)) for x in xmls for s in ET.parse(x).getroot().iter("testsuite"))
+          print(f"{total} tests in {len(xmls)} files")
+          raise SystemExit(0 if total else "no test ran")
+          PY
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-test-report
+          path: android/app/build/reports/androidTests
+          retention-days: 7

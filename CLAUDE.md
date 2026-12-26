@@ -23,6 +23,14 @@ verify_gate:
 
 O CI (`.github/workflows/build.yml`) roda em PR e em tag `v*`. Push na `main` não dispara build.
 
+Android (experimental, `android/`): precisa de JDK 17, `ANDROID_HOME`, emulador API 35 e `dados/`. Fora do gate acima.
+
+```bash
+.venv/Scripts/python -m android.preparar                               # preparar: regrava android/gerado
+cd android && ./gradlew assembleDebug --console=plain                  # compilar
+cd android && ./gradlew connectedDebugAndroidTest --console=plain      # testar no emulador
+```
+
 ## Trabalho e PRs
 
 - Remote `origin`, base `main`. O mesmo repositório também atende pelo nome `publico`.
