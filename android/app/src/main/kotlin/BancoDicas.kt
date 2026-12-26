@@ -12,6 +12,8 @@ import org.opencv.imgproc.Imgproc
 import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.sqrt
@@ -42,6 +44,22 @@ internal class Modelo(val h: Int, val w: Int, val cor: FloatArray, val a: FloatA
     fun sobre(fundo: FloatArray) = FloatArray(cor.size) { cor[it] + (1f - a[it / 3]) * fundo[it % 3] }
 }
 
+/** Espera até o fim mesmo com a thread interrompida; a interrupção volta para a thread depois. */
+internal fun <T> semInterromper(espera: () -> T): T {
+    var interrompida = false
+    try {
+        while (true) {
+            try {
+                return espera()
+            } catch (e: InterruptedException) {
+                interrompida = true
+            }
+        }
+    } finally {
+        if (interrompida) Thread.currentThread().interrupt()
+    }
+}
+
 /** Imagens de referência (escudos, bandeiras, ligas, tipos de carta). */
 class BancoDicas(pasta: File, referencias: AssetManager) : AutoCloseable {
     val itens: List<Pair<String, Any>>               // (campo, valor)
@@ -49,27 +67,42 @@ class BancoDicas(pasta: File, referencias: AssetManager) : AutoCloseable {
     internal val minis: List<List<Modelo>>
     private val grupos: List<List<Pair<Int, Modelo>>>    // miniaturas do mesmo tamanho dividem as janelas da triagem
     private val pool = Executors.newFixedThreadPool(4)
+    private var fechado = false
 
     val size get() = itens.size
 
+    internal companion object {
+        val abertos = AtomicInteger()                // no processo, para os testes
+    }
+
     init {
+        abertos.incrementAndGet()
         check(OpenCVLoader.initLocal()) { "OpenCV não carregou" }
         val itens = mutableListOf<Pair<String, Any>>()
         val minis = mutableListOf<List<Modelo>>()
-        for ((sub, campo) in PASTAS) {
-            // na ordem do sorted() de um Path do Windows, que não distingue maiúsculas
-            val doPacote = File(pasta, sub).listFiles().orEmpty().filter { it.name.endsWith(".png", true) }
-                .sortedBy { it.name.lowercase() }.map { it.name to { it.readBytes() } }
-            val doApp = referencias.list(sub).orEmpty().filter { it.endsWith(".png", true) }.sortedBy { it.lowercase() }
-                .map { nome -> nome to { referencias.open("$sub/$nome").use { it.readBytes() } } }
-            for ((nome, ler) in doPacote + doApp) {
-                val img = normalizar(ler()) ?: continue
-                val stem = nome.substringBeforeLast('.')
-                val numero = if (campo != "tipo" && stem.all { it.isDigit() }) stem.toIntOrNull() else null
-                itens += campo to (numero ?: stem)
-                imagens += img
-                minis += ESCALAS_MINI.map { escalar(img, it, LADO_MINI) }
+        try {
+            var daPasta = 0
+            for ((sub, campo) in PASTAS) {
+                // na ordem do sorted() de um Path do Windows, que não distingue maiúsculas
+                val doPacote = File(pasta, sub).listFiles().orEmpty().filter { it.name.endsWith(".png", true) }
+                    .sortedBy { it.name.lowercase() }.map { it.name to { it.readBytes() } }
+                val doApp = referencias.list(sub).orEmpty().filter { it.endsWith(".png", true) }.sortedBy { it.lowercase() }
+                    .map { nome -> nome to { referencias.open("$sub/$nome").use { it.readBytes() } } }
+                (doPacote + doApp).forEachIndexed forEach@{ i, (nome, ler) ->
+                    val img = normalizar(ler()) ?: return@forEach
+                    if (i < doPacote.size) daPasta++
+                    val stem = nome.substringBeforeLast('.')
+                    val numero = if (campo != "tipo" && stem.all { it.isDigit() }) stem.toIntOrNull() else null
+                    itens += campo to (numero ?: stem)
+                    imagens += img
+                    minis += ESCALAS_MINI.map { escalar(img, it, LADO_MINI) }
+                }
             }
+            // as do app sempre vêm junto: sem as da pasta, o pacote de cartas não chegou
+            require(daPasta > 0) { "nenhuma imagem de dica em $pasta" }
+        } catch (e: Throwable) {
+            close()
+            throw e
         }
         this.itens = itens
         this.minis = minis
@@ -77,7 +110,12 @@ class BancoDicas(pasta: File, referencias: AssetManager) : AutoCloseable {
     }
 
     override fun close() {
+        if (fechado) return
+        fechado = true
+        abertos.decrementAndGet()
         pool.shutdown()
+        // um `invokeAll` interrompido larga tarefas rodando, e elas usam as imagens
+        semInterromper { pool.awaitTermination(1, TimeUnit.MINUTES) }
         imagens.forEach { it.release() }
     }
 

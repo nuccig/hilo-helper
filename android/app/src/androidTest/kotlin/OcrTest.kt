@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,5 +97,21 @@ class OcrTest {
             assertEquals(emptyList<Caixa>(), ocr.texto(lisa))
             lisa.release()
         }
+    }
+
+    @Test
+    fun sessaoQueFalhaFechaAOutra() {
+        val antes = Ocr.sessoes.get()
+        assertThrows(Exception::class.java) { Ocr(Ouro.app, modeloDet = "modelos/nao-existe.onnx") }
+        assertEquals(antes, Ocr.sessoes.get())
+    }
+
+    @Test
+    fun fecharDuasVezesNaoLanca() {
+        val antes = Ocr.sessoes.get()
+        val ocr = Ocr(Ouro.app)
+        ocr.close()
+        ocr.close()
+        assertEquals(antes, Ocr.sessoes.get())
     }
 }

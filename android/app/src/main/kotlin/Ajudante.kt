@@ -24,16 +24,26 @@ class Ajudante(
     larguraOcr: Int = 640, notaMinima: Double = 0.50, threadsOcr: Int = 6,
 ) : AutoCloseable {
     val leitor = Leitor(contexto, File(pasta, "assets"), larguraOcr, notaMinima, threadsOcr)
-    private var motor = lerBase()
+    internal var motor = try {
+        lerBase()
+    } catch (e: Throwable) {
+        leitor.close()
+        throw e
+    }
+        private set
 
     private fun lerBase() = Motor(File(pasta, "cartas.json"), pesos)
 
-    /** Depois de trocar a base de cartas, sem carregar de novo o leitor de texto. */
+    /** Depois de trocar a base de cartas, sem carregar de novo o leitor de texto. Trocam as duas, ou nenhuma. */
+    @Synchronized
     fun recarregar() {
-        motor = lerBase()
+        val novo = lerBase()
         leitor.recarregar(File(pasta, "assets"))
+        motor = novo
     }
 
+    /** A leitura e a conta saem da mesma base: `recarregar` espera. */
+    @Synchronized
     fun analisar(quadro: Mat): Conselho = analisar(leitor.ler(quadro))
 
     /** A parte depois da leitura, também para os testes com a leitura pronta. */
@@ -69,5 +79,6 @@ class Ajudante(
             assinatura = l.assinatura(), leitura = l, previsao = prev)
     }
 
+    @Synchronized
     override fun close() = leitor.close()
 }

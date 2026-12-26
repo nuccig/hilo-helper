@@ -7,9 +7,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
 import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
@@ -153,5 +159,74 @@ class AjudanteTest {
         comparaConselho("recarregado", rodada.getJSONObject("conselho"), ajudante.analisar(quadro), falhas)
         quadro.release()
         semFalhas(falhas)
+    }
+
+    /** Um pacote pequeno: a base inteira e uma imagem. */
+    private fun pacote(comBase: Boolean = true, comAssets: Boolean = true) = pastaNova("pacote").also {
+        if (comBase) File(Ouro.cartas, "cartas.json").copyTo(File(it, "cartas.json"))
+        if (comAssets) porUmaImagem(File(it, "assets"))
+    }
+
+    private fun falhaSemDeixarNadaAberto(pasta: File) {
+        val antes = Ocr.sessoes.get() to BancoDicas.abertos.get()
+        assertThrows(Exception::class.java) { Ajudante(Ouro.app, pasta) }
+        assertEquals(antes, Ocr.sessoes.get() to BancoDicas.abertos.get())
+    }
+
+    @Test
+    fun semCartasFechaOQueAbriu() = falhaSemDeixarNadaAberto(pacote(comBase = false))
+
+    @Test
+    fun semAssetsFalhaEFechaOQueAbriu() = falhaSemDeixarNadaAberto(pacote(comAssets = false))
+
+    @Test
+    fun baseEBancoTrocamJuntosOuNenhum() {
+        val pasta = pacote()
+        Ajudante(Ouro.app, pasta).use { a ->
+            val antes = a.motor
+            val assets = File(pasta, "assets")
+            assets.deleteRecursively()
+            File(assets, "tipos/x.png").mkdirs()                       // o banco lança no meio da carga
+            assertThrows(IOException::class.java) { a.recarregar() }
+            assertSame(antes, a.motor)
+            assets.deleteRecursively()                                  // sem imagens
+            assertThrows(IllegalArgumentException::class.java) { a.recarregar() }
+            assertSame(antes, a.motor)
+            porUmaImagem(assets)
+            a.recarregar()
+            assertNotSame(antes, a.motor)
+        }
+    }
+
+    @Test
+    fun recarregarEsperaAAnaliseInteira() {
+        val rodada = Ouro.grupo("rodadas").first()
+        Ajudante(Ouro.app, pacote()).use { a ->
+            val quadro = Ouro.imagem(rodada.getString("imagem"))
+            val trava = CountDownLatch(1)
+            a.leitor.fundo.submit { trava.await() }
+            try {
+                val analise = Corrida { a.analisar(quadro) }.parada()
+                val troca = Corrida { a.recarregar() }
+                troca.thread.join(8000)
+                // parada na porta do Ajudante: nem leu a base nova, nem chegou ao leitor
+                assertTrue("não esperou a análise", troca.thread.isAlive)
+                val onde = troca.thread.stackTrace.first()
+                assertEquals(Ajudante::class.java.name, onde.className)
+                trava.countDown()
+                analise.resultado()
+                troca.resultado()
+            } finally {
+                trava.countDown()
+                quadro.release()
+            }
+        }
+    }
+
+    @Test
+    fun fecharDuasVezesNaoLanca() {
+        val a = Ajudante(Ouro.app, pacote())
+        a.close()
+        a.close()
     }
 }

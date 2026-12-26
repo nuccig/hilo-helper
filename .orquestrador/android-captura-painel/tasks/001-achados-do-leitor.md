@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Os seis achados do PR #35 no leitor
-status: pending
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-003, AC-004, AC-005, AC-006]
 ears_pattern: WHEN/THEN
