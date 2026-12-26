@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Frases do Android nos 5 idiomas, conferidas pelo gate
-status: pending
+status: done
 depends_on: []
 covers: [AC-031]
 ears_pattern: AFTER/THEN
