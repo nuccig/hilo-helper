@@ -140,9 +140,10 @@ class CapturaService : Service() {
         fun capturar(menos: Long = -1): Pair<Mat, Long>? = synchronized(trava) {
             val imagem = ultima ?: return null
             val hora = imagem.timestamp
+            val areas = apagados                    // antes de `mudouEm`: áreas novas nunca passam com a hora antiga
             if (hora < mudouEm || hora == menos) return null
             convertidos++
-            Quadro.apagar(Quadro.deImagem(imagem), apagados) to hora
+            Quadro.apagar(Quadro.deImagem(imagem), areas) to hora
         }
 
         private fun soltarLeitor() {
@@ -190,7 +191,7 @@ class CapturaService : Service() {
 
     /** A ordem que o Android 14 exige: primeiro plano, projeção, retorno, um só VirtualDisplay. */
     private fun comecar(intent: Intent) {
-        startForeground(AVISO, aviso(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        startForeground(AVISO, aviso(lendo = true), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         @Suppress("DEPRECATION")
         val dados = intent.getParcelableExtra<Intent>(DADOS)!!
         val projecao = getSystemService(MediaProjectionManager::class.java)
@@ -198,7 +199,7 @@ class CapturaService : Service() {
         val nova = Sessao(projecao)
         sessao = nova
         projecao.registerCallback(nova.retorno, principal)
-        if (painel == null) criarPainel()
+        if (painel == null) criarPainel() else painel?.abrir()
         dizer("carregando")
         val area = telaInteira()
         nova.abrir(area.width(), area.height())
@@ -221,8 +222,8 @@ class CapturaService : Service() {
     }
 
     private fun mudou() {
+        mudouEm = System.nanoTime() + FOLGA_MS * 1_000_000      // antes de `apagados`: ver `capturar`
         apagados = painel?.retangulos().orEmpty()
-        mudouEm = System.nanoTime() + FOLGA_MS * 1_000_000
         principal.removeCallbacks(redesenhar)
         principal.postDelayed(redesenhar, FOLGA_MS)
     }
@@ -249,11 +250,18 @@ class CapturaService : Service() {
         Log.i(MARCA, "resposta: ${c.veredito}")
     }
 
-    /** O `onStop` do Android: sem captura e sem `Ajudante`, o painel fica para "Start again". */
-    private fun androidParou(qual: Sessao) {
-        if (sessao !== qual) return
+    /** Acaba a sessão e deixa o serviço e o painel. Falso: ela já tinha sido trocada ou encerrada. */
+    private fun soltar(qual: Sessao): Boolean {
+        if (sessao !== qual) return false
         sessao = null
         qual.encerrar()
+        avisar()
+        return true
+    }
+
+    /** O `onStop` do Android, ou a leitura que morreu: sem captura e sem `Ajudante`, o painel fica para "Start again". */
+    private fun androidParou(qual: Sessao) {
+        if (!soltar(qual)) return
         mostrado = null
         codigo = "parou"
         painel?.parou()
@@ -284,7 +292,7 @@ class CapturaService : Service() {
             } catch (e: Throwable) {
                 if (!minha.viva) return
                 Log.e(MARCA, "não carregou", e)
-                naTela { dizer("erro_carregar") }
+                principal.post { if (soltar(minha)) dizer("erro_carregar") }     // sem olhar `geracao`
                 return
             }
             feita = geracao
@@ -369,7 +377,7 @@ class CapturaService : Service() {
             // parou
         } catch (e: Throwable) {
             Log.e(MARCA, "a leitura morreu", e)
-            naTela { dizer("erro_leitura") }
+            principal.post { androidParou(minha) }
         } finally {
             ref?.release()
             ajudante?.close()
@@ -393,7 +401,7 @@ class CapturaService : Service() {
 
     private fun agora() = SystemClock.elapsedRealtime() / 1000.0
 
-    private fun aviso(): Notification {
+    private fun aviso(lendo: Boolean = sessao != null): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CANAL, t("android.servico.canal"), NotificationManager.IMPORTANCE_LOW)
         )
@@ -402,7 +410,7 @@ class CapturaService : Service() {
         )
         return Notification.Builder(this, CANAL)
             .setSmallIcon(R.drawable.aviso)
-            .setContentTitle(t("android.servico.titulo"))
+            .setContentTitle(t(if (lendo) "android.servico.titulo" else "android.parou.titulo"))
             .setOngoing(true)
             .setForegroundServiceBehavior31()
             .addAction(Notification.Action.Builder(null, t("android.servico.parar"), parar).build())

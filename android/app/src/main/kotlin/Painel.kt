@@ -177,6 +177,10 @@ class Painel(private val contexto: Context) {
         conselho = null
     }
 
+    fun abrir() {
+        if (!aberto) alternar()
+    }
+
     fun parou() {
         aberto = true                                    // "Start again" tem de estar à vista
         posicionar()

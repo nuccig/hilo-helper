@@ -2,6 +2,7 @@ package io.github.nuccig.hilohelper
 
 import android.accessibilityservice.AccessibilityService
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Rect
@@ -17,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.nuccig.hilohelper.Textos.t
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -179,6 +181,52 @@ class CapturaTest {
         val leitura = servico.linhaDeLeitura
         app.stopService(Intent(app, CapturaService::class.java))
         conferirQueNadaSobrou(painel, leitura)
+    }
+
+    private fun tituloDoAviso() =
+        avisos.activeNotifications.singleOrNull()?.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+
+    @Test
+    fun falha_ao_carregar_solta_a_captura_e_um_novo_pedido_volta_a_ler() {
+        // sem cartas o menu voltaria à primeira tela e baixaria outras: ele sai antes
+        instrumentacao.runOnMainSync { menu.finish() }
+        fun pedirSemMenu() = app.startActivity(Intent(app, PedirCaptura::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val cartas = File(app.filesDir, "dados/cartas.json")
+        val guardadas = File(app.filesDir, "cartas.guardadas")
+        assertTrue(cartas.renameTo(guardadas))
+        try {
+            pedirSemMenu()
+            esperarCaptura()
+            val servico = CapturaService.ativo!!
+            // a demonstração troca de rodada durante o carregamento
+            val antes = naTela { servico.codigo.also { servico.recomecar() } }
+            assertEquals("carregando", antes)
+            esperar("o erro de carregar", 90_000) { servico.codigo == "erro_carregar" }
+            instrumentacao.waitForIdleSync()
+            assertFalse("a sessão ficou ligada", CapturaService.lendo)
+            assertTrue(naTela { servico.painel!!.view.isAttachedToWindow })
+            esperar("a notificação de parado") { tituloDoAviso() == t("android.parou.titulo") }
+        } finally {
+            guardadas.renameTo(cartas)
+        }
+        pedirSemMenu()
+        esperarCaptura()
+        val servico = CapturaService.ativo!!
+        esperar("o leitor carregar", 90_000) { servico.codigo == "procurando" }
+        esperar("a notificação de leitura") { tituloDoAviso() == t("android.servico.titulo") }
+    }
+
+    @Test
+    fun start_reading_com_a_leitura_ligada_abre_o_painel_encolhido() {
+        val painel = ligar().painel!!
+        fun largura() = naTela { painel.view.width }
+        var area = Rect()
+        esperar("o painel na tela") { naTela { painel.retangulos() }.firstOrNull()?.also { area = it } != null }
+        val aberto = largura()
+        comando("input tap ${area.centerX()} ${area.centerY()}")
+        esperar("o painel encolher") { largura() < aberto / 2 }
+        pedir()
+        esperar("o painel abrir") { largura() == aberto }
     }
 
     /** Outra projeção toma o lugar da nossa: é o caminho do `onStop` do Android. */

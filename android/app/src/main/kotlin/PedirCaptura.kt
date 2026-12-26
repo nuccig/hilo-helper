@@ -21,6 +21,7 @@ class PedirCaptura : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) return               // o pedido já está na tela: o resultado chega aqui
         if (pedindo || CapturaService.lendo) {               // toque duplo, ou já está lendo
+            if (!pedindo) CapturaService.ativo?.painel?.abrir()
             finish()
             return
         }
