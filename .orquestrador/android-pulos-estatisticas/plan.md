@@ -1,6 +1,6 @@
 ---
 title: Android skips, run summary, stats, guide, what's new and new cards - technical plan
-status: draft
+status: approved
 spec: spec.md
 created: 2026-12-26
 ---
