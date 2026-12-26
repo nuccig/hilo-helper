@@ -44,13 +44,13 @@ A ordem da tela decide se a certeza falsa aparece. As duas ordens dão um result
 
 ## Acceptance criteria
 
-- [ ] **AC-001** — **GIVEN** duas leituras do mesmo campo com valores e confianças diferentes **WHEN** `analisar` roda
+- [x] **AC-001** — **GIVEN** duas leituras do mesmo campo com valores e confianças diferentes **WHEN** `analisar` roda
       **THEN** a conta usa a de maior confiança, com as alternativas dela, em qualquer ordem da tela.
-- [ ] **AC-002** — **GIVEN** um campo repetido e nenhuma carta que bate com as dicas **WHEN** o descarte começa **THEN** o
+- [x] **AC-002** — **GIVEN** um campo repetido e nenhuma carta que bate com as dicas **WHEN** o descarte começa **THEN** o
       campo entra na ordem com a confiança da leitura usada. Uma dica de confiança menor sai antes dele.
-- [ ] **AC-003** — **GIVEN** uma leitura sem campo repetido **WHEN** `analisar` roda **THEN** o resultado é o de hoje.
-- [ ] **AC-004** — **WHEN** um campo se repete **THEN** nenhum aviso novo aparece, e `hol/idiomas/` não muda.
-- [ ] **AC-005** — **WHEN** `python -m hol.testes --completo` roda **THEN** ele prova AC-001 e AC-002, e falha sem a
+- [x] **AC-003** — **GIVEN** uma leitura sem campo repetido **WHEN** `analisar` roda **THEN** o resultado é o de hoje.
+- [x] **AC-004** — **WHEN** um campo se repete **THEN** nenhum aviso novo aparece, e `hol/idiomas/` não muda.
+- [x] **AC-005** — **WHEN** `python -m hol.testes --completo` roda **THEN** ele prova AC-001 e AC-002, e falha sem a
       correção.
 
 ## Decisões anteriores (não reabrir)
