@@ -685,7 +685,7 @@ def testar_leitura():
 
     def aconselhar(stat, atual, dicas):
         L = Leitura(ok=True, stat=stat, atual=atual, nome="Richards", ovr=80, pos=real["pos"], largura=592,
-                    dicas=[Dica(c, v, 0.9, (0, 0, 1)) for c, v in dicas])
+                    dicas=[d if isinstance(d, Dica) else Dica(*d, 0.9, (0, 0, 1)) for d in dicas])
         aj.leitor = SimpleNamespace(ler=lambda _: L)
         return aj.analisar(None)
 
@@ -707,6 +707,26 @@ def testar_leitura():
     rep = M.prever("phy", 78, {"clube": -1, "liga": -1, "nacao": -1},
                    ordem_descarte=["clube", "liga", "clube", "nacao"])
     assert rep.ignoradas == ["clube", "liga", "nacao"] and not rep.usadas, rep
+
+    # Campo lido duas vezes: vale a leitura de maior confiança, em qualquer ordem da tela.
+    def lida(campo, valor, conf, alt=()):
+        return Dica(campo, valor, conf, (0, 0, 1), None, list(alt))
+
+    forte, fraca, lw = lida("clube", 21, 0.95), lida("clube", 1, 0.51), lida("posicao", "LW", 0.90)
+    liga = lida("liga", -1, 0.70)
+    for par in ([forte, fraca], [fraca, forte]):
+        dupla = aconselhar("phy", 78, [*par, lw])
+        assert (dupla.veredito, dupla.certeza, dupla.previsao.usadas.get("clube"), dupla.avisos) == \
+            ("PULAR", False, 21, [("aviso.ignoradas", {"campos": ["posicao"]})]), dupla
+        # o campo entra na ordem de descarte com a confiança da leitura usada: a liga, mais fraca, sai sozinha
+        ordem = aconselhar("phy", 78, [par[0], liga, par[1]]).previsao
+        assert (ordem.ignoradas, ordem.usadas) == (["liga"], {"clube": 21}), ordem
+        # as alternativas são as da leitura usada
+        alt = [lida("clube", d.valor, d.conf, [243 if d.conf > 0.9 else 5]) for d in par]
+        so = aconselhar("phy", 78, alt)
+        assert (so.previsao.usadas, so.avisos) == ({"clube": [21, 243]}, []), so     # repetido não avisa nada
+    empate = aconselhar("phy", 78, [forte, lida("clube", 1, 0.95)])
+    assert empate.previsao.usadas == {"clube": 1}, "confianças iguais: vale a última da tela"
     parelho = min((aconselhar("phy", v, [("posicao", "CM")]) for v in range(50, 95)), key=lambda c: c.confianca)
     assert parelho.confianca < 0.60
     favorito = max((aconselhar("phy", v, [("posicao", "CM")]) for v in range(30, 99)),

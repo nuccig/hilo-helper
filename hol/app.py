@@ -136,8 +136,12 @@ class Ajudante:
             return Conselho(status="sem_numero", leitura=L)
 
         reconhecidas = [d for d in L.dicas if d.campo != "desconhecida"]
-        dicas = {d.campo: ([d.valor] + d.alternativas if d.alternativas else d.valor) for d in reconhecidas}
-        ordem = [d.campo for d in sorted(reconhecidas, key=lambda d: d.conf)]
+        usar = {}                                   # campo lido duas vezes: vale a leitura mais confiável
+        for d in reconhecidas:
+            if d.campo not in usar or d.conf >= usar[d.campo].conf:     # empate: a última da tela
+                usar[d.campo] = d
+        dicas = {c: ([d.valor] + d.alternativas if d.alternativas else d.valor) for c, d in usar.items()}
+        ordem = [d.campo for d in sorted(usar.values(), key=lambda d: d.conf)]
         prev = self.motor.prever(L.stat, int(atual), dicas, ordem_descarte=ordem,
                                  excluir_id=carta["id"] if carta else None)
 
