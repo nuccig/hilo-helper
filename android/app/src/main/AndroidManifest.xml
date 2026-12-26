@@ -24,6 +24,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".Demo"
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <!-- Sem afinidade: o "Start again" do painel não traz o menu para a frente do jogo. -->
         <activity
             android:name=".PedirCaptura"

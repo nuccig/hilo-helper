@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 TelaMenu(
                     aoComecar = ::comecar,
-                    aoVerDemo = ::conferirAntes,
+                    aoVerDemo = ::verDemo,
                     aoEscolherIdioma = { Textos.usar(this, it) },
                     aoPagarCafe = { navegar(BuildConfig.BMC_URL) },
                     aoRelatar = { navegar(Ajuda.urlIssue()) },
@@ -132,15 +132,14 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun comecar() {
-        conferirAntes()
-        if (situacao.pronto) startActivity(Intent(this, PedirCaptura::class.java))
-    }
+    private fun comecar() = abrirSePronto(PedirCaptura::class.java)
 
-    /* A demonstração ainda não faz nada além de conferir: Demo é da task 006. */
-    private fun conferirAntes() {
+    private fun verDemo() = abrirSePronto(Demo::class.java)
+
+    /** Uma permissão pode ter saído desde a última vez: aí volta à primeira tela. */
+    private fun abrirSePronto(tela: Class<*>) {
         conferir()
-        if (!situacao.pronto) primeira = true
+        if (situacao.pronto) startActivity(Intent(this, tela)) else primeira = true
     }
 
     private fun permitirSobrepor() =

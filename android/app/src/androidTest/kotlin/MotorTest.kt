@@ -29,6 +29,13 @@ class MotorTest {
     }
 
     @Test
+    fun campoRepetidoNaOrdemEntraUmaVez() {
+        val p = motor.prever("phy", 78, mapOf("clube" to -1, "liga" to -1, "nacao" to -1), listOf("clube", "liga", "clube", "nacao"))
+        assertEquals(listOf("clube", "liga", "nacao"), p.ignoradas)
+        assertTrue(p.usadas.isEmpty())
+    }
+
+    @Test
     fun preverComoNoPc() {
         val falhas = mutableListOf<String>()
         val cobertos = mutableSetOf<String>()

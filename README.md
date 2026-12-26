@@ -126,7 +126,19 @@ To preview the site: `copy projeto.json site\` and `python -m http.server -d sit
 
 ### Android (experimental)
 
-`android/` holds the reading and the math in Kotlin, with no screen yet. The PC app is the reference: `android/preparar.py`
+`android/` is an app for Android 11 or newer that reads the game on the phone itself and shows the answer in a floating
+panel on top of it. There is no APK to download yet: you build it here. Today it:
+
+- asks to display over other apps and for notifications, and downloads the cards on the first run;
+- reads the screen after you accept Android's capture prompt, which comes every time, and stops from the panel or the
+  notification;
+- has a demo with three made-up rounds (Higher, Lower and Skip), read through the real capture, so you can try it without
+  the game;
+- speaks the same five languages as the PC app.
+
+It never taps the game and never saves your screen. End of run, stats and the guide are not there yet.
+
+The PC app is the reference for the reading and the math: `android/preparar.py`
 runs it and writes the models, the card package and the expected results to `android/gerado/` (not in git), and the tests
 on an emulator compare. A change in `hol/` that is not ported turns the Android job red. It never blocks the Windows release.
 
@@ -138,6 +150,11 @@ in `dados/`. From the repository root, in Git Bash:
 cd android && ./gradlew assembleDebug --console=plain                  # build
 cd android && ./gradlew connectedDebugAndroidTest --console=plain      # test on the emulator
 ```
+
+To try the app on the emulator, run `cd android && ./gradlew installDebug`, open HiLo Helper, allow what it asks and tap
+**Demo**. The tests that tap Android's own capture prompt are skipped unless you add
+`-Pandroid.testInstrumentationRunnerArguments.pedidoReal=true`. Run the emulator tests on a Pixel 7 profile
+(1080 x 2400), the size the screens were drawn for.
 
 ### Links (`projeto.json`)
 

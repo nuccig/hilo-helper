@@ -22,6 +22,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.Display
@@ -58,6 +59,15 @@ class CapturaService : Service() {
 
     @Volatile
     internal var codigo = ""
+        private set
+
+    /** Muda a cada `recomecar`: o que foi lido antes não vale mais. */
+    @Volatile
+    private var geracao = 0
+
+    /** Quadros convertidos desde o início, para o teste. */
+    @Volatile
+    internal var convertidos = 0
         private set
 
     private val redesenhar = Runnable { painel?.redesenhar() }
@@ -125,11 +135,14 @@ class CapturaService : Service() {
             }
         }
 
-        /** O último quadro, já em BGR e com o painel em preto, e a hora dele. Nulo: não há quadro que valha. */
-        fun capturar(): Pair<Mat, Long>? = synchronized(trava) {
+        /** O último quadro, já em BGR e com o painel em preto, e a hora dele. Nulo: não há quadro que valha,
+         *  ou é o da hora `menos`, que não vale a pena converter de novo. */
+        fun capturar(menos: Long = -1): Pair<Mat, Long>? = synchronized(trava) {
             val imagem = ultima ?: return null
             val hora = imagem.timestamp
-            if (hora < mudouEm) null else Quadro.apagar(Quadro.deImagem(imagem), apagados) to hora
+            if (hora < mudouEm || hora == menos) return null
+            convertidos++
+            Quadro.apagar(Quadro.deImagem(imagem), apagados) to hora
         }
 
         private fun soltarLeitor() {
@@ -214,6 +227,14 @@ class CapturaService : Service() {
         principal.postDelayed(redesenhar, FOLGA_MS)
     }
 
+    /** O `cap is not fonte` de `Laco.run`: a demonstração trocou de rodada. A resposta sai já e a leitura volta do zero. */
+    internal fun recomecar() {
+        if (sessao == null) return
+        geracao++
+        mudou()                                          // nenhum quadro anterior vale
+        if (codigo != "carregando" && codigo != "erro_carregar") dizer("procurando")
+    }
+
     private fun dizer(status: String) {
         mostrado = null
         codigo = status
@@ -249,8 +270,10 @@ class CapturaService : Service() {
 
     /** `Laco.run` (hol/app.py). Roda na thread "leitura"; a tela só muda pela thread principal. */
     private fun ler(minha: Sessao) {
+        var feita = geracao
         fun naTela(fazer: () -> Unit) {
-            principal.post { if (sessao === minha) fazer() }
+            val de = feita
+            principal.post { if (sessao === minha && (de == geracao)) fazer() }
         }
         var ajudante: Ajudante? = null
         var ref: Mat? = null
@@ -264,7 +287,10 @@ class CapturaService : Service() {
                 naTela { dizer("erro_carregar") }
                 return
             }
+            feita = geracao
             naTela { dizer("procurando") }
+            val energia = getSystemService(PowerManager::class.java)
+            var vista = -1L                             // a hora do último quadro convertido
             var firme = Firme()
             var mostrada: Conselho? = null
             var ultimoStatus: String? = null
@@ -276,11 +302,24 @@ class CapturaService : Service() {
                 }
             }
             while (minha.viva) {
-                val quadro = if (painel?.arrastando == true) null else minha.capturar()?.first
-                if (quadro == null) {
+                if (feita != geracao) {
+                    feita = geracao
+                    ref?.release()
+                    ref = null
+                    firme = Firme()
+                    mostrada = null
+                    ultimoStatus = null
+                    relerEm = 0.0
+                }
+                // tela apagada: não há o que ler
+                val novo = if (painel?.arrastando == true || !energia.isInteractive) null
+                else minha.capturar(if (agora() < relerEm) vista else -1)
+                if (novo == null) {
                     Thread.sleep(INTERVALO_MS)
                     continue
                 }
+                val quadro = novo.first
+                vista = novo.second
                 val mini = miniatura(quadro)
                 if (ref != null && diferenca(mini, ref) < 1.2 && agora() < relerEm) {
                     mini.release()
@@ -307,6 +346,7 @@ class CapturaService : Service() {
                 } finally {
                     quadro.release()
                 }
+                if (feita != geracao) continue              // trocou a rodada no meio da leitura
                 if (c.pronto) {
                     val vale = firme.ler(c, t0, parada)
                     relerEm = firme.reler(agora())
@@ -361,7 +401,7 @@ class CapturaService : Service() {
             this, 0, Intent(this, CapturaService::class.java).setAction(PARAR), PendingIntent.FLAG_IMMUTABLE,
         )
         return Notification.Builder(this, CANAL)
-            .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setSmallIcon(R.drawable.aviso)
             .setContentTitle(t("android.servico.titulo"))
             .setOngoing(true)
             .setForegroundServiceBehavior31()

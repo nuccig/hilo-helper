@@ -35,7 +35,7 @@ Esta run faz o primeiro app Android que responde uma rodada.
   A frase que manda usar ou arriscar um pulo entra: ela só usa a leitura e faz parte do painel aprovado.
 - APK assinado, `versionCode`, atualização do app, site e formulário de bug com Android (#24).
 - Faixa de avisos do PC. O painel aprovado não tem lugar para ela.
-- Correção do campo repetido em `Motor.kt` (#38). Celular deitado, tablet e aparelho real.
+- (Emenda de 2026-12-26: a correção do campo repetido em `Motor.kt` entrou, porque o PR #39 a trouxe para a base.) Celular deitado, tablet e aparelho real.
 - Mudança no comportamento do app do PC.
 
 ## Acceptance criteria

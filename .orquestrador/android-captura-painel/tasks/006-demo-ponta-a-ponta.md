@@ -1,7 +1,7 @@
 ---
 id: 006
 title: Demonstração e o teste de ponta a ponta
-status: pending
+status: done
 depends_on: [005]
 covers: [AC-020, AC-032]
 ears_pattern: WHEN/THEN

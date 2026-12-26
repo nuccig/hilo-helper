@@ -132,7 +132,7 @@ class Motor(cartas: File, pesos: Map<String, Double> = emptyMap()) {
 
         val ignoradas = mutableListOf<String>()
         val ordem = ordemDescarte.orEmpty()
-        val fila = ArrayDeque(ordem.filter { it in usadas } + usadas.keys.filter { it !in ordem })
+        val fila = ArrayDeque(ordem.filter { it in usadas }.distinct() + usadas.keys.filter { it !in ordem })
         var possiveis: BooleanArray           // todas as que batem com as dicas, empates inclusive
         var m: BooleanArray
         while (true) {
