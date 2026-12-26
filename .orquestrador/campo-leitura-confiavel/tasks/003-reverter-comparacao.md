@@ -1,7 +1,7 @@
 ---
 id: 003
 title: Firme volta a comparar todas as leituras
-status: todo
+status: done
 depends_on: [002]
 covers: [AC-006, AC-007, AC-008]
 created: 2026-12-26
@@ -48,6 +48,6 @@ O resultado deve ter menos código que o de agora em `hol/app.py`. Não toque em
 
 ## Done when
 
-- [ ] Vermelho sem o fix, verde com ele, os dois citados.
-- [ ] Gate com exit 0.
-- [ ] Só os dois arquivos do escopo mudaram.
+- [x] Vermelho sem o fix, verde com ele, os dois citados.
+- [x] Gate com exit 0.
+- [x] Só os dois arquivos do escopo mudaram.
