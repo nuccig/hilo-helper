@@ -1,0 +1,15 @@
+verify 003 — 2026-12-27 11:45 — código em 3578c21, depois do fix 2 (revert). Substitui o verify 002.
+
+.venv/Scripts/python -m hol.testes --completo   exit 0   "tudo certo"
+git diff --quiet 1e1730b -- hol/app.py          exit 0   (o código é o do verify 001)
+
+Comparação com o Firme de origin/main, mesma semente: resultado igual ao do verify 001.
+  sem campo repetido: 192.000 leituras, todas iguais
+  com campo repetido: 171.484 iguais; 18.064 só a nova; 2.112 só a main; 340 com respostas diferentes
+  rodadas respondidas pela main e não pela nova: 0. Pela nova e não pela main: 547. Por nenhuma: 296.
+  vezes em que uma resposta foi apagada: main 9.111, nova 9.109
+
+Pulo (clube=1, liga, posicao; um quadro com clube=1 e clube=21 fraco; depois só clube=21, liga, posicao):
+  a resposta antiga some e sai a nova. Caso em testar_firme: vermelho com a regra da task 002, verde sem ela.
+
+AC-001 a AC-008: a tabela do verify 001 continua a valer, com o mesmo código e os mesmos casos, verdes neste gate.

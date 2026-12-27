@@ -306,6 +306,45 @@ def testar_firme():
     c, r = ler(f, 1.3, clube(1, 0.60), clube(21, 0.59), cb)
     assert r is c, "passado o prazo, sai uma resposta"
 
+    # Issue #45: a leitura mais fraca de um campo repetido pisca e a leitura usada é a mesma.
+    tempos = (0.0, 0.3, 0.6, 0.9, 1.3, 1.6, 1.9, 2.2)        # o prazo de 1,2 s vence em 1.3
+    pisca = lambda i: [clube(21, 0.55)] * (i % 2)            # AC-001: some e volta
+    muda = lambda i: [clube(21 + i, 0.55)]                   # AC-002: muda de valor
+    for fraca in (pisca, muda):
+        for parada in (False, True):
+            f, r = Firme(), []
+            for i, t in enumerate(tempos):
+                r.append(f.ler(ler(Firme(), 0.0, clube(1, 0.9), *fraca(i), cb)[0], t, parada))
+            assert r[:4] == [None] * 4 and r[4] is not None and all(x is r[4] for x in r[5:])
+
+    def nacao(valor, conf, outra):                           # AC-003: a mesma dúvida em ordem inversa
+        return Dica("nacao", valor, conf, (0, 0, 1), None, [outra])
+    f = Firme()
+    ler(f, 0.0, nacao(18, 0.60, 215), nacao(215, 0.55, 18), cb)
+    c, r = ler(f, 1.3, nacao(18, 0.60, 215), nacao(215, 0.55, 18), cb)
+    assert r is c
+    assert ler(f, 2.0, nacao(18, 0.55, 215), nacao(215, 0.60, 18), cb)[1] is c, "as confianças se inverteram"
+    assert ler(f, 2.5, nacao(18, 0.55, 215), nacao(215, 0.60, 18))[1] is c, "e outra dica saiu da tela"
+
+    f = Firme()                                              # AC-004: leitura nova e mais fraca não apaga a resposta
+    ler(f, 0.0, clube(1, 0.9), cb)
+    c, r = ler(f, 1.3, clube(1, 0.9), cb)
+    assert r is c
+    assert ler(f, 2.0, clube(1, 0.9), clube(21, 0.55), cb)[1] is c
+
+    f = Firme()                                              # AC-005: a mais forte pisca: a mais fraca não responde
+    for i, t in enumerate((0.0, 0.3, 0.6, 0.9, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8, 3.0)):
+        assert ler(f, t, clube(1, 0.60), *[clube(21, 0.90)] * (i % 2), cb)[1] is None
+
+    f = Firme()                                              # depois de um pulo, um quadro com os dois clubes não prende a resposta
+    ler(f, 0.0, clube(1, 0.9), liga, cb)
+    c, r = ler(f, 1.3, clube(1, 0.9), liga, cb)
+    assert r is c
+    assert ler(f, 2.0, clube(1, 0.9), clube(21, 0.55), liga, cb)[1] is c
+    assert ler(f, 2.5, clube(21, 0.95), liga, cb)[1] is None, "o clube antigo saiu: a resposta da carta anterior some"
+    c, r = ler(f, 3.0, clube(21, 0.95), liga, cb)
+    assert r is c
+
 
 def testar_circulos():
     """Aba NEXT CARD desenhada com o painel SKIPS dois passos acima, como no iPhone 13 Pro Max."""

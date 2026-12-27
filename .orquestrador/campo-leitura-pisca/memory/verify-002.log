@@ -1,0 +1,13 @@
+verify 002 — 2026-12-27 11:40 — código em 7027a79, depois do fix 1
+
+.venv/Scripts/python -m hol.testes --completo   exit 0   "tudo certo"
+
+Mesma comparação do verify 001, mesma semente:
+  sem campo repetido: 192.000 leituras, todas iguais (AC-006)
+  com campo repetido: 170.206 iguais; 19.767 só a nova responde; 1.577 só a main responde; 450 com respostas diferentes
+  rodadas respondidas pela main e não pela nova: 0. Pela nova e não pela main: 547. Por nenhuma: 296.
+  vezes em que uma resposta foi apagada: main 9.111, nova 8.574
+
+Achado 1: vermelho sem o fix ("a posição saiu; os dois clubes seguem na tela"), verde com ele.
+Pulo com clube novo, mais fraco: a resposta continua a reabrir, como na main.
+AC-001 a AC-005, AC-007 e AC-008: os mesmos casos do verify 001, verdes neste gate. Nenhum teste antigo mudou.
