@@ -1,0 +1,51 @@
+# verify-001 — android-rotacao-captura — 2026-12-27
+
+Base: app de 10071ce. Conserto: 9db44dc. AVD `hilo`, Android 15 (API 35), 4 núcleos.
+"Carga" = 8 laços ocupados dentro do emulador. "Presa" = a última escala que o Android aplicou na rotação ficou em 0,45 (logcat, WM_DEBUG_CONTENT_RECORDING).
+
+## Gate do PC em 9db44dc
+.venv/Scripts/python -m hol.testes --completo -> exit 0, "tudo certo"
+
+## Pausa de 200 ms no meio da troca (sonda descartável, rotações certas)
+ordem da base                        0 de 10
+só a superfície antes do resize      1 de 40 (escala 1,0, sem quadro)
+só o leitor publicado antes          0 de 6
+as duas, protótipo                  40 de 40
+código final                        40 de 40
+
+## Sem pausa (sonda, rotações erradas)
+base          sem carga: 1/30, 0/40, 1/40   com carga: 2/30, 1/40   total 5/180, todas presas
+protótipos    ordem só: 0/80   ordem e leitor: 0/80
+código final  sem carga: 0/40   com carga: 0/40
+caminho do Android 11 a 13 (onConfigurationChanged) forçado na API 35, com carga: base 0/40, final 0/40
+
+## DemoTest.girarEVoltarDaUmaRespostaNova, com carga
+base      60 execuções, 6 falhas; 11 de 120 rotações presas
+conserto  60 execuções, 0 falhas;  0 de 120 rotações presas
+(uma rotação presa nem sempre derruba o teste: ao deitar, ele só confere o tamanho do quadro)
+
+Descartadas e refeitas: 15 execuções da base (37 e 47 a 60) que não chegaram a girar. Da 47 em diante um aviso
+"Launcher isn't responding", causado pela carga, cobria a tela; a 37 parou antes de girar, sem aviso no log. Regra para os dois lados: sem rotação, a
+execução não vale. Depois disso os avisos de erro ficaram ocultos (`hide_error_dialogs`), e 15 pares foram alternados.
+Também descartado: um bloco de sondas feito com o aviso na tela.
+
+## CI, job emulator, mesmo commit 9db44dc, run 52133231334, 11 tentativas
+1 2 3 4 5 7 9 11   verdes, 150 testes, 0 falhas
+6                  vermelha: EstatisticasTest, "performMeasureAndLayout called during measure layout"; o teste de rotação passou
+8                  cancelada pelo limite de 40 min: 16 testes falharam; o de rotação parou em 'esperei "Demo" na tela', antes de girar
+10                 não compilou: Maven respondeu 429
+Teste de rotação: 9 execuções chegaram a girar, 9 passaram. Antes do conserto: 4 falhas em 10 (#46).
+
+## Suíte inteira no emulador, 9db44dc, sem carga, pedidoReal=true
+am instrument (as mesmas classes de connectedDebugAndroidTest): OK (150 tests), 623 s, 0 falhas
+
+| AC | Status | Evidência |
+| --- | --- | --- |
+| AC-001 | auto-verified, deitar | sonda final 0/20 sem carga e 0/20 com carga; teste 0/60 presas |
+| AC-001 | auto-verified, levantar | sonda final 0/20 sem carga e 0/20 com carga; teste 0/60 presas |
+| AC-002 | auto-verified | 40 de 40 com a pausa, código final |
+| AC-003 | auto-verified | 0 falhas em 60; base 6 em 60 |
+| AC-004 | auto-verified | leitura: `finally` fecha o velho; `stopSelf` leva a `encerrar`, que fecha o novo |
+| AC-005 | auto-verified | 150 testes no emulador; CI acima; nenhum arquivo de teste no diff |
+
+Emulador no fim: app e teste removidos, log do WM desligado, `hide_error_dialogs` apagado (era nulo), rotação automática ligada.

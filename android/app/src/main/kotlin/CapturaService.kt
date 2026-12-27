@@ -135,11 +135,18 @@ class CapturaService : Service() {
             if (!viva || w <= 0 || h <= 0 || w == largura && h == altura) return
             try {
                 val novo = novoLeitor(w, h)
-                vd.resize(w, h, resources.configuration.densityDpi)
-                vd.surface = novo.surface
-                synchronized(trava) {
-                    soltarLeitor()
-                    leitor = novo
+                // O `resize` calcula a escala pela superfície: ela troca antes. E quadro que chega antes de
+                // `leitor` trocar se perde.
+                val velho = synchronized(trava) {
+                    ultima?.close()
+                    ultima = null
+                    leitor.also { leitor = novo }
+                }
+                try {
+                    vd.surface = novo.surface
+                    vd.resize(w, h, resources.configuration.densityDpi)
+                } finally {
+                    velho?.close()
                 }
                 largura = w
                 altura = h
