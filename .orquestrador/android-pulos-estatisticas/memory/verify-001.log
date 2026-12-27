@@ -1,0 +1,39 @@
+# verify-001 — código em 5c4510d
+
+## Gate
+`hol.testes --completo`: exit 0, 21,2 s. Resumo em ~/.claude/gate/5c4510dc766927ea1e9e84e7ebd90df389c3ba04/summary.json.
+
+## Testes instrumentados
+- AVD `hilo` (API 35), suíte inteira, `pedidoReal=true`: 134 testes, 0 falhas, 1 pulado (`capturas_de_cada_estado`, só com `capturas=true`). 0 FATAL, 0 WindowLeaked. 10m33s.
+- AVD temporário `hilo23api30` (Android 11), 11 classes, sem `pedidoReal`: 79 testes, 1 falha, 5 pulados. 0 FATAL, 0 WindowLeaked.
+  - Falha: `fechar_no_meio_do_arraste_tira_o_x`, AssertionError em PainelTest.kt:326 (`evento`). O Android 11 recusa o toque injetado depois de a janela fechar. Defeito do teste, já visto na #22 (verify-003).
+  - Pulados: 3 `pedido_real_*`; `nasce_inteiro…` (só mede 1080x2400); `capturas_de_cada_estado`.
+- Antes disso, uma execução parou em 77/134: o emulador `hilo` foi fechado às 21:27. Religado a frio, suíte repetida inteira.
+
+## À mão, no `hilo`
+- Por cima, 1.3.0 → 1.4.0 (`adb install -r`; VERSAO trocada só para compilar o APK, não commitada): md5 de runs.csv, cards.json e cartas.json iguais; idioma pt e guia já visto mantidos; novidades abriram uma vez.
+- Primeira vez: "Continue" abriu o guia; Voltar caiu no menu. Cartas baixadas do servidor real (21308).
+- Duas runs reais no jogo. Run 1: RESULTS 1, recorde 49, 5 pontos. Run 2: 7, 49, 140. O cartão e o histórico têm os mesmos números. Nenhum gasto: L só subiu, MF igual. Não havia pulo para usar.
+- "Your stats" abriu sobre o jogo, Voltar devolveu o jogo, a leitura seguiu. O ponto encolhido ficou na cor do fim.
+- Lista de arquivos do app igual antes e depois; só runs.csv mudou; nada em /sdcard.
+- Menu, estatísticas, novidades e guia 1-3 olhados nos 5 idiomas.
+
+## AC → evidência
+| AC | Evidência |
+| --- | --- |
+| 001-005 | RunsTest e CapturaTest; 002 e 004 também com as runs reais / Start again |
+| 006 | testes do painel e do motor, sem regressão. O conselho com pulo não foi visto no jogo real |
+| 007, 008, 010, 012 | PainelTest, PainelJanelaTest (5 idiomas, 412 e 360 dp); capturas; run real |
+| 009, 011, 013 | run real no `hilo`; `your_stats_abre_sobre_o_que_estava_na_frente…` |
+| 014-018 | EstatisticasTest; capturas nos 5 idiomas |
+| 019-024 | GuiaTest; 024 também à mão |
+| 025-027, 040 | NovidadesTest, NovidadesAbremTest; 025 e 036 também à mão. O gate confere as frases |
+| 028 | parcial: vale quando a Activity é criada; com o app vivo não busca (achado 2) |
+| 029, 031, 032 | CartasTest |
+| 030 | parcial: a base troca sem parar; a resposta velha fica durante a recarga (achado 1) e a demonstração pode cair (achado 3) |
+| 033, 034 | CapturaTest na API 30 e na 35 |
+| 035 | TelasTest e capturas |
+| 036 | instalação por cima, à mão |
+| 037 | gate e medidas nos testes de tela |
+| 038 | fecha com o body do PR |
+| 039 | lista de arquivos antes e depois da run real |

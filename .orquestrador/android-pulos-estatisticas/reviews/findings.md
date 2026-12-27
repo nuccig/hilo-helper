@@ -1,0 +1,20 @@
+# Code-review — android-pulos-estatisticas
+
+## Rodada 1 — `xhigh origin/fase/27-android...HEAD` (5c4510d)
+
+| # | Severidade | Local | Achado | Decisão |
+| --- | --- | --- | --- | --- |
+| 1 | important | CapturaService.kt:357 | Durante a recarga das cartas (segundos) o painel mantém a resposta da base velha | fix: quebra AC-030 |
+| 2 | important | MainActivity.kt:89 | Reabrir o app com a Activity viva (Voltar no Android 12+) não busca cartas novas | fix: quebra AC-028 |
+| 3 | important | Demo.kt:134 | Abrir a demonstração entre os dois renames da troca derruba o app | fix: queda, "sem cair" da AC-030 |
+| 4 | important | Cartas.kt:57 | Pacote que instala mas o motor não carrega troca a base boa | PR: mesma conferência do PC; pede pacote ruim publicado; o pacote seguinte conserta |
+| 5 | important | Cartas.kt:60 | Processo morto entre os renames deixa a base só em `dados.velho` | PR: mesmo desenho do PC; a primeira tela baixa de novo; o histórico não fica nessa pasta |
+| 6 | nit | Guia.kt:125 | Sem painel de treino se o painel real sai no passo 3 | PR |
+| 7 | nit | hol/idiomas | "Start" é o rótulo do Android 14+; antes é "Start now" | PR |
+| 8 | nit | Guia.kt:174 | Seta do topo e "Back" têm o mesmo nome no TalkBack | PR |
+| 9 | nit | android.yml:9 | `projeto.json` não dispara o build do Android | PR |
+
+`MainActivity.conferir` também lê a pasta sem trava. Efeito: a primeira tela pode piscar, sem queda. Travar ali prenderia a thread da tela durante a recarga. Vai para o PR com o 3.
+
+## Achado do controller
+| 10 | nit | painel em RESULTS | O painel aberto cobre o CONTINUE do jogo; um toque o encolhe | PR: a posição inicial já cobria essa área |
