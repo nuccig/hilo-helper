@@ -86,6 +86,17 @@ private val PIORES: List<Pair<String, Conselho>> = listOf(
     "todas" to conselho("ABAIXO", n = 12345, acima = 0, dicas = CINCO_DICAS),
 )
 
+/** Os cartões de fim: o bom, o comum, o sem recorde lido e os maiores números. */
+private val FINS = listOf(
+    "fim_bom" to Fim(64, 1_240, recorde = 81),
+    "fim_comum" to Fim(12, 180, recorde = 81),
+    "fim_sem_recorde" to Fim(7, 90),
+    "fim_recorde_novo" to Fim(999, 9_999_999, recorde = 999, novoRecorde = true),
+    "fim_maiores" to Fim(999, 9_999_999, recorde = 999),
+    "fim_sufoco" to Fim(120, 9_999_999, recorde = 120, sufoco = 0.12),
+    "fim_longe" to Fim(1, 10, recorde = 999),
+)
+
 private val CODIGOS = listOf(
     "carregando", "baixando_cartas", "sem_cartas", "erro_carregar", "procurando", "revelando", "sem_pergunta",
     "lendo_dicas", "sem_numero", "janela_pequena", "erro_captura", "erro_leitura",
@@ -105,7 +116,9 @@ class PainelTest {
 
     private var quadro by mutableStateOf<Triple<Conselho?, String, Int>>(Triple(null, "procurando", 411))
     private var aberto by mutableStateOf(true)
+    private var fim by mutableStateOf<Fim?>(null)
     private var recomecos = 0
+    private var estatisticas = 0
 
     @After
     fun voltar() = Textos.usar(Ouro.app, anterior)
@@ -115,7 +128,7 @@ class PainelTest {
         DeviceConfigurationOverride(
             DeviceConfigurationOverride.ForcedSize(DpSize(largura.dp, 800.dp)) then DeviceConfigurationOverride.FontScale(fonte)
         ) {
-            ConteudoDoPainel(c, codigo, aberto, largura, { recomecos++ }, { aberto = !aberto })
+            ConteudoDoPainel(c, codigo, aberto, largura, { recomecos++ }, { aberto = !aberto }, fim) { estatisticas++ }
         }
     }
 
@@ -156,8 +169,12 @@ class PainelTest {
             val faixa = if (largura < 390) 131.dp else 150.dp
             val casos = ESTADOS.map { (nome, c) -> Triple(nome, c, if (nome == "stopped") "parou" else "procurando") } +
                 PIORES.map { (nome, c) -> Triple(nome, c, "procurando") } + CODIGOS.map { Triple(it, null, it) }
-            for ((nome, c, codigo) in casos) {
-                regra.runOnIdle { Textos.usar(Ouro.app, idioma); quadro = Triple(c, codigo, largura) }
+            for ((nome, c, codigo) in casos + FINS.map { Triple(it.first, null, "procurando") }) {
+                regra.runOnIdle {
+                    Textos.usar(Ouro.app, idioma)
+                    quadro = Triple(c, codigo, largura)
+                    fim = FINS.toMap()[nome]
+                }
                 val onde = "$idioma $largura $nome"
                 defeitos += cortados(onde).map { "$onde cortado: $it" }
                 val caixa = regra.onNodeWithTag("cartao", useUnmergedTree = true).getUnclippedBoundsInRoot()
@@ -175,6 +192,30 @@ class PainelTest {
 
     @Test
     fun a_fonte_grande_do_sistema_nao_muda_o_painel() = conferirTudo(2f)
+
+    @Test
+    fun o_cartao_de_fim_tem_estrela_no_bom_numeros_anuncio_e_atalho() {
+        Textos.usar(Ouro.app, "en")
+        montar()
+        fun mostrar(nome: String) = regra.runOnIdle { fim = FINS.toMap().getValue(nome) }
+        mostrar("fim_bom")
+        regra.onNodeWithContentDescription("What a run!\n17 short of your record.\nStreak: 64\nPoints: 1,240\nRecord: 81").assertExists()
+        regra.onNodeWithTag("estrela", useUnmergedTree = true).assertExists()
+        regra.onNodeWithText("1,240").assertExists()
+        val atalho = regra.onNodeWithTag("atalho", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("toque de ${atalho.height}", atalho.height >= 48.dp)
+        regra.onNodeWithText("Your stats").performClick()
+        regra.runOnIdle { assertEquals(1, estatisticas); assertTrue("o atalho encolheu o painel", aberto) }
+        mostrar("fim_comum")
+        regra.onNodeWithText("Run over").assertExists()
+        regra.onNodeWithTag("estrela", useUnmergedTree = true).assertDoesNotExist()
+        mostrar("fim_sem_recorde")
+        regra.onNodeWithText("-").assertExists()
+        regra.onNodeWithContentDescription("Run over\nStreak: 7\nPoints: 90\nRecord: -").assertExists()
+        mostrar("fim_recorde_novo")
+        regra.onNodeWithText("New record!").assertExists()
+        regra.onNodeWithTag("estrela", useUnmergedTree = true).assertExists()
+    }
 
     @Test
     fun nomes_anuncio_e_botao_de_recomecar() {
@@ -210,6 +251,7 @@ class PainelJanelaTest {
     private lateinit var painel: Painel
     private var fechamentos = 0
     private var recomecos = 0
+    private var estatisticas = 0
     private var mudancas = 0
     private val anterior = app.also { Textos.iniciar(it) }.let { Textos.idioma }
 
@@ -246,6 +288,7 @@ class PainelJanelaTest {
             Painel(contexto).also { p ->
                 p.aoFechar = { fechamentos++ }
                 p.aoRecomecar = { recomecos++ }
+                p.aoVerEstatisticas = { estatisticas++ }
                 p.aoMudar = { mudancas++ }
                 p.mostrar(ESTADOS[0].second!!)
             }
@@ -312,10 +355,12 @@ class PainelJanelaTest {
     fun nasce_inteiro_na_faixa_livre_em_cada_estado_e_idioma() {
         assumeTrue("a faixa medida é a do AVD hilo", tela.width() == 1080 && tela.height() == 2400)
         val folga = (8 * dp).toInt()
-        for (idioma in Textos.IDIOMAS.keys) for ((nome, c) in ESTADOS) {
+        for (idioma in Textos.IDIOMAS.keys) for ((nome, c) in ESTADOS + FINS.map { it.first to null }) {
             naTela {
                 Textos.usar(app, idioma)
+                val fim = FINS.toMap()[nome]
                 if (c != null) painel.mostrar(c) else if (nome == "stopped") painel.parou() else painel.estado("procurando")
+                if (fim != null) painel.fim(fim)
             }
             assentar()
             val r = cartao()
@@ -372,6 +417,68 @@ class PainelJanelaTest {
             comando(if (antes == "null") "settings delete global animator_duration_scale"
                 else "settings put global animator_duration_scale $antes")
         }
+    }
+
+    @Test
+    fun o_resumo_fica_nos_estados_entre_as_rodadas_e_sai_com_a_resposta() {
+        val fim = FINS[0].second
+        for (codigo in listOf("procurando", "sem_pergunta", "lendo_dicas", "revelando", "sem_numero")) {
+            naTela { painel.fim(fim); painel.estado(codigo) }
+            assertEquals(codigo, fim, naTela { painel.resumo })
+        }
+        for (codigo in listOf("carregando", "erro_leitura", "erro_carregar", "janela_pequena")) {
+            naTela { painel.fim(fim); painel.estado(codigo) }
+            assertNull(codigo, naTela { painel.resumo })
+        }
+        naTela { painel.fim(fim); painel.mostrar(ESTADOS[0].second!!) }
+        assertNull(naTela { painel.resumo })
+        naTela { painel.fim(fim); painel.parou() }
+        assertNull(naTela { painel.resumo })
+    }
+
+    /* A cor na tela de verdade: a imagem fica na memória e é do nosso fundo. */
+    private fun cor(x: Float, y: Float): Int {
+        assertEquals(app.packageName, instrumentacao.uiAutomation.rootInActiveWindow?.packageName?.toString())
+        return instrumentacao.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+            .getPixel(x.toInt(), y.toInt())
+    }
+
+    private fun conferirCor(nome: String, esperada: Long, x: Float, y: Float) {
+        val veio = cor(x, y)
+        assertTrue("$nome: veio ${Integer.toHexString(veio)}", listOf(16, 8, 0).all {
+            abs((veio shr it and 255) - (esperada.toInt() shr it and 255)) <= 4
+        })
+    }
+
+    @Test
+    fun o_fim_encolhido_continua_encolhido_com_a_cor_do_cartao() {
+        for ((fim, esperada) in listOf(FINS[0].second to 0xFF6B2BE0, FINS[1].second to 0xFF3B2A78)) {
+            naTela { painel.fim(fim) }
+            assentar()
+            val aberto = cartao()
+            conferirCor("cartão", esperada, aberto.left + 13 * dp, aberto.top + 40 * dp)
+            tocar(aberto.meio())
+            naTela { painel.estado("procurando"); painel.fim(fim) }
+            assentar()
+            val pequeno = cartao()
+            assertEquals("o fim de run abriu o painel", ponto, pequeno.width())
+            conferirCor("ponto", esperada, pequeno.exactCenterX(), pequeno.exactCenterY())
+            tocar(pequeno.meio())
+        }
+    }
+
+    @Test
+    fun tocar_em_your_stats_nao_encolhe() {
+        naTela { painel.fim(FINS[0].second) }
+        assentar()
+        val r = cartao()
+        tocar(r.right - 60 * dp to r.bottom - 39 * dp)
+        assertEquals(1, estatisticas)
+        assertEquals(r, cartao())
+        // o vão entre os números e o atalho é do painel, como o resto da folha
+        tocar(r.left + 220 * dp to r.bottom - 39 * dp)
+        assertEquals("o vão abriu as estatísticas", 1, estatisticas)
+        assertEquals(ponto, cartao().width())
     }
 
     @Test
@@ -534,6 +641,11 @@ class PainelJanelaTest {
             capturar("painel-sobre-x-$idioma")
             soltar(x, t, MotionEvent.ACTION_CANCEL)
             soltar(de, arrastar(cartao().meio(), de))
+        }
+        // o fim de run, bom e comum
+        for (idioma in listOf("en", "ru")) for ((nome, fim) in FINS.take(2)) {
+            naTela { Textos.usar(app, idioma); painel.fim(fim) }
+            capturar("painel-$nome-$idioma")
         }
         // os discos: não reconhecida, ignorada, logo escuro, posição
         naTela {

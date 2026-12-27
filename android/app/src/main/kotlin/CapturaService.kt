@@ -70,6 +70,21 @@ class CapturaService : Service() {
     internal var convertidos = 0
         private set
 
+    /** Cartas da base que a leitura usa, para o teste. */
+    @Volatile
+    internal var cartasNaBase = 0
+        private set
+
+    /** Do serviço, e não da sessão: "Start again" continua a run. */
+    internal val runs by lazy { Runs(File(pastaDasRuns ?: filesDir, "runs.csv")) }
+
+    /** Leituras que entraram na conta da run, para o teste. */
+    @Volatile
+    internal var contadas = 0
+        private set
+
+    private var destruido = false
+
     private val redesenhar = Runnable { painel?.redesenhar() }
     private val aoTrocarIdioma: () -> Unit = { principal.post { avisar() } }
 
@@ -191,7 +206,7 @@ class CapturaService : Service() {
 
     /** A ordem que o Android 14 exige: primeiro plano, projeção, retorno, um só VirtualDisplay. */
     private fun comecar(intent: Intent) {
-        startForeground(AVISO, aviso(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        startForeground(AVISO, aviso("android.servico.titulo"), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         @Suppress("DEPRECATION")
         val dados = intent.getParcelableExtra<Intent>(DADOS)!!
         val projecao = getSystemService(MediaProjectionManager::class.java)
@@ -218,6 +233,8 @@ class CapturaService : Service() {
         novo.aoMudar = ::mudou
         novo.aoFechar = ::stopSelf
         novo.aoRecomecar = { startActivity(Intent(this, PedirCaptura::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        // sem afinidade no manifesto: vira tarefa própria, e Voltar mostra o jogo
+        novo.aoVerEstatisticas = { startActivity(Intent(this, Estatisticas::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         painel = novo
     }
 
@@ -243,7 +260,7 @@ class CapturaService : Service() {
         Log.i(MARCA, "estado: $status")
     }
 
-    private fun responder(c: Conselho) {
+    internal fun responder(c: Conselho) {
         mostrado = c
         codigo = ""
         painel?.mostrar(c)
@@ -264,7 +281,26 @@ class CapturaService : Service() {
         mostrado = null
         codigo = "parou"
         painel?.parou()
+        avisar()                                        // depois do código: o título sai dele
         Log.i(MARCA, "estado: parou")
+    }
+
+    /**
+     * A run, como em `Laco.run`: toda leitura que veio, pronta ou não, com a resposta na tela. Grava na thread de quem
+     * chama; o resumo vai ao painel pela principal. Não olha a geração: a run já está no histórico. Sem a sessão de
+     * quem leu, o painel fica como está ("Start again"); com uma resposta na tela, ela é mais nova que o resumo.
+     */
+    internal fun ver(leitura: Leitura, mostrada: Conselho?, de: Any? = sessao) {
+        if (Demo.visivel) return
+        contadas++
+        val fim = try {
+            runs.ver(leitura, mostrada) ?: return
+        } catch (e: Exception) {                        // o resumo nunca derruba a leitura
+            Log.e(MARCA, "erro no resumo da run", e)
+            return
+        }
+        Log.i(MARCA, "run terminada: sequência ${fim.sequencia}, ${fim.pontos} pontos, recorde ${fim.recorde}")
+        principal.post { if (sessao != null && sessao === de && mostrado == null) painel?.fim(fim) }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -284,14 +320,20 @@ class CapturaService : Service() {
         }
         var ajudante: Ajudante? = null
         var ref: Mat? = null
+        var trocas = 0                                  // a base que o `Ajudante` carregou
         try {
+            val aj: Ajudante
             try {
-                ajudante = Ajudante(this, File(filesDir, "dados"))
-                ajudante.leitor.aquecer()               // já guardado: se falhar, o `finally` o fecha
+                aj = synchronized(Cartas.troca) {
+                    trocas = Cartas.trocas
+                    Ajudante(this, File(filesDir, "dados")).also { ajudante = it }
+                }
+                cartasNaBase = aj.motor.size
+                aj.leitor.aquecer()                     // já guardado: se falhar, o `finally` o fecha
             } catch (e: Throwable) {
                 if (!minha.viva) return
                 Log.e(MARCA, "não carregou", e)
-                principal.post { if (soltar(minha)) dizer("erro_carregar") }     // sem olhar `geracao`
+                principal.post { if (soltar(minha)) { dizer("erro_carregar"); avisar() } }     // sem olhar `geracao`
                 return
             }
             feita = geracao
@@ -309,7 +351,9 @@ class CapturaService : Service() {
                 }
             }
             while (minha.viva) {
-                if (feita != geracao) {
+                // cartas novas: a base é trocada aqui, entre uma leitura e outra, e a rodada recomeça
+                val cartasNovas = Cartas.trocas != trocas
+                if (cartasNovas || feita != geracao) {
                     feita = geracao
                     ref?.release()
                     ref = null
@@ -317,7 +361,20 @@ class CapturaService : Service() {
                     mostrada = null
                     ultimoStatus = null
                     relerEm = 0.0
+                    if (cartasNovas) status("procurando")        // a resposta da base antiga sai já
                 }
+                // depois de limpar: recarregar leva segundos
+                if (cartasNovas) synchronized(Cartas.troca) {
+                    trocas = Cartas.trocas
+                    try {
+                        aj.recarregar()
+                        cartasNaBase = aj.motor.size
+                        Log.i(MARCA, "cartas novas na leitura: $cartasNaBase")
+                    } catch (e: Throwable) {
+                        Log.e(MARCA, "as cartas novas não carregaram; a base antiga continua", e)
+                    }
+                }
+                val naDemo = Demo.visivel                    // antes do quadro: o dela nunca conta
                 // tela apagada: não há o que ler
                 val novo = if (painel?.arrastando == true || !energia.isInteractive) null
                 else minha.capturar(if (agora() < relerEm) vista else -1)
@@ -339,7 +396,7 @@ class CapturaService : Service() {
                 val t0 = agora()
                 var parada = false
                 var c = try {
-                    ajudante.analisar(quadro).also {
+                    aj.analisar(quadro).also {
                         if (it.pronto) {
                             val depois = minha.capturar()?.first
                             parada = Firme.paradas(it.leitura!!, quadro, depois)
@@ -371,6 +428,7 @@ class CapturaService : Service() {
                     relerEm = agora() + 0.5                  // ainda sem rodada legível: tenta de novo logo
                     status(c.status)
                 }
+                if (!naDemo) c.leitura?.let { ver(it, mostrada, minha) }
             }
         } catch (e: InterruptedException) {
             // parou
@@ -400,7 +458,13 @@ class CapturaService : Service() {
 
     private fun agora() = SystemClock.elapsedRealtime() / 1000.0
 
-    private fun aviso(): Notification {
+    private fun titulo() = when {
+        sessao != null -> "android.servico.titulo"
+        codigo == "erro_carregar" -> "estado.erro_carregar.titulo"
+        else -> "android.parou.titulo"
+    }
+
+    private fun aviso(titulo: String = titulo()): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CANAL, t("android.servico.canal"), NotificationManager.IMPORTANCE_LOW)
         )
@@ -409,7 +473,7 @@ class CapturaService : Service() {
         )
         return Notification.Builder(this, CANAL)
             .setSmallIcon(R.drawable.aviso)
-            .setContentTitle(t("android.servico.titulo"))
+            .setContentTitle(t(titulo))
             .setOngoing(true)
             .setForegroundServiceBehavior31()
             .addAction(Notification.Action.Builder(null, t("android.servico.parar"), parar).build())
@@ -422,6 +486,7 @@ class CapturaService : Service() {
     }
 
     private fun avisar() {
+        if (destruido) return                           // a mensagem de `aoTrocar` que já estava na fila
         getSystemService(NotificationManager::class.java).notify(AVISO, aviso())
     }
 
@@ -430,6 +495,7 @@ class CapturaService : Service() {
     internal val linhaDeLeitura get() = sessao?.linha
 
     override fun onDestroy() {
+        destruido = true
         ativo = null
         Textos.aoTrocar.remove(aoTrocarIdioma)
         principal.removeCallbacks(redesenhar)
@@ -438,6 +504,8 @@ class CapturaService : Service() {
         painel = null
         linhaDosQuadros.quitSafely()
         stopForeground(STOP_FOREGROUND_REMOVE)
+        // um `notify` entre o pedido de parar e aqui deixa uma notificação comum, que o `stopForeground` não tira
+        getSystemService(NotificationManager::class.java).cancel(AVISO)
         Log.i(MARCA, "serviço encerrado")
         super.onDestroy()
     }
@@ -457,6 +525,10 @@ class CapturaService : Service() {
             private set
 
         val lendo get() = ativo?.sessao != null
+
+        /** Os testes apontam o histórico para outra pasta antes de o serviço nascer. */
+        @Volatile
+        internal var pastaDasRuns: File? = null
 
         /** Só de uma tela visível: é o que deixa o serviço entrar em primeiro plano. */
         fun iniciar(contexto: Context, resultado: Int, dados: Intent) {

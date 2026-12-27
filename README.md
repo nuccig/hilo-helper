@@ -136,7 +136,8 @@ panel on top of it. There is no APK to download yet: you build it here. Today it
   the game;
 - speaks the same five languages as the PC app.
 
-It never taps the game and never saves your screen. End of run, stats and the guide are not there yet.
+It never taps the game and never saves your screen. End of run, stats, the setup guide and what's new work there too,
+and it gets new cards when you open it or tap "Update cards".
 
 The PC app is the reference for the reading and the math: `android/preparar.py`
 runs it and writes the models, the card package and the expected results to `android/gerado/` (not in git), and the tests

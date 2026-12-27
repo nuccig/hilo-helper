@@ -21,9 +21,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -109,12 +111,14 @@ internal class DonoDaJanela : SavedStateRegistryOwner {
     }
 }
 
-/** O painel flutuante aprovado na #21. Tudo na thread principal, menos a leitura de `arrastando`. */
-class Painel(private val contexto: Context) {
+/** O painel flutuante aprovado na #21. Tudo na thread principal, menos a leitura de `arrastando`.
+ *  `tipo`: sobre os outros apps; o exemplo do guia usa uma janela da própria tela, com o contexto dela. */
+class Painel(private val contexto: Context, private val tipo: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
     /** O painel mudou de lugar ou de tamanho: `retangulos` já dá o novo. */
     var aoMudar: () -> Unit = {}
     var aoFechar: () -> Unit = {}
     var aoRecomecar: () -> Unit = {}
+    var aoVerEstatisticas: () -> Unit = {}
 
     /** Enquanto a pessoa arrasta, o serviço não lê. */
     @Volatile
@@ -123,6 +127,10 @@ class Painel(private val contexto: Context) {
 
     private var codigo by mutableStateOf("carregando")
     private var conselho by mutableStateOf<Conselho?>(null)
+
+    /** A run que acabou de terminar, até a próxima resposta. */
+    internal var resumo by mutableStateOf<Fim?>(null)
+        private set
     private var aberto by mutableStateOf(true)
     private var larguraDp by mutableIntStateOf(0)
 
@@ -156,7 +164,7 @@ class Painel(private val contexto: Context) {
         view.setViewTreeLifecycleOwner(dono)
         view.setViewTreeSavedStateRegistryOwner(dono)
         view.setContent {
-            ConteudoDoPainel(conselho, codigo, aberto, larguraDp, { aoRecomecar() }, ::alternar)
+            ConteudoDoPainel(conselho, codigo, aberto, larguraDp, { aoRecomecar() }, ::alternar, resumo) { aoVerEstatisticas() }
         }
         view.viewTreeObserver.addOnPreDrawListener(conferirArea)
         // perto da borda, sem isto o gesto de voltar do Android toma o arraste
@@ -170,10 +178,17 @@ class Painel(private val contexto: Context) {
 
     fun mostrar(conselho: Conselho) {
         this.conselho = conselho
+        resumo = null
     }
 
     fun estado(codigo: String) {
         this.codigo = codigo
+        conselho = null
+        if (codigo !in SEGURA_RESUMO) resumo = null
+    }
+
+    fun fim(f: Fim) {
+        resumo = f
         conselho = null
     }
 
@@ -227,7 +242,7 @@ class Painel(private val contexto: Context) {
 
     /* Com gravidade no centro, x e y são a distância do centro da tela: o cartão que cresce fica no lugar. */
     private fun janela(lado: Int) = WindowManager.LayoutParams(
-        lado, lado, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        lado, lado, tipo,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT,
     ).apply {
@@ -336,6 +351,9 @@ class Painel(private val contexto: Context) {
 
     private companion object {
         const val PAROU = "parou"
+
+        /** O `SEGURA_RESUMO` de hol/painel.py: estados que não apagam o resumo. */
+        val SEGURA_RESUMO = setOf("procurando", "sem_pergunta", "lendo_dicas", "revelando", "sem_numero")
     }
 }
 
@@ -372,13 +390,26 @@ private class Alvo(contexto: Context) : View(contexto) {
 
 /* ------------------------------------------------------------------ desenho */
 
-private const val SETA = "M32 8 56 34H42v22H22V34H8z"
-private const val PULO = "M8 14 30 32 8 50M32 14 54 32 32 50"
+internal const val SETA = "M32 8 56 34H42v22H22V34H8z"
+internal const val PULO = "M8 14 30 32 8 50M32 14 54 32 32 50"
+private const val ESTRELA = "M32 4l8 18 20 2-15 14 4 20-17-10-17 10 4-20L4 24l20-2z"
 private val PASTA_CAMPO = mapOf("tipo" to "tipos", "clube" to "clubes", "liga" to "ligas", "nacao" to "nacoes")
 
 private data class Pintura(val fundo: Color, val sobre: Color)
 
 private val LILAS = Pintura(Cores.lilas, Cores.tinta)
+private val FIM = Pintura(Color(0xFF3B2A78), Cores.papel)
+private val FIM_BOM = Pintura(Color(0xFF6B2BE0), Cores.papel)
+
+/** Recorde novo ou 50 acertos: o roxo vivo, com a estrela. */
+private fun bom(f: Fim) = f.novoRecorde || f.sequencia >= MARCO
+
+private fun pintura(f: Fim) = if (bom(f)) FIM_BOM else FIM
+
+private fun numeros(f: Fim) = listOf(
+    t("fim.sequencia") to f.sequencia.toString(), t("fim.pontos") to milhar(f.pontos),
+    t("fim.recorde_atual") to (f.recorde?.toString() ?: "-"),
+)
 
 private fun pintura(veredito: String?) = when (veredito) {
     "ACIMA" -> Pintura(Cores.verde, Cores.papel)
@@ -398,12 +429,15 @@ private fun palavra(c: Conselho) =
 internal fun ConteudoDoPainel(
     conselho: Conselho?, codigo: String, aberto: Boolean, larguraDp: Int,
     aoRecomecar: () -> Unit, aoAlternar: () -> Unit,
+    fim: Fim? = null, aoVerEstatisticas: () -> Unit = {},
 ) {
     // a faixa livre é fixa: a fonte grande do sistema não entra aqui
     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
         val nome = t(if (aberto) "android.painel.encolher" else "android.painel.abrir")
         val anuncio = when {
             conselho != null -> "${palavra(conselho)}. ${explicar(conselho)}"
+            fim != null -> (listOf(tituloFim(fim), fraseFim(fim)) + numeros(fim).map { (nome, valor) -> "$nome: $valor" })
+                .filter { it.isNotEmpty() }.joinToString("\n")
             codigo == "parou" -> "${t("android.parou.titulo")}. ${t("android.parou.ajuda")}"
             else -> "${t("estado.$codigo.titulo")}. ${t("estado.$codigo.ajuda")}"
         }
@@ -418,8 +452,9 @@ internal fun ConteudoDoPainel(
             }) {
                 val estreito = larguraDp < 390
                 when {
-                    !aberto -> Ponto(pintura(conselho?.veredito).fundo)
+                    !aberto -> Ponto((if (conselho == null && fim != null) pintura(fim) else pintura(conselho?.veredito)).fundo)
                     conselho != null -> CartaoResposta(conselho, larguraDp, estreito)
+                    fim != null -> CartaoFim(fim, larguraDp, estreito, aoVerEstatisticas)
                     codigo == "parou" -> CartaoParado(larguraDp, estreito, aoRecomecar)
                     else -> CartaoEspera(codigo, larguraDp, estreito)
                 }
@@ -474,11 +509,7 @@ private fun Cartao(
     topo: @Composable RowScope.() -> Unit, frase: String, frasePequena: Boolean = false,
     rodape: @Composable RowScope.() -> Unit,
 ) {
-    val forma = RoundedCornerShape(22.dp)
-    Column(
-        Modifier.padding(SOMBRA).width(larguraDoCartao(larguraDp).dp).testTag("cartao")
-            .shadow(SOMBRA, forma).clip(forma).background(cores.fundo)
-    ) {
+    Moldura(cores, larguraDp) {
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = if (estreito) 7.dp else 11.dp, bottom = if (estreito) 3.dp else 5.dp)) {
             Row(Modifier.height(40.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically, topo)
             /* Duas linhas, como no protótipo; a frase maior cresce um pouco e depois reduz a letra. O mínimo de 37 dp
@@ -500,8 +531,71 @@ private fun Cartao(
         ) {
             rodape()
             Spacer(Modifier.weight(1f))
-            Box(Modifier.border(1.dp, Cores.fraco, RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 1.dp)) {
-                Texto(t("selo.experimental"), 11, 16, cor = Cores.fraco, linhas = 1)
+            Selinho(Cores.fraco)
+        }
+    }
+}
+
+@Composable
+private fun Moldura(cores: Pintura, larguraDp: Int, conteudo: @Composable ColumnScope.() -> Unit) {
+    val forma = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.padding(SOMBRA).width(larguraDoCartao(larguraDp).dp).testTag("cartao")
+            .shadow(SOMBRA, forma).clip(forma).background(cores.fundo),
+        content = conteudo,
+    )
+}
+
+/** O "experimental" do cartão. */
+@Composable
+private fun Selinho(cor: Color) =
+    Box(Modifier.border(1.dp, cor, RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 1.dp)) {
+        Texto(t("selo.experimental"), 11, 16, cor = cor, linhas = 1)
+    }
+
+/** O fim de run (`.fim` de base.css): o título, a frase com o selo e, na folha, os três números e as estatísticas. */
+@Composable
+private fun CartaoFim(f: Fim, larguraDp: Int, estreito: Boolean, aoVerEstatisticas: () -> Unit) {
+    val cores = pintura(f)
+    Moldura(cores, larguraDp) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 6.dp)) {
+            Row(Modifier.height(40.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                if (bom(f)) Traco(ESTRELA, Cores.amarelo, 36.dp, 0f, Modifier.testTag("estrela"))
+                Titulo(tituloFim(f), 25, 40, Modifier.weight(1f), cores.sobre, linhas = 1, menor = 14)
+            }
+            Row(
+                Modifier.padding(top = if (estreito) 2.dp else 4.dp).height(18.dp),
+                Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    Texto(fraseFim(f), 14, 18, cor = cores.sobre, peso = 700, linhas = 1, menor = 8)
+                }
+                Selinho(cores.sobre)
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().height(if (estreito) 54.dp else 62.dp)
+                .background(Cores.papel, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).padding(horizontal = 14.dp),
+            Arrangement.SpaceBetween, Alignment.CenterVertically,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(if (estreito) 8.dp else 14.dp)) {
+                for ((nome, valor) in numeros(f)) {
+                    Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Titulo(valor, 21, 26, peso = 800, linhas = 1)
+                        Texto(nome, 12, 16, cor = Cores.fraco, linhas = 1)
+                    }
+                }
+            }
+            Row(
+                // só do tamanho do texto: no resto da folha o toque encolhe e o dedo arrasta
+                Modifier.padding(start = 6.dp).weight(1f, fill = false).heightIn(min = 48.dp).testTag("atalho")
+                    .clickable(role = Role.Button, onClick = aoVerEstatisticas),
+                Arrangement.spacedBy(2.dp, Alignment.End), Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f, fill = false)) {
+                    Texto(t("menu.estatisticas"), 14, 17, cor = Cores.roxo, peso = 700, alinhamento = TextAlign.End, linhas = 2, menor = 10)
+                }
+                Icone(IR, Cores.roxo, 14.dp)
             }
         }
     }
@@ -542,7 +636,7 @@ private fun Canvas36(desenho: androidx.compose.ui.graphics.drawscope.DrawScope.(
 
 /** Os ícones do protótipo, numa caixa de 64 x 64: cheios e com traço (`Icone` de Estilo.kt só traça). */
 @Composable
-private fun Traco(traco: String, cor: Color, tamanho: Dp, grossura: Float, modifier: Modifier = Modifier, cheio: Boolean = true) {
+internal fun Traco(traco: String, cor: Color, tamanho: Dp, grossura: Float, modifier: Modifier = Modifier, cheio: Boolean = true) {
     val caminho = remember(traco) { PathParser().parsePathString(traco).toPath() }
     androidx.compose.foundation.Canvas(modifier.size(tamanho)) {
         scale(size.width / 64f, pivot = Offset.Zero) {

@@ -2,6 +2,7 @@ package io.github.nuccig.hilohelper
 
 import android.accessibilityservice.AccessibilityService
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Rect
@@ -17,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.nuccig.hilohelper.Textos.t
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -26,9 +28,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
+import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.opencv.core.Mat
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.math.abs
 
 /**
@@ -41,6 +48,7 @@ class CapturaTest {
     private val app = Ouro.app
     private val avisos = app.getSystemService(NotificationManager::class.java)
     private lateinit var menu: Activity
+    private val pastaDasRuns = File(app.cacheDir, "runs-captura")
 
     private fun comando(c: String) =
         ParcelFileDescriptor.AutoCloseInputStream(instrumentacao.uiAutomation.executeShellCommand(c)).use { it.readBytes() }
@@ -66,8 +74,11 @@ class CapturaTest {
         comando("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
         comando("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
         comando("appops set ${app.packageName} PROJECT_MEDIA allow")
+        pastaDasRuns.deleteRecursively()
+        CapturaService.pastaDasRuns = pastaDasRuns          // o histórico de verdade fica como está
         val dados = File(app.filesDir, "dados")
         if (!Cartas.prontas(dados)) Ouro.cartas.copyRecursively(dados, overwrite = true)
+        Ouro.guiaVisto()
         menu = instrumentacao.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
@@ -75,6 +86,8 @@ class CapturaTest {
     fun desfazer() {
         CapturaService.ativo?.let { app.stopService(Intent(app, CapturaService::class.java)) }
         esperar("o serviço sair") { CapturaService.ativo == null }
+        CapturaService.pastaDasRuns = null
+        pastaDasRuns.deleteRecursively()
         if (::menu.isInitialized) instrumentacao.runOnMainSync { menu.finish() }
         comando("appops set ${app.packageName} PROJECT_MEDIA default")
     }
@@ -200,6 +213,7 @@ class CapturaTest {
             instrumentacao.waitForIdleSync()
             assertFalse("a sessão ficou ligada", CapturaService.lendo)
             assertTrue(naTela { servico.painel!!.view.isAttachedToWindow })
+            esperar("o título do erro") { tituloDoAviso() == t("estado.erro_carregar.titulo") }
         } finally {
             guardadas.renameTo(cartas)
         }
@@ -207,6 +221,7 @@ class CapturaTest {
         esperarCaptura()
         val servico = CapturaService.ativo!!
         esperar("o leitor carregar", 90_000) { servico.codigo == "procurando" }
+        esperar("o título de leitura") { tituloDoAviso() == t("android.servico.titulo") }
     }
 
     @Test
@@ -241,12 +256,32 @@ class CapturaTest {
         }
     }
 
+    private fun tituloDoAviso() =
+        avisos.activeNotifications.singleOrNull()?.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+
+    /** Depois de tudo parado, uma notificação órfã ainda pode aparecer. */
+    private fun conferirQueNenhumaVolta() {
+        SystemClock.sleep(2_000)
+        assertEquals(emptyList<String>(), avisos.activeNotifications.map {
+            it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        })
+    }
+
+    /* Uma rodada e o fim dela, com a leitura pronta: não há tela RESULTS nossa. */
+    private val pergunta = Leitura(ok = true, stat = "phy", nome = "Vega", sequencia = 3, pontos = 120)
+    private val resposta = Conselho(pronto = true, veredito = "ACIMA", lado = "ACIMA", leitura = pergunta)
+    private val resultado = Leitura(resultado = true, recorde = 9)
+
     @Test
     fun o_android_encerra_o_painel_fica_e_start_again_volta_a_ler() {
         val servico = ligar()
         val painel = servico.painel!!
         val leitura = servico.linhaDeLeitura!!
+        val runs = servico.runs
+        esperar("o título de leitura") { tituloDoAviso() == t("android.servico.titulo") }
+        servico.ver(pergunta, resposta)
         androidEncerra(servico)
+        esperar("o título de parado") { tituloDoAviso() == t("android.parou.titulo") }
         assertFalse(CapturaService.lendo)
         assertTrue(naTela { painel.view.isAttachedToWindow })
         leitura.join(30_000)
@@ -258,6 +293,179 @@ class CapturaTest {
         assertSame(painel, servico.painel)
         esperar("o leitor carregar", 90_000) { servico.codigo == "procurando" }
         quadro(servico).first.release()
+        esperar("o título de leitura") { tituloDoAviso() == t("android.servico.titulo") }
+
+        // a run continua: a resposta de antes do encerramento entra na conta
+        assertSame(runs, servico.runs)
+        servico.ver(resultado, null)
+        val run = runs.historico().single()
+        assertEquals(listOf(3, 120, 1), listOf(run.sequencia, run.pontos, run.certezas))
+        esperar("o resumo no painel") { naTela { painel.resumo?.sequencia ?: 0 } == 3 }
+
+        val nova = servico.linhaDeLeitura
+        app.stopService(Intent(app, CapturaService::class.java))
+        conferirQueNadaSobrou(painel, nova)
+        conferirQueNenhumaVolta()
+    }
+
+    /** O `onDestroy` já está na fila quando o idioma muda: a mensagem de `aoTrocar` fica atrás dele. */
+    @Test
+    fun parar_e_trocar_o_idioma_na_mesma_passada_nao_deixa_notificacao() = trocarAoParar(pararAntes = true)
+
+    /** A mensagem de `aoTrocar` roda com o pedido de parar já feito e o `onDestroy` ainda por vir. */
+    @Test
+    fun trocar_o_idioma_e_parar_na_mesma_passada_nao_deixa_notificacao() = trocarAoParar(pararAntes = false)
+
+    private fun trocarAoParar(pararAntes: Boolean) {
+        val servico = ligar()
+        val painel = servico.painel!!
+        val leitura = servico.linhaDeLeitura
+        val antes = Textos.idioma
+        fun parar() = app.stopService(Intent(app, CapturaService::class.java))
+        fun trocar() = Textos.usar(app, if (antes == "de") "pt" else "de")
+        try {
+            instrumentacao.runOnMainSync {
+                if (pararAntes) {
+                    parar()
+                    SystemClock.sleep(1_000)            // o tempo de o pedido do Android entrar na fila
+                    trocar()
+                } else {
+                    trocar()
+                    parar()
+                    SystemClock.sleep(1_000)
+                }
+            }
+            conferirQueNadaSobrou(painel, leitura)
+            conferirQueNenhumaVolta()
+        } finally {
+            instrumentacao.runOnMainSync { Textos.usar(app, antes) }
+        }
+    }
+
+    /** O pacote dos testes com outro `cartas.json`, instalado como o baixado. */
+    private fun instalarBase(cartasJson: (JSONObject) -> Unit) {
+        val saida = ByteArrayOutputStream()
+        ZipOutputStream(saida).use { zip ->
+            Ouro.cartas.walk().filter { it.isFile }.forEach { arquivo ->
+                val nome = arquivo.relativeTo(Ouro.cartas).invariantSeparatorsPath
+                zip.putNextEntry(ZipEntry(nome))
+                if (nome == "cartas.json") zip.write(JSONObject(arquivo.readText()).also(cartasJson).toString().toByteArray())
+                else arquivo.inputStream().use { it.copyTo(zip) }
+            }
+        }
+        val pacote = saida.toByteArray()
+        val sha = MessageDigest.getInstance("SHA-256").digest(pacote).joinToString("") { "%02x".format(it) }
+        Cartas.instalarCartas(pacote, JSONObject().put("versao", "1").put("sha256", sha), File(app.filesDir, "dados"))
+    }
+
+    /** A pasta trocada leva um `cards.json`: ficando, o menu dos outros testes iria buscar cartas de verdade. */
+    private fun devolvendoAsCartas(teste: () -> Unit) {
+        val dados = File(app.filesDir, "dados")
+        val guardadas = File(app.filesDir, "dados.do-teste")
+        guardadas.deleteRecursively()
+        assertTrue(dados.copyRecursively(guardadas))
+        try {
+            teste()
+        } finally {
+            dados.deleteRecursively()
+            assertTrue(guardadas.renameTo(dados))
+        }
+    }
+
+    private fun so(n: Int): (JSONObject) -> Unit = { base ->
+        val todas = base.getJSONArray("cartas")
+        base.put("cartas", org.json.JSONArray(List(n) { todas.get(it) }))
+    }
+
+    @Test
+    fun trocar_as_cartas_com_a_leitura_ligada_le_com_a_base_nova() = devolvendoAsCartas {
+        val servico = ligar()
+        val leitura = servico.linhaDeLeitura!!
+        esperar("a leitura assentar") { servico.codigo == "procurando" }
+        val antes = servico.cartasNaBase
+        assertTrue("base de teste pequena: $antes", antes > 100)
+        esperar("a primeira leitura") { servico.contadas > 0 }        // senão o estado dela apaga a resposta abaixo
+        servico.ver(pergunta, this.resposta)                    // uma run em curso, que a troca não pode zerar
+        // uma resposta da base antiga na tela; com a tela parada a leitura sozinha não a tira
+        val resposta = resposta.copy(previsao = Previsao("phy", 70, 1.0, 37, 37, 0, 0, emptyMap(), emptyList(), null))
+        naTela { servico.responder(resposta) }
+        SystemClock.sleep(1_500)
+        assertSame(resposta, servico.mostrado)
+
+        instalarBase(so(100))
+        esperar("a leitura recomeçar com a base nova") {
+            servico.cartasNaBase == 100 && servico.codigo == "procurando" && servico.mostrado == null
+        }
+        assertTrue(CapturaService.lendo && leitura.isAlive)
+        quadro(servico).first.release()
+
+        // uma base que passa na instalação e não carrega: a anterior continua, e a leitura também
+        naTela { servico.responder(resposta) }
+        instalarBase { it.put("cartas", org.json.JSONArray("[{}]")) }
+        esperar("a rodada recomeçar") { servico.codigo == "procurando" && servico.mostrado == null }
+        assertEquals(100, servico.cartasNaBase)
+        assertTrue(CapturaService.lendo && leitura.isAlive)
+        quadro(servico).first.release()
+
+        servico.ver(resultado, null)
+        assertEquals(3, servico.runs.historico().single().sequencia)
+    }
+
+    @Test
+    fun a_resposta_da_base_velha_sai_antes_de_recarregar() = devolvendoAsCartas {
+        val servico = ligar()
+        esperar("a leitura assentar") { servico.codigo == "procurando" }
+        esperar("a primeira leitura") { servico.contadas > 0 }
+        val antes = servico.cartasNaBase
+        naTela { servico.responder(resposta.copy(previsao = Previsao("phy", 70, 1.0, 37, 37, 0, 0, emptyMap(), emptyList(), null))) }
+        // com a trava na mão do teste a recarga não começa: o que o painel mostra é o de antes dela
+        synchronized(Cartas.troca) {
+            instalarBase(so(100))
+            esperar("a resposta velha sair") { servico.mostrado == null && servico.codigo == "procurando" }
+            assertEquals(antes, servico.cartasNaBase)
+        }
+        esperar("a base nova") { servico.cartasNaBase == 100 }
+    }
+
+    @Test
+    fun cartas_que_chegam_durante_a_carga_nao_se_perdem() = devolvendoAsCartas {
+        pedir()
+        esperarCaptura()
+        val servico = CapturaService.ativo!!
+        assertEquals("carregando", servico.codigo)
+        instalarBase(so(100))
+        esperar("a base nova", 90_000) { servico.cartasNaBase == 100 && servico.codigo == "procurando" }
+    }
+
+    private fun naFrente() = String(comando("dumpsys activity activities")).lineSequence()
+        .firstOrNull { "topResumedActivity" in it || "mResumedActivity" in it }.orEmpty()
+
+    @Test
+    fun your_stats_abre_sobre_o_que_estava_na_frente_e_voltar_o_devolve() {
+        val servico = ligar()
+        val painel = servico.painel!!
+        val leitura = servico.linhaDeLeitura!!
+        // outro app na frente, como o jogo. Não os Ajustes: algumas telas deles escondem o painel
+        comando("am start -a android.intent.action.SHOW_ALARMS")
+        esperar("o outro app") { "deskclock" in naFrente() }
+        servico.ver(pergunta, resposta)
+        servico.ver(resultado, null)
+        esperar("o resumo no painel") { naTela { painel.resumo != null } }
+        SystemClock.sleep(600)
+        val area = naTela { painel.retangulos() }.first()
+        val dp = app.resources.displayMetrics.density
+        // "Your stats" fica à direita da folha branca
+        comando("input tap ${(area.right - 60 * dp).toInt()} ${(area.bottom - 39 * dp).toInt()}")
+        esperar("as estatísticas") { ".Estatisticas" in naFrente() }
+        assertTrue("a leitura parou", CapturaService.lendo && leitura.isAlive)
+        // "resumed" vem antes do foco: um Voltar nesse intervalo se perde na splash, que tem outro título
+        esperar("o foco nas estatísticas") {
+            String(comando("dumpsys window")).lineSequence().any { "mCurrentFocus" in it && ".Estatisticas" in it }
+        }
+        instrumentacao.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        esperar("voltar ao outro app") { "deskclock" in naFrente() }
+        assertTrue(CapturaService.lendo)
+        comando("input keyevent KEYCODE_HOME")
     }
 
     @Test

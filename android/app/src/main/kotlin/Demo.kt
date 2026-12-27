@@ -81,6 +81,9 @@ internal fun rodadas(motor: Motor): List<Rodada> = PEDIDOS.map { r ->
     r.copy(stats = linkedMapOf("pac" to 71, "sho" to 63, "pas" to 68, "dri" to 72, "def" to 58, "phy" to 66) + (r.stat to valor))
 }
 
+/** A leitura da base espera a troca da pasta: entre os dois renames o arquivo não existe. */
+internal fun lerRodadas(dados: File) = rodadas(synchronized(Cartas.troca) { Motor(File(dados, "cartas.json")) })
+
 /**
  * Rodadas inventadas na tela, que a captura de verdade lê como se fossem o jogo. Escudos e bandeiras vêm da base
  * instalada. Fechar encerra só a captura que ela mesma ligou.
@@ -107,6 +110,16 @@ class Demo : ComponentActivity() {
         setContent { Tela() }
     }
 
+    override fun onStart() {
+        super.onStart()
+        aVista++
+    }
+
+    override fun onStop() {
+        aVista--
+        super.onStop()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(RODADA, i)
@@ -121,7 +134,7 @@ class Demo : ComponentActivity() {
     @Composable
     private fun Tela() {
         var todas by remember { mutableStateOf<List<Rodada>?>(null) }
-        LaunchedEffect(Unit) { todas = withContext(Dispatchers.IO) { rodadas(Motor(File(dados, "cartas.json"))) } }
+        LaunchedEffect(Unit) { todas = withContext(Dispatchers.IO) { lerRodadas(dados) } }
         LaunchedEffect(i, todas) {
             if (todas == null) return@LaunchedEffect
             repeat(2) { withFrameNanos {} }              // a rodada nova já está desenhada
@@ -223,13 +236,20 @@ class Demo : ComponentActivity() {
     private fun Centro(x: Int, y: Int, largura: Int, altura: Int, conteudo: @Composable () -> Unit) =
         Box(Modifier.em(x - largura / 2, y - altura / 2, largura, altura), Alignment.Center) { conteudo() }
 
-    private companion object {
-        const val RODADA = "rodada"
-        const val LIGOU = "ligou"
-        const val CARTA_Y = 760
-        val CAMPO = Color(0xFF10231F)
-        val PAPEL = Color(0xFFE9E4D4)
-        val VULTO = Color(0xFFB9B19A)
-        val BORDA = Color(0xFF6A9088)
+    companion object {
+        /** Contagem, e não um sim/não: a tela nova pode aparecer antes de a velha sair. */
+        @Volatile
+        private var aVista = 0
+
+        /** Na tela, mesmo por baixo do pedido de captura: nada dela entra na run. */
+        internal val visivel get() = aVista > 0
+
+        private const val RODADA = "rodada"
+        private const val LIGOU = "ligou"
+        private const val CARTA_Y = 760
+        private val CAMPO = Color(0xFF10231F)
+        private val PAPEL = Color(0xFFE9E4D4)
+        private val VULTO = Color(0xFFB9B19A)
+        private val BORDA = Color(0xFF6A9088)
     }
 }

@@ -28,6 +28,20 @@
             android:name=".Demo"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <activity
+            android:name=".Novidades"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".Guia"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <!-- Sem afinidade: aberta pelo painel, vira tarefa própria, e Voltar mostra o jogo. -->
+        <activity
+            android:name=".Estatisticas"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:taskAffinity="" />
         <!-- Sem afinidade: o "Start again" do painel não traz o menu para a frente do jogo. -->
         <activity
             android:name=".PedirCaptura"

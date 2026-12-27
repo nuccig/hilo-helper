@@ -2,7 +2,6 @@ package io.github.nuccig.hilohelper
 
 import android.Manifest
 import android.app.NotificationManager
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -11,32 +10,21 @@ import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,6 +66,14 @@ class MainActivity : ComponentActivity() {
     private val dados by lazy { File(filesDir, "dados") }
     private val preferencias by lazy { getSharedPreferences("preferencias", Context.MODE_PRIVATE) }
 
+    private var guiaAberto = false
+
+    private val guia = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        guiaAberto = false
+        preferencias.edit().putBoolean(GUIA_VISTO, true).apply()      // fechado de qualquer jeito, não volta sozinho
+        if (r.resultCode == RESULT_OK) comecar()
+    }
+
     private val pedirNotificacao = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         anotarRecusa()
         conferir()
@@ -85,27 +81,45 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-        )
+        bordaABorda()
         Textos.iniciar(this)
         conferir()
         primeira = !situacao.pronto
+        guiaAberto = savedInstanceState?.getBoolean(GUIA_ABERTO) ?: false
+        if (!primeira) chegarAoMenu()
         setContent {
             if (primeira) {
                 Baixar()
-                TelaInicial(situacao, ::permitirSobrepor, ::permitirNotificacoes) { primeira = false }
+                TelaInicial(situacao, ::permitirSobrepor, ::permitirNotificacoes, ::abrirGuia) {
+                    primeira = false
+                    chegarAoMenu()
+                }
             } else {
                 TelaMenu(
+                    aoVerEstatisticas = { startActivity(Intent(this, Estatisticas::class.java)) },
+                    aoVerGuia = ::abrirGuia,
                     aoComecar = ::comecar,
                     aoVerDemo = ::verDemo,
+                    aoVerNovidades = { startActivity(Intent(this, Novidades::class.java)) },
                     aoEscolherIdioma = { Textos.usar(this, it) },
+                    aoAtualizarCartas = { Cartas.buscar(dados, aPedido = true) },
                     aoPagarCafe = { navegar(BuildConfig.BMC_URL) },
                     aoRelatar = { navegar(Ajuda.urlIssue()) },
+                    cartas = Cartas.naLinha,
                 )
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(GUIA_ABERTO, guiaAberto)
+    }
+
+    /** Voltar não destrói a tela no Android 12+: reabrir o app passa por aqui, e nunca logo depois do `onCreate`. */
+    override fun onRestart() {
+        super.onRestart()
+        if (!primeira) Cartas.buscar(dados, aPedido = false)
     }
 
     override fun onStart() {
@@ -139,7 +153,30 @@ class MainActivity : ComponentActivity() {
     /** Uma permissão pode ter saído desde a última vez: aí volta à primeira tela. */
     private fun abrirSePronto(tela: Class<*>) {
         conferir()
-        if (situacao.pronto) startActivity(Intent(this, tela)) else primeira = true
+        val chegou = primeira && situacao.pronto
+        primeira = !situacao.pronto
+        if (chegou) chegarAoMenu()                       // antes: o que abrir sozinho fica por baixo do que foi pedido
+        if (situacao.pronto) startActivity(Intent(this, tela))
+    }
+
+    /** O que abre sozinho quando o app chega ao menu, e a busca calada de cartas novas. */
+    private fun chegarAoMenu() {
+        val abre = abreAoIniciar(
+            preferencias.getBoolean(GUIA_VISTO, false), preferencias.getString(VERSAO_VISTA, null), BuildConfig.VERSAO,
+            temNovidades = Textos.novidades().isNotEmpty(),
+        )
+        preferencias.edit().putString(VERSAO_VISTA, BuildConfig.VERSAO).apply()
+        if (abre == "tutorial") abrirGuia()
+        if (abre == "novidades") startActivity(Intent(this, Novidades::class.java))
+        Cartas.buscar(dados, aPedido = false)
+    }
+
+    private fun abrirGuia() {
+        if (guiaAberto) return                            // toque duplo, ou a tela recriada por baixo do guia
+        guiaAberto = true
+        // quem vê o guia antes de chegar ao menu é instalação nova: não há o que mudou para ela
+        if (!preferencias.contains(VERSAO_VISTA)) preferencias.edit().putString(VERSAO_VISTA, BuildConfig.VERSAO).apply()
+        guia.launch(Intent(this, Guia::class.java).putExtra(Guia.PRONTO, situacao.pronto))
     }
 
     private fun permitirSobrepor() =
@@ -161,18 +198,11 @@ class MainActivity : ComponentActivity() {
         else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
     }
 
-    private fun navegar(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (e: ActivityNotFoundException) {
-            Log.w(MARCA, "sem navegador", e)
-        }
-    }
-
-    /** Tenta de novo a cada 5 s enquanto a primeira tela estiver aberta. */
+    /** Enquanto a primeira tela estiver aberta, tenta de novo com o intervalo crescendo; voltar a ela tenta na hora. */
     @Composable
     private fun Baixar() {
         LaunchedEffect(visivel, situacao.cartas) {
+            var falhas = 0
             while (visivel && !situacao.cartas) {
                 try {
                     withContext(Dispatchers.IO) {
@@ -187,7 +217,7 @@ class MainActivity : ComponentActivity() {
                 } catch (e: Exception) {
                     Log.w(MARCA, "cartas não baixaram", e)
                     situacao = situacao.copy(baixado = null, semInternet = true)
-                    delay(5_000)
+                    delay(Cartas.espera(++falhas) * 1000)
                 }
             }
         }
@@ -196,48 +226,16 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val MARCA = "HiLo"
         const val RECUSOU = "notificacao_recusada"
-    }
-}
-
-private const val CERTO = "M12 34 26 48 52 18"
-private const val IR = "M24 14 42 32 24 50"
-
-/** A anatomia do painel em tela cheia: tinta em cima, folha branca embaixo. Tudo rola; o pé fica. */
-@Composable
-private fun Tela(cabeca: @Composable ColumnScope.() -> Unit, pe: (@Composable () -> Unit)?, folha: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(Cores.papel)) {
-        Spacer(Modifier.fillMaxWidth().background(Cores.tinta).windowInsetsTopHeight(WindowInsets.statusBars))
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().background(Cores.tinta).padding(start = 20.dp, top = 6.dp, end = 20.dp, bottom = 18.dp)) {
-                Selo()
-                cabeca()
-            }
-            Box(Modifier.fillMaxWidth().background(Cores.tinta)) {
-                Column(
-                    Modifier.fillMaxWidth().background(Cores.papel, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                        .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 8.dp),
-                    content = folha,
-                )
-            }
-        }
-        if (pe != null) Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) { pe() }
-        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        const val GUIA_ABERTO = "guia_aberto"
+        const val VERSAO_VISTA = "versao_vista"
     }
 }
 
 @Composable
-private fun Selo() {
-    Box(
-        Modifier.padding(bottom = 10.dp).background(Cores.sobreTinta, RoundedCornerShape(9.dp)).padding(1.dp)
-            .background(Cores.tinta, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp),
-    ) { Texto(t("selo.experimental"), 11, 16, cor = Cores.sobreTinta) }
-}
-
-@Composable
-private fun Divisor() = Spacer(Modifier.fillMaxWidth().height(1.dp).background(Cores.lilas))
-
-@Composable
-fun TelaInicial(situacao: Situacao, aoPermitirSobrepor: () -> Unit, aoPermitirNotificacoes: () -> Unit, aoContinuar: () -> Unit) {
+fun TelaInicial(
+    situacao: Situacao, aoPermitirSobrepor: () -> Unit, aoPermitirNotificacoes: () -> Unit, aoVerComo: () -> Unit,
+    aoContinuar: () -> Unit,
+) {
     val continuar: (@Composable () -> Unit)? = if (!situacao.pronto) null else ({
         Botao(aoContinuar, Modifier.fillMaxWidth(), altura = 56.dp) {
             Texto(t("android.continuar"), 16, 20, cor = Color.White, peso = 700, alinhamento = TextAlign.Center)
@@ -252,12 +250,12 @@ fun TelaInicial(situacao: Situacao, aoPermitirSobrepor: () -> Unit, aoPermitirNo
     ) {
         Permissao(t("android.sobrepor.titulo"), t("android.sobrepor.texto"), situacao.sobrepor, aoPermitirSobrepor)
         Permissao(t("android.notificacao.titulo"), t("android.notificacao.texto"), situacao.notificacoes, aoPermitirNotificacoes)
-        Permissao(t("android.captura.titulo"), t("android.captura.texto"), null) {}
+        Permissao(t("android.captura.titulo"), t("android.captura.texto"), null, aoVerComo)
         EstadoDasCartas(situacao)
     }
 }
 
-/** `permitido` nulo: nada a pedir aqui (a captura o Android pede a cada vez). */
+/** `permitido` nulo: nada a pedir aqui (a captura o Android pede a cada vez), e o botão só mostra como é. */
 @Composable
 private fun Permissao(titulo: String, texto: String, permitido: Boolean?, aoPermitir: () -> Unit) {
     Row(
@@ -276,6 +274,10 @@ private fun Permissao(titulo: String, texto: String, permitido: Boolean?, aoPerm
         } else if (permitido == false) {
             Botao(aoPermitir, Modifier.widthIn(min = 100.dp), lado = 12.dp) {
                 Texto(t("android.permitir"), 16, 20, cor = Color.White, peso = 700, alinhamento = TextAlign.Center)
+            }
+        } else {
+            Botao(aoPermitir, Modifier.widthIn(min = 100.dp), fundo = Cores.papel, borda = BorderStroke(2.dp, Cores.lilas), lado = 12.dp) {
+                Texto(t("android.ver_como"), 16, 20, cor = Cores.roxo, peso = 700, alinhamento = TextAlign.Center)
             }
         }
     }
@@ -310,8 +312,10 @@ private fun megas(bytes: Long) = String.format(Locale.forLanguageTag(Textos.idio
 
 @Composable
 fun TelaMenu(
-    aoComecar: () -> Unit, aoVerDemo: () -> Unit, aoEscolherIdioma: (String) -> Unit,
+    aoVerEstatisticas: () -> Unit, aoVerGuia: () -> Unit, aoComecar: () -> Unit, aoVerDemo: () -> Unit,
+    aoVerNovidades: () -> Unit, aoEscolherIdioma: (String) -> Unit, aoAtualizarCartas: () -> Unit,
     aoPagarCafe: () -> Unit, aoRelatar: () -> Unit,
+    cartas: Pair<String, Int>? = null, versao: String = BuildConfig.VERSAO,
 ) {
     var escolhendo by remember { mutableStateOf(false) }
     Tela(
@@ -328,7 +332,10 @@ fun TelaMenu(
             }
         },
     ) {
+        Linha(t("menu.estatisticas"), aoVerEstatisticas) { Icone(IR, Cores.fraco, 16.dp) }
+        Linha(t("menu.tutorial"), aoVerGuia) { Icone(IR, Cores.fraco, 16.dp) }
         Linha(t("menu.demo"), aoVerDemo) { Icone(IR, Cores.fraco, 16.dp) }
+        if (Textos.novidades(versao).isNotEmpty()) Linha(t("menu.novidades"), aoVerNovidades) { Icone(IR, Cores.fraco, 16.dp) }
         Linha(t("menu.idioma"), { escolhendo = !escolhendo }) {
             Texto(Textos.IDIOMAS.getValue(Textos.idioma), 16, 20, cor = Cores.fraco)
         }
@@ -346,25 +353,17 @@ fun TelaMenu(
                 ) { Texto(nome, 16, 20, cor = if (atual) Color.White else Cores.tinta, peso = if (atual) 700 else 400) }
             }
         }
+        // o andamento e o resultado da busca tomam o lugar do nome, na própria linha
+        Linha(cartas?.let { (chave, n) -> t("recado.$chave", "n" to n) } ?: t("menu.cartas"), aoAtualizarCartas) {
+            Icone(IR, Cores.fraco, 16.dp)
+        }
         Row(
             Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically,
         ) {
             Botao(aoPagarCafe, Modifier.weight(1f, fill = false), fundo = Color.Transparent, lado = 0.dp) {
                 Texto(t("cafe"), 16, 20, cor = Cores.roxo, peso = 700)
             }
-            Texto(t("menu.versao", "versao" to BuildConfig.VERSAO), 13, 21, Modifier.padding(start = 12.dp), cor = Cores.fraco)
+            Texto(t("menu.versao", "versao" to versao), 13, 21, Modifier.padding(start = 12.dp), cor = Cores.fraco)
         }
     }
-}
-
-@Composable
-private fun Linha(texto: String, aoTocar: () -> Unit, valor: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(role = Role.Button, onClick = aoTocar),
-        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-    ) {
-        Texto(texto, 16, 20, Modifier.weight(1f), peso = 700)
-        valor()
-    }
-    Divisor()
 }

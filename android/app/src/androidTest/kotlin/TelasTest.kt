@@ -11,8 +11,11 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -26,6 +29,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDateTime
+
+/** Texto cortado: passa da caixa, é escondido pelo pai na largura, ou uma palavra quebra no meio. */
+internal fun ComposeTestRule.cortados(): List<String> {
+    waitForIdle()
+    val nos = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+    assertTrue("nenhum texto na tela", nos.isNotEmpty())
+    return runOnIdle {
+        nos.mapNotNull { no ->
+            val medidas = mutableListOf<TextLayoutResult>()
+            no.config[SemanticsActions.GetTextLayoutResult].action!!(medidas)
+            val medida = medidas.single()
+            val texto = medida.layoutInput.text.text
+            val partida = (0 until medida.lineCount - 1).any { linha ->
+                val fim = medida.getLineEnd(linha)
+                fim in 1 until texto.length && !texto[fim - 1].isWhitespace() && !texto[fim].isWhitespace() &&
+                    texto[fim - 1] !in "-/"
+            }
+            val escondido = no.boundsInRoot.height > 0 && no.boundsInRoot.width < no.size.width - 1
+            /* hasVisualOverflow de um BasicText(String) vem das semânticas medido sem a caixa real e acusa tudo:
+               comparam-se as linhas com o tamanho do nó. */
+            val largo = (0 until medida.lineCount).any { medida.getLineRight(it) - medida.getLineLeft(it) > no.size.width + 1 }
+            val alto = medida.multiParagraph.height > no.size.height + 1
+            texto.takeIf { largo || alto || medida.multiParagraph.didExceedMaxLines || partida || escondido }
+        }
+    }
+}
 
 @RunWith(AndroidJUnit4::class)
 class TelasTest {
@@ -37,41 +68,23 @@ class TelasTest {
     @After
     fun voltar() = Textos.usar(Ouro.app, anterior)
 
-    /** Texto cortado: passa da caixa, é escondido pelo pai na largura, ou uma palavra quebra no meio. */
-    private fun cortados(): List<String> {
-        regra.waitForIdle()
-        val nos = regra.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        assertTrue("nenhum texto na tela", nos.isNotEmpty())
-        return regra.runOnIdle {
-            nos.mapNotNull { no ->
-                val medidas = mutableListOf<TextLayoutResult>()
-                no.config[SemanticsActions.GetTextLayoutResult].action!!(medidas)
-                val medida = medidas.single()
-                val texto = medida.layoutInput.text.text
-                val partida = (0 until medida.lineCount - 1).any { linha ->
-                    val fim = medida.getLineEnd(linha)
-                    fim in 1 until texto.length && !texto[fim - 1].isWhitespace() && !texto[fim].isWhitespace() &&
-                        texto[fim - 1] !in "-/"
-                }
-                val escondido = no.boundsInRoot.height > 0 && no.boundsInRoot.width < no.size.width - 1
-                /* hasVisualOverflow de um BasicText(String) vem das semânticas medido sem a caixa real e acusa tudo:
-                   comparam-se as linhas com o tamanho do nó. */
-                val largo = (0 until medida.lineCount).any { medida.getLineRight(it) - medida.getLineLeft(it) > no.size.width + 1 }
-                val alto = medida.multiParagraph.height > no.size.height + 1
-                texto.takeIf { largo || alto || medida.multiParagraph.didExceedMaxLines || partida || escondido }
-            }
-        }
-    }
-
     @Test
     fun nenhum_texto_cortado_nos_5_idiomas() {
         var largura by mutableStateOf(412)
         var situacao by mutableStateOf<Situacao?>(null)          // nula: o menu
+        var historico by mutableStateOf<List<Run>?>(null)        // não nulo: as estatísticas
+        var passo by mutableStateOf(0)                           // 1 a 3: o guia
+        var cartas by mutableStateOf<Pair<String, Int>?>(null)   // a linha "Update cards"
         regra.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(largura.dp, 800.dp))) {
                 val s = situacao
-                if (s == null) TelaMenu({}, {}, {}, {}, {}) else TelaInicial(s, {}, {}, {})
+                val h = historico
+                when {
+                    passo > 0 -> TelaGuia(passo, pronto = true, treino = true, {}, {}, {}, {})
+                    h != null -> TelaEstatisticas(h) {}
+                    s == null -> TelaMenu({}, {}, {}, {}, {}, {}, {}, {}, {}, cartas, versao = "1.4.0")
+                    else -> TelaInicial(s, {}, {}, {}, {})
+                }
             }
         }
         val situacoes = listOf(
@@ -79,18 +92,42 @@ class TelasTest {
             Situacao(semInternet = true),
             Situacao(sobrepor = true, notificacoes = true, cartas = true),
         )
+        // números grandes: 1.234.567 pontos e 123 h 45
+        val grande = Run(LocalDateTime.of(2026, 12, 28, 23, 59), 1234, 1_234_567, 1234, 1234, 1234, 0.54, 445_500.0)
         val defeitos = mutableListOf<String>()
         for (idioma in Textos.IDIOMAS.keys) for (dp in listOf(412, 360)) {
             regra.runOnIdle { Textos.usar(Ouro.app, idioma); largura = dp }
             for (s in situacoes) {
                 regra.runOnIdle { situacao = s }
-                defeitos += cortados().map { "$idioma $dp primeira: $it" }
+                defeitos += regra.cortados().map { "$idioma $dp primeira: $it" }
             }
-            regra.runOnIdle { situacao = null }
-            defeitos += cortados().map { "$idioma $dp menu: $it" }
+            for ((nome, runs) in listOf("estatísticas" to List(8) { grande }, "sem runs" to emptyList())) {
+                regra.runOnIdle { historico = runs }
+                defeitos += regra.cortados().map { "$idioma $dp $nome: $it" }
+                regra.onNodeWithContentDescription(t("tutorial.voltar")).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+            }
+            regra.runOnIdle { historico = null }
+            for (n in 1..3) {
+                regra.runOnIdle { passo = n }
+                defeitos += regra.cortados().map { "$idioma $dp guia $n: $it" }
+                val botoes = regra.onAllNodes(hasClickAction())
+                for (i in botoes.fetchSemanticsNodes().indices) botoes[i].assertHeightIsAtLeast(48.dp)
+            }
+            regra.runOnIdle { passo = 0; situacao = null }
+            // as linhas na ordem do protótipo
+            val ordem = listOf("estatisticas", "tutorial", "demo", "novidades", "idioma", "cartas").map { t("menu.$it") }
+            val alturas = ordem.map { regra.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+            assertEquals("ordem do menu", alturas.sorted(), alturas)
+            for (estado in listOf(null, "procurando_cartas", "baixando_cartas", "cartas_ok", "cartas_erro")) {
+                regra.runOnIdle { cartas = estado?.let { it to 123_456 } }
+                defeitos += regra.cortados().map { "$idioma $dp menu $estado: $it" }
+                val linha = estado?.let { t("recado.$it", "n" to 123_456) } ?: t("menu.cartas")
+                regra.onNodeWithText(linha).assertHeightIsAtLeast(48.dp)
+            }
+            regra.runOnIdle { cartas = null }
             // a lista de idiomas aberta, e fechada de novo
             regra.onNodeWithText(t("menu.idioma")).performClick()
-            defeitos += cortados().map { "$idioma $dp idiomas: $it" }
+            defeitos += regra.cortados().map { "$idioma $dp idiomas: $it" }
             regra.onNodeWithText(t("menu.idioma")).performClick()
             val toques = regra.onAllNodes(hasClickAction())
             for (i in toques.fetchSemanticsNodes().indices) toques[i].assertHeightIsAtLeast(48.dp)
@@ -101,6 +138,6 @@ class TelasTest {
     @Test
     fun a_busca_acha_uma_palavra_partida() {
         regra.setContent { Texto("Benachrichtigungseinstellungen", 16, 20, Modifier.width(60.dp)) }
-        assertEquals(listOf("Benachrichtigungseinstellungen"), cortados())
+        assertEquals(listOf("Benachrichtigungseinstellungen"), regra.cortados())
     }
 }

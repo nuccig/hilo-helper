@@ -19,6 +19,7 @@ android {
         buildConfigField("String", "VERSAO", "\"$versao\"")
         buildConfigField("String", "REPO", "\"${projeto["REPO"]}\"")
         buildConfigField("String", "BMC_URL", "\"${projeto["BMC_URL"]}\"")
+        buildConfigField("String", "SITE_URL", "\"${projeto["SITE_URL"]}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }          // celular de 64 bits e emulador
     }
@@ -29,7 +30,9 @@ android {
     }
     // Modelos e golden vêm de `python -m android.preparar`; as referências são as mesmas do app do PC.
     sourceSets {
-        getByName("main").assets.srcDirs("../gerado/app", "../../hol/referencias", "../../hol/idiomas")
+        getByName("main").assets.srcDirs(
+            "../gerado/app", "../../hol/referencias", "../../hol/idiomas", layout.buildDirectory.dir("frases-do-site"),
+        )
         getByName("androidTest").assets.srcDirs("../gerado/teste", "../../.github/ISSUE_TEMPLATE")
     }
     compileOptions {
@@ -46,7 +49,12 @@ val conferirGerado = tasks.register("conferirGerado") {
         if (!manifesto.isFile) throw GradleException("android/gerado is missing: run python -m android.preparar")
     }
 }
-tasks.named("preBuild") { dependsOn(conferirGerado) }
+// As novidades são as frases do site. Em `site/`: os nomes dos arquivos são os de hol/idiomas/.
+val frasesDoSite = tasks.register<Sync>("frasesDoSite") {
+    from("../../site/idiomas") { include("*.json") }
+    into(layout.buildDirectory.dir("frases-do-site/site"))
+}
+tasks.named("preBuild") { dependsOn(conferirGerado, frasesDoSite) }
 
 dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
