@@ -1,7 +1,7 @@
 ---
 id: 002
 title: A resposta lembra as leituras mais fracas vistas enquanto ela vale
-status: todo
+status: done
 depends_on: [001]
 covers: [AC-004, AC-007]
 created: 2026-12-27
@@ -45,6 +45,6 @@ A regra "a usada perdeu e continua na tela" não muda. Nada mais muda. São cerc
 
 ## Done when
 
-- [ ] Vermelho sem a correção, verde com ela, os dois citados.
-- [ ] Gate com exit 0.
-- [ ] Só os dois arquivos do escopo mudaram; nenhum teste existente mudou.
+- [x] Vermelho sem a correção, verde com ela, os dois citados.
+- [x] Gate com exit 0.
+- [x] Só os dois arquivos do escopo mudaram; nenhum teste existente mudou.

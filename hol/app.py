@@ -366,9 +366,11 @@ class Firme:
         nova = False
         if self.resposta is not None:
             antes = por_campo(self.resposta.leitura.dicas).values()
-            if usadas != self.dicas(antes):
+            if usadas == self.dicas(antes):
+                self.vistas |= dicas     # leitura já tolerada não vira nova quando outra dica sai
+            else:
                 nova = not all(
-                    any(campo == outro and valores & lidos for outro, lidos in self.dicas(self.resposta.leitura.dicas))
+                    any(campo == outro and valores & lidos for outro, lidos in self.vistas)
                     for campo, valores in dicas
                 ) or any(     # a leitura usada na resposta continua na tela e perdeu para outra
                     d.campo == u.campo and d.valor == u.valor != usar[u.campo].valor and not self.dicas([u]) <= usadas
@@ -380,7 +382,7 @@ class Firme:
         if self.resposta is None and (
                 len(usadas) >= self.DICAS and (parada or repetiu)
                 or repetiu and agora - self.desde >= self.INSISTIR):
-            self.resposta = c
+            self.resposta, self.vistas = c, dicas
         self.lida, self.usadas = dicas, usadas
         return self.resposta
 
