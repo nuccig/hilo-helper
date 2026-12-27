@@ -1,6 +1,6 @@
 ---
 title: Plano — android-rotacao-captura
-status: draft
+status: approved
 ---
 
 # Plano

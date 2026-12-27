@@ -1,6 +1,6 @@
 ---
 title: Android — captura certa depois de girar o celular
-status: draft
+status: approved
 created: 2026-12-27
 issue: 46
 ---
@@ -20,8 +20,10 @@ Quem joga no Android (experimental): girar o celular por engano e continuar a re
 Emulador `hilo`, Android 15, app de `10071ce`. Os números completos ficam em `memory/verify-001.log`.
 
 1. O Android calcula a escala a partir do tamanho da superfície do `ImageReader`. Ele só recalcula quando a tela virtual muda, não quando só a superfície muda.
-2. `redimensionar` chama `resize()` e só depois troca a superfície. Se o Android recalcula entre os dois passos, ele usa a superfície velha: escala 0,45 até a próxima rotação.
-3. Inverter a ordem não basta. O leitor novo recebe quadros antes de `leitor = novo`. O app ignora esses quadros e não os retira da fila. Com a tela parada, não chega mais nenhum.
+2. `redimensionar` chama `resize()` e só depois troca a superfície. Se o Android recalcula entre os dois passos, ele usa a superfície velha: escala 0,45 até a próxima rotação. Esta é a falha da issue. Ao voltar para em pé, o quadro sai encolhido. Ao deitar, não chega quadro.
+3. Inverter a ordem não basta. O leitor novo recebe quadros antes de `leitor = novo`. O app ignora esses quadros e não os retira da fila. Com a tela parada, não chega mais nenhum. Esta perda só foi vista com a ordem invertida e com pausa.
+
+Sem pausa, a base errou 4 de 140 rotações, todas com a escala presa. Os dois protótipos de conserto erraram 0 de 80 cada um: sem pausa, a amostra não os separa.
 
 Prova por pausa de 200 ms no meio da troca:
 
