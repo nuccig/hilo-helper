@@ -1,6 +1,6 @@
 ---
 title: Android signed APK in the release, in-app update and download
-status: draft
+status: approved
 created: 2026-12-27
 ---
 
@@ -66,7 +66,7 @@ O app Android só existe para quem compila o código. Não há APK para baixar, 
 - [ ] **AC-019** — **WHERE** a seção de instalação está aberta **THEN** há a linha do Android com requisitos e tamanho medido, e os passos: abrir o arquivo, permitir a instalação, o aviso do Play Protect, as permissões do app, atualizar e desinstalar.
 - [ ] **AC-020** — **WHERE** alguém lê o README **THEN** ele tem o download do Android com o selo, os passos de instalação, a assinatura e os passos de release com o APK. A linha "Android (experimental)" do scrcpy continua.
 - [ ] **AC-021** — **WHERE** alguém abre um formulário de bug à mão **THEN** o exemplo do sistema cita Windows, macOS e Android, nos 5 idiomas.
-- [ ] **AC-022** — **AFTER** a run **THEN** `VERSAO` é 1.4.0, e `CHANGELOG.md` e o site têm as novidades dela, com o nome do sistema nas linhas de um sistema só, e linhas sem nome para o que o PC ganhou desde a 1.3.0 (#39 e #43).
+- [ ] **AC-022** — **AFTER** a run **THEN** `VERSAO` é 1.4.0, e `CHANGELOG.md` e o site têm as novidades dela, com o nome do sistema nas linhas que não valem para todos. O que o PC ganhou desde a 1.3.0 (#39 e #43) entra numa linha "Windows and macOS": o Android ainda não tem essa correção (#47).
 - [ ] **AC-023** — **AFTER** a run **THEN** toda frase nova existe nos 5 idiomas, nenhum texto do app é cortado a 412 e a 360 dp, e o gate passa.
 - [ ] **AC-024** — **AFTER** a run **THEN** o PR tem capturas do site e do menu, diz ao dono que Secrets criar e o que guardar, e não tem imagem do jogo.
 
@@ -79,6 +79,8 @@ O app Android só existe para quem compila o código. Não há APK para baixar, 
 - Nenhum print inteiro do jogo no repositório nem no PR.
 
 ## Decisões
+
+As decisões D1 a D6 foram aprovadas pelo dono em 2026-12-27.
 
 - **D1 — só celular de 64 bits ARM, com as bibliotecas comprimidas.** Medido no build de hoje: 240 MB como está, cerca de 123 MB com as duas arquiteturas comprimidas, cerca de 77 MB só com ARM. Sai do release quem usa Android em processador Intel (alguns Chromebooks e emuladores). Os testes continuam com as duas.
 - **D2 — o build da tag não roda os testes do emulador.** Eles levam cerca de 36 min e já rodam no PR. A tag compila, assina e confere o APK. Custo: um defeito que só apareça entre o PR e a tag não é visto.
