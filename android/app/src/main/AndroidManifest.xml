@@ -29,6 +29,10 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".Novidades"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".Guia"
             android:exported="false"
             android:screenOrientation="portrait" />

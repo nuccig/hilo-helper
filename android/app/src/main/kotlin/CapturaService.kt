@@ -70,6 +70,11 @@ class CapturaService : Service() {
     internal var convertidos = 0
         private set
 
+    /** Cartas da base que a leitura usa, para o teste. */
+    @Volatile
+    internal var cartasNaBase = 0
+        private set
+
     /** Do serviço, e não da sessão: "Start again" continua a run. */
     internal val runs by lazy { Runs(File(pastaDasRuns ?: filesDir, "runs.csv")) }
 
@@ -255,7 +260,7 @@ class CapturaService : Service() {
         Log.i(MARCA, "estado: $status")
     }
 
-    private fun responder(c: Conselho) {
+    internal fun responder(c: Conselho) {
         mostrado = c
         codigo = ""
         painel?.mostrar(c)
@@ -315,10 +320,16 @@ class CapturaService : Service() {
         }
         var ajudante: Ajudante? = null
         var ref: Mat? = null
+        var trocas = 0                                  // a base que o `Ajudante` carregou
         try {
+            val aj: Ajudante
             try {
-                ajudante = Ajudante(this, File(filesDir, "dados"))
-                ajudante.leitor.aquecer()               // já guardado: se falhar, o `finally` o fecha
+                aj = synchronized(Cartas.troca) {
+                    trocas = Cartas.trocas
+                    Ajudante(this, File(filesDir, "dados")).also { ajudante = it }
+                }
+                cartasNaBase = aj.motor.size
+                aj.leitor.aquecer()                     // já guardado: se falhar, o `finally` o fecha
             } catch (e: Throwable) {
                 if (!minha.viva) return
                 Log.e(MARCA, "não carregou", e)
@@ -340,7 +351,19 @@ class CapturaService : Service() {
                 }
             }
             while (minha.viva) {
-                if (feita != geracao) {
+                // cartas novas: a base é trocada aqui, entre uma leitura e outra, e a rodada recomeça
+                val cartasNovas = Cartas.trocas != trocas
+                if (cartasNovas) synchronized(Cartas.troca) {
+                    trocas = Cartas.trocas
+                    try {
+                        aj.recarregar()
+                        cartasNaBase = aj.motor.size
+                        Log.i(MARCA, "cartas novas na leitura: $cartasNaBase")
+                    } catch (e: Throwable) {
+                        Log.e(MARCA, "as cartas novas não carregaram; a base antiga continua", e)
+                    }
+                }
+                if (cartasNovas || feita != geracao) {
                     feita = geracao
                     ref?.release()
                     ref = null
@@ -348,6 +371,7 @@ class CapturaService : Service() {
                     mostrada = null
                     ultimoStatus = null
                     relerEm = 0.0
+                    if (cartasNovas) status("procurando")        // a resposta da base antiga sai já
                 }
                 val naDemo = Demo.visivel                    // antes do quadro: o dela nunca conta
                 // tela apagada: não há o que ler
@@ -371,7 +395,7 @@ class CapturaService : Service() {
                 val t0 = agora()
                 var parada = false
                 var c = try {
-                    ajudante.analisar(quadro).also {
+                    aj.analisar(quadro).also {
                         if (it.pronto) {
                             val depois = minha.capturar()?.first
                             parada = Firme.paradas(it.leitura!!, quadro, depois)

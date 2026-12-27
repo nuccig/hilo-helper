@@ -11,6 +11,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 object Textos {
     val IDIOMAS = linkedMapOf("en" to "English", "pt" to "Português", "es" to "Español", "de" to "Deutsch", "ru" to "Русский")
     private lateinit var todos: Map<String, JSONObject>
+    private lateinit var doSite: Map<String, JSONObject>          // site/idiomas/, para as novidades
 
     /** Estado do Compose: quem leu um texto na tela é redesenhado na troca. */
     var idioma by mutableStateOf("en")
@@ -24,7 +25,9 @@ object Textos {
     /** Antes do primeiro `t`, em cada ponto de entrada (tela e serviço). Pode repetir. */
     fun iniciar(contexto: Context) {
         if (!::todos.isInitialized) {
-            todos = IDIOMAS.keys.associateWith { i -> JSONObject(contexto.assets.open("$i.json").use { it.readBytes().decodeToString() }) }
+            fun ler(nome: String) = JSONObject(contexto.assets.open(nome).use { it.readBytes().decodeToString() })
+            doSite = IDIOMAS.keys.associateWith { ler("site/$it.json") }
+            todos = IDIOMAS.keys.associateWith { ler("$it.json") }
         }
         val salvo = preferencias(contexto).getString("idioma", null)
         idioma = salvo?.takeIf { it in IDIOMAS } ?: detectar(contexto.resources.configuration.locales[0].language)
@@ -45,6 +48,13 @@ object Textos {
         val nome = if (ingles.has("$chave.android")) "$chave.android" else chave
         val texto = todos.getValue(idioma).optString(nome).ifEmpty { ingles.optString(nome, nome) }
         return valores.fold(texto) { s, (campo, valor) -> s.replace("{$campo}", valor.toString()) }
+    }
+
+    /** O que mudou na `versao`, no idioma atual: as frases do site, na ordem do arquivo. */
+    fun novidades(versao: String = BuildConfig.VERSAO): List<String> {
+        val prefixo = "novidades.${versao.replace(".", "")}."
+        val tabela = doSite.getValue(idioma)
+        return tabela.keys().asSequence().filter { it.startsWith(prefixo) }.map(tabela::getString).toList()
     }
 
     /** Escolhe entre "<chave>.um" e "<chave>.varios". */

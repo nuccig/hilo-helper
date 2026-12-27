@@ -28,9 +28,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
+import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.opencv.core.Mat
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.math.abs
 
 /**
@@ -335,6 +340,85 @@ class CapturaTest {
         } finally {
             instrumentacao.runOnMainSync { Textos.usar(app, antes) }
         }
+    }
+
+    /** O pacote dos testes com outro `cartas.json`, instalado como o baixado. */
+    private fun instalarBase(cartasJson: (JSONObject) -> Unit) {
+        val saida = ByteArrayOutputStream()
+        ZipOutputStream(saida).use { zip ->
+            Ouro.cartas.walk().filter { it.isFile }.forEach { arquivo ->
+                val nome = arquivo.relativeTo(Ouro.cartas).invariantSeparatorsPath
+                zip.putNextEntry(ZipEntry(nome))
+                if (nome == "cartas.json") zip.write(JSONObject(arquivo.readText()).also(cartasJson).toString().toByteArray())
+                else arquivo.inputStream().use { it.copyTo(zip) }
+            }
+        }
+        val pacote = saida.toByteArray()
+        val sha = MessageDigest.getInstance("SHA-256").digest(pacote).joinToString("") { "%02x".format(it) }
+        Cartas.instalarCartas(pacote, JSONObject().put("versao", "1").put("sha256", sha), File(app.filesDir, "dados"))
+    }
+
+    /** A pasta trocada leva um `cards.json`: ficando, o menu dos outros testes iria buscar cartas de verdade. */
+    private fun devolvendoAsCartas(teste: () -> Unit) {
+        val dados = File(app.filesDir, "dados")
+        val guardadas = File(app.filesDir, "dados.do-teste")
+        guardadas.deleteRecursively()
+        assertTrue(dados.copyRecursively(guardadas))
+        try {
+            teste()
+        } finally {
+            dados.deleteRecursively()
+            assertTrue(guardadas.renameTo(dados))
+        }
+    }
+
+    private fun so(n: Int): (JSONObject) -> Unit = { base ->
+        val todas = base.getJSONArray("cartas")
+        base.put("cartas", org.json.JSONArray(List(n) { todas.get(it) }))
+    }
+
+    @Test
+    fun trocar_as_cartas_com_a_leitura_ligada_le_com_a_base_nova() = devolvendoAsCartas {
+        val servico = ligar()
+        val leitura = servico.linhaDeLeitura!!
+        esperar("a leitura assentar") { servico.codigo == "procurando" }
+        val antes = servico.cartasNaBase
+        assertTrue("base de teste pequena: $antes", antes > 100)
+        esperar("a primeira leitura") { servico.contadas > 0 }        // senão o estado dela apaga a resposta abaixo
+        servico.ver(pergunta, this.resposta)                    // uma run em curso, que a troca não pode zerar
+        // uma resposta da base antiga na tela; com a tela parada a leitura sozinha não a tira
+        val resposta = resposta.copy(previsao = Previsao("phy", 70, 1.0, 37, 37, 0, 0, emptyMap(), emptyList(), null))
+        naTela { servico.responder(resposta) }
+        SystemClock.sleep(1_500)
+        assertSame(resposta, servico.mostrado)
+
+        instalarBase(so(100))
+        esperar("a leitura recomeçar com a base nova") {
+            servico.cartasNaBase == 100 && servico.codigo == "procurando" && servico.mostrado == null
+        }
+        assertTrue(CapturaService.lendo && leitura.isAlive)
+        quadro(servico).first.release()
+
+        // uma base que passa na instalação e não carrega: a anterior continua, e a leitura também
+        naTela { servico.responder(resposta) }
+        instalarBase { it.put("cartas", org.json.JSONArray("[{}]")) }
+        esperar("a rodada recomeçar") { servico.codigo == "procurando" && servico.mostrado == null }
+        assertEquals(100, servico.cartasNaBase)
+        assertTrue(CapturaService.lendo && leitura.isAlive)
+        quadro(servico).first.release()
+
+        servico.ver(resultado, null)
+        assertEquals(3, servico.runs.historico().single().sequencia)
+    }
+
+    @Test
+    fun cartas_que_chegam_durante_a_carga_nao_se_perdem() = devolvendoAsCartas {
+        pedir()
+        esperarCaptura()
+        val servico = CapturaService.ativo!!
+        assertEquals("carregando", servico.codigo)
+        instalarBase(so(100))
+        esperar("a base nova", 90_000) { servico.cartasNaBase == 100 && servico.codigo == "procurando" }
     }
 
     private fun naFrente() = String(comando("dumpsys activity activities")).lineSequence()

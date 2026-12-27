@@ -2,7 +2,6 @@ package io.github.nuccig.hilohelper
 
 import android.Manifest
 import android.app.NotificationManager
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -101,9 +100,12 @@ class MainActivity : ComponentActivity() {
                     aoVerGuia = ::abrirGuia,
                     aoComecar = ::comecar,
                     aoVerDemo = ::verDemo,
+                    aoVerNovidades = { startActivity(Intent(this, Novidades::class.java)) },
                     aoEscolherIdioma = { Textos.usar(this, it) },
+                    aoAtualizarCartas = { Cartas.buscar(dados, aPedido = true) },
                     aoPagarCafe = { navegar(BuildConfig.BMC_URL) },
                     aoRelatar = { navegar(Ajuda.urlIssue()) },
+                    cartas = Cartas.naLinha,
                 )
             }
         }
@@ -145,22 +147,29 @@ class MainActivity : ComponentActivity() {
     /** Uma permissão pode ter saído desde a última vez: aí volta à primeira tela. */
     private fun abrirSePronto(tela: Class<*>) {
         conferir()
+        val chegou = primeira && situacao.pronto
         primeira = !situacao.pronto
+        if (chegou) chegarAoMenu()                       // antes: o que abrir sozinho fica por baixo do que foi pedido
         if (situacao.pronto) startActivity(Intent(this, tela))
     }
 
-    /** O que abre sozinho quando o app chega ao menu. */
+    /** O que abre sozinho quando o app chega ao menu, e a busca calada de cartas novas. */
     private fun chegarAoMenu() {
         val abre = abreAoIniciar(
-            preferencias.getBoolean(GUIA_VISTO, false), preferencias.getString("versao_vista", null), BuildConfig.VERSAO,
-            temNovidades = false,
+            preferencias.getBoolean(GUIA_VISTO, false), preferencias.getString(VERSAO_VISTA, null), BuildConfig.VERSAO,
+            temNovidades = Textos.novidades().isNotEmpty(),
         )
+        preferencias.edit().putString(VERSAO_VISTA, BuildConfig.VERSAO).apply()
         if (abre == "tutorial") abrirGuia()
+        if (abre == "novidades") startActivity(Intent(this, Novidades::class.java))
+        Cartas.buscar(dados, aPedido = false)
     }
 
     private fun abrirGuia() {
         if (guiaAberto) return                            // toque duplo, ou a tela recriada por baixo do guia
         guiaAberto = true
+        // quem vê o guia antes de chegar ao menu é instalação nova: não há o que mudou para ela
+        if (!preferencias.contains(VERSAO_VISTA)) preferencias.edit().putString(VERSAO_VISTA, BuildConfig.VERSAO).apply()
         guia.launch(Intent(this, Guia::class.java).putExtra(Guia.PRONTO, situacao.pronto))
     }
 
@@ -183,18 +192,11 @@ class MainActivity : ComponentActivity() {
         else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
     }
 
-    private fun navegar(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (e: ActivityNotFoundException) {
-            Log.w(MARCA, "sem navegador", e)
-        }
-    }
-
-    /** Tenta de novo a cada 5 s enquanto a primeira tela estiver aberta. */
+    /** Enquanto a primeira tela estiver aberta, tenta de novo com o intervalo crescendo; voltar a ela tenta na hora. */
     @Composable
     private fun Baixar() {
         LaunchedEffect(visivel, situacao.cartas) {
+            var falhas = 0
             while (visivel && !situacao.cartas) {
                 try {
                     withContext(Dispatchers.IO) {
@@ -209,7 +211,7 @@ class MainActivity : ComponentActivity() {
                 } catch (e: Exception) {
                     Log.w(MARCA, "cartas não baixaram", e)
                     situacao = situacao.copy(baixado = null, semInternet = true)
-                    delay(5_000)
+                    delay(Cartas.espera(++falhas) * 1000)
                 }
             }
         }
@@ -219,6 +221,7 @@ class MainActivity : ComponentActivity() {
         const val MARCA = "HiLo"
         const val RECUSOU = "notificacao_recusada"
         const val GUIA_ABERTO = "guia_aberto"
+        const val VERSAO_VISTA = "versao_vista"
     }
 }
 
@@ -304,7 +307,9 @@ private fun megas(bytes: Long) = String.format(Locale.forLanguageTag(Textos.idio
 @Composable
 fun TelaMenu(
     aoVerEstatisticas: () -> Unit, aoVerGuia: () -> Unit, aoComecar: () -> Unit, aoVerDemo: () -> Unit,
-    aoEscolherIdioma: (String) -> Unit, aoPagarCafe: () -> Unit, aoRelatar: () -> Unit,
+    aoVerNovidades: () -> Unit, aoEscolherIdioma: (String) -> Unit, aoAtualizarCartas: () -> Unit,
+    aoPagarCafe: () -> Unit, aoRelatar: () -> Unit,
+    cartas: Pair<String, Int>? = null, versao: String = BuildConfig.VERSAO,
 ) {
     var escolhendo by remember { mutableStateOf(false) }
     Tela(
@@ -324,6 +329,7 @@ fun TelaMenu(
         Linha(t("menu.estatisticas"), aoVerEstatisticas) { Icone(IR, Cores.fraco, 16.dp) }
         Linha(t("menu.tutorial"), aoVerGuia) { Icone(IR, Cores.fraco, 16.dp) }
         Linha(t("menu.demo"), aoVerDemo) { Icone(IR, Cores.fraco, 16.dp) }
+        if (Textos.novidades(versao).isNotEmpty()) Linha(t("menu.novidades"), aoVerNovidades) { Icone(IR, Cores.fraco, 16.dp) }
         Linha(t("menu.idioma"), { escolhendo = !escolhendo }) {
             Texto(Textos.IDIOMAS.getValue(Textos.idioma), 16, 20, cor = Cores.fraco)
         }
@@ -341,13 +347,17 @@ fun TelaMenu(
                 ) { Texto(nome, 16, 20, cor = if (atual) Color.White else Cores.tinta, peso = if (atual) 700 else 400) }
             }
         }
+        // o andamento e o resultado da busca tomam o lugar do nome, na própria linha
+        Linha(cartas?.let { (chave, n) -> t("recado.$chave", "n" to n) } ?: t("menu.cartas"), aoAtualizarCartas) {
+            Icone(IR, Cores.fraco, 16.dp)
+        }
         Row(
             Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically,
         ) {
             Botao(aoPagarCafe, Modifier.weight(1f, fill = false), fundo = Color.Transparent, lado = 0.dp) {
                 Texto(t("cafe"), 16, 20, cor = Cores.roxo, peso = 700)
             }
-            Texto(t("menu.versao", "versao" to BuildConfig.VERSAO), 13, 21, Modifier.padding(start = 12.dp), cor = Cores.fraco)
+            Texto(t("menu.versao", "versao" to versao), 13, 21, Modifier.padding(start = 12.dp), cor = Cores.fraco)
         }
     }
 }
