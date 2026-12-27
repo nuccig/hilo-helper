@@ -1,0 +1,19 @@
+verify-002 — campo-leitura-confiavel — 2026-12-26, depois do fix 2
+
+Gate oficial (run-gate.ps1) em 63b4cc22eadb6ca18ff7a79ca5fae129b7ef40c8
+  .venv/Scripts/python -m hol.testes --completo   exit 0, 15.0 s, green, árvore limpa. Última linha: "tudo certo".
+Gate intermediário, depois do fix 1, em 27ab6f3875e9c452119695d8824a542558f312a0: exit 0, 25.6 s.
+O gate do último SHA e o CI estão no body do PR #43.
+
+| AC | Status | Prova |
+| --- | --- | --- |
+| AC-001, AC-002, AC-004, AC-005 | auto-verified | casos em testar_leitura, verdes; ver verify-001.log |
+| AC-003 | auto-verified | 1500 leituras sem campo repetido: sha256 69773920... igual à main |
+| AC-006 | auto-verified, com um limite | casos em testar_firme, nas duas ordens. Falha no caso do achado 9 (dúvida que volta invertida) |
+| AC-007 | auto-verified | asserts em t=4.0 e t=4.5 de testar_firme |
+| AC-008 | auto-verified, com um limite | testar_firme: não aceita na primeira leitura parada, reler finito. Com leitura fraca instável, a resposta não sai (achado 8) |
+
+Firme sem campo repetido: 20000 sequências aleatórias de 8 leituras, 25688 respostas aceitas e 12331 reabertas:
+sha256 95095a22... igual na main e na branch.
+
+Não verificado: tela real do jogo com um campo lido duas vezes. As leituras são montadas à mão.
