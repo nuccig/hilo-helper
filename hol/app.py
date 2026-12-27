@@ -94,6 +94,15 @@ class Conselho:
     previsao: Previsao | None = None
 
 
+def por_campo(dicas: list) -> dict:
+    """A leitura que vale de cada campo reconhecido; campo lido duas vezes: a mais confiável."""
+    usar = {}
+    for d in dicas:
+        if d.campo != "desconhecida" and (d.campo not in usar or d.conf >= usar[d.campo].conf):  # empate: a última da tela
+            usar[d.campo] = d
+    return usar
+
+
 class Ajudante:
     """Junta leitura da tela + base de cartas. Não depende de janela nem de captura."""
 
@@ -136,8 +145,9 @@ class Ajudante:
             return Conselho(status="sem_numero", leitura=L)
 
         reconhecidas = [d for d in L.dicas if d.campo != "desconhecida"]
-        dicas = {d.campo: ([d.valor] + d.alternativas if d.alternativas else d.valor) for d in reconhecidas}
-        ordem = [d.campo for d in sorted(reconhecidas, key=lambda d: d.conf)]
+        usar = por_campo(reconhecidas)
+        dicas = {c: ([d.valor] + d.alternativas if d.alternativas else d.valor) for c, d in usar.items()}
+        ordem = [d.campo for d in sorted(usar.values(), key=lambda d: d.conf)]
         prev = self.motor.prever(L.stat, int(atual), dicas, ordem_descarte=ordem,
                                  excluir_id=carta["id"] if carta else None)
 
@@ -319,7 +329,8 @@ class Firme:
 
     As dicas entram e saem da tela com animação: uma leitura no meio disso vem com dica a menos e daria outra resposta.
     Vale a leitura com as três dicas paradas na tela ou que se repetir; faltando alguma, só depois de insistir um pouco.
-    Depois disso, só dica diferente (carta nova na mesma pergunta, como após um pulo) reabre a leitura."""
+    Depois disso, só dica diferente (carta nova na mesma pergunta, como após um pulo) reabre a leitura,
+    ou outra leitura de um campo repetido passar a ser a mais confiável. O repetido conta como uma dica só."""
     DICAS, INSISTIR = 3, 1.2
 
     def __init__(self):
@@ -349,13 +360,19 @@ class Firme:
     def ler(self, c: Conselho, agora: float, parada: bool = False) -> Conselho | None:
         """Recebe cada leitura, com a hora do quadro lido, e devolve a resposta que vale para a tela (None: ainda lendo)."""
         pergunta, dicas = (c.previsao.stat, c.previsao.atual), self.dicas(c)
-        nova = self.resposta is not None and not all(
-            any(campo == outro and valores & antes for outro, antes in self.dicas(self.resposta)) for campo, valores in dicas)
+        nova = False
+        if self.resposta is not None:
+            usar = por_campo(c.leitura.dicas)
+            nova = not all(
+                any(campo == outro and valores & antes for outro, antes in self.dicas(self.resposta)) for campo, valores in dicas
+            ) or any(     # a leitura usada na resposta continua na tela e perdeu para outra
+                d.campo == u.campo and d.valor == u.valor != usar[u.campo].valor
+                for u in por_campo(self.resposta.leitura.dicas).values() for d in c.leitura.dicas)
         if pergunta != self.pergunta or nova:
             self.pergunta = pergunta
             self.recomecar(agora)
         if self.resposta is None and (
-                len(dicas) >= self.DICAS and (parada or dicas == self.lida)
+                len({campo for campo, _ in dicas}) >= self.DICAS and (parada or dicas == self.lida)
                 or dicas == self.lida and agora - self.desde >= self.INSISTIR):
             self.resposta = c
         self.lida = dicas
@@ -365,7 +382,7 @@ class Firme:
         """Quando ler de novo com a tela parada: já, enquanto não há resposta; de vez em quando, se falta dica."""
         if self.resposta is None:
             return 0.0
-        return float("inf") if len(self.lida) >= self.DICAS else agora + 1.0
+        return float("inf") if len({campo for campo, _ in self.lida}) >= self.DICAS else agora + 1.0
 
 
 def ligar_log(pasta: Path):

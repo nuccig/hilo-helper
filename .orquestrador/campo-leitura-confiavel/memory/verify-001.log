@@ -1,0 +1,17 @@
+verify-001 — campo-leitura-confiavel — 2026-12-26
+
+Gate oficial (run-gate.ps1) em cd2e3ec67fb224de6a76cbc9a9b8d9c3c695c72c
+  .venv/Scripts/python -m hol.testes --completo   exit 0, 14.6 s, green, árvore limpa
+  A suíte não imprime contagem de testes (tests: null no summary.json). Última linha: "tudo certo".
+
+Avisos na saída: "captura recusada: ScreenCaptureKit", das respostas falsas de _testar_janelas_mac. Não vêm deste diff.
+
+| AC | Status | Prova |
+| --- | --- | --- |
+| AC-001 | auto-verified | caso em testar_leitura, nas duas ordens da tela: PULAR, sem certeza, clube 21, com as alternativas da leitura usada |
+| AC-002 | auto-verified | o caso exige ignoradas ["liga"] e usadas {"clube": 21}, nas duas ordens. Sem a correção: ["clube", "liga"] e {} (Report da task 001) |
+| AC-003 | auto-verified | 1500 leituras sem campo repetido na base real, 488 com descarte, 241 com alternativas: sha256 69773920... igual antes e depois |
+| AC-004 | auto-verified | campo repetido sem descarte: avisos []. O diff de código toca só hol/app.py e hol/testes.py |
+| AC-005 | auto-verified | sem a correção: exit 1, AssertionError em testes.py:719 (Report da task 001). Com ela: exit 0 |
+
+Não verificado: tela real do jogo com um campo lido duas vezes. As leituras são montadas à mão.

@@ -229,7 +229,7 @@ def testar_firme():
     """Sequências reais de leitura em que a resposta mudava no meio da rodada."""
     def ler(firme, agora, *dicas, stat="def", atual=45):
         c = Conselho(pronto=True, previsao=SimpleNamespace(stat=stat, atual=atual), leitura=Leitura(dicas=[
-            Dica(campo, valores[0] if valores else None, 0.9, (0, 0, 1), None, list(valores[1:])) for campo, *valores in dicas]))
+            d if isinstance(d, Dica) else Dica(d[0], d[1] if d[1:] else None, 0.9, (0, 0, 1), None, list(d[2:])) for d in dicas]))
         return c, firme.ler(c, agora)
 
     ouro, psg, cb, nada = ("tipo", "rare_gold", "rare_bronze"), ("clube", 73), ("posicao", "CB"), ("desconhecida",)
@@ -267,6 +267,44 @@ def testar_firme():
     ler(f, 0.0, ouro, ("nacao", 18, 215), cb)
     c, r = ler(f, 0.5, ouro, ("nacao", 215, 18), cb)
     assert r is c
+
+    # Campo lido duas vezes: a resposta acompanha a leitura usada, em qualquer ordem da tela.
+    def clube(valor, conf):
+        return Dica("clube", valor, conf, (0, 0, 1))
+
+    for ordem in (1, -1):
+        antes, depois = [clube(1, 0.60), clube(21, 0.55)][::ordem], [clube(1, 0.51), clube(21, 0.95)][::ordem]
+        f = Firme()
+        ler(f, 0.0, *antes, cb)
+        c, r = ler(f, 1.3, *antes, cb)
+        assert r is c
+        assert ler(f, 2.0, *depois, cb)[1] is None, "a outra leitura do campo passou a valer: a resposta some"
+        assert ler(f, 2.5, *depois, cb)[1] is None, "e o prazo recomeça"
+        c, r = ler(f, 3.3, *depois, cb)
+        assert r is c
+        assert ler(f, 4.0, clube(1, 0.70), clube(21, 0.80), cb)[1] is c, "só a confiança mudou"
+        assert ler(f, 4.5, clube(1, 0.51), cb)[1] is c, "a leitura usada saindo da tela não troca a resposta"
+        f, quadro = Firme(), ler(Firme(), 0.0, *antes, cb)[0]     # repetido conta como uma dica só
+        assert f.ler(quadro, 0.0, parada=True) is None
+        assert f.ler(quadro, 1.3, parada=True) is quadro and f.reler(1.3) < float("inf")
+
+    f = Firme()                                              # dica nova que perde para outra leitura do campo: reabre
+    liga = ("liga", 5)
+    ler(f, 0.0, clube(1, 0.9), liga, cb)
+    c, r = ler(f, 1.3, clube(1, 0.9), liga, cb)
+    assert r is c
+    assert ler(f, 2.0, clube(1, 0.9), clube(99, 0.55), cb)[1] is None, "o clube 99 é novo na resposta"
+    f = Firme()                                              # a nova leitura usada traz o valor antigo como alternativa
+    ler(f, 0.0, clube(1, 0.60), clube(21, 0.55), cb)
+    c, r = ler(f, 1.3, clube(1, 0.60), clube(21, 0.55), cb)
+    assert r is c
+    outra = Dica("clube", 21, 0.95, (0, 0, 1), None, [1])
+    assert ler(f, 2.0, clube(1, 0.51), outra, cb)[1] is None, "a leitura usada perdeu e continua na tela"
+    f = Firme()                                              # confianças quase iguais que se alternam: a resposta sai
+    ler(f, 0.0, clube(1, 0.60), clube(21, 0.59), cb)
+    ler(f, 0.6, clube(1, 0.60), clube(21, 0.61), cb)
+    c, r = ler(f, 1.3, clube(1, 0.60), clube(21, 0.59), cb)
+    assert r is c, "passado o prazo, sai uma resposta"
 
 
 def testar_circulos():
@@ -685,7 +723,7 @@ def testar_leitura():
 
     def aconselhar(stat, atual, dicas):
         L = Leitura(ok=True, stat=stat, atual=atual, nome="Richards", ovr=80, pos=real["pos"], largura=592,
-                    dicas=[Dica(c, v, 0.9, (0, 0, 1)) for c, v in dicas])
+                    dicas=[d if isinstance(d, Dica) else Dica(*d, 0.9, (0, 0, 1)) for d in dicas])
         aj.leitor = SimpleNamespace(ler=lambda _: L)
         return aj.analisar(None)
 
@@ -707,6 +745,26 @@ def testar_leitura():
     rep = M.prever("phy", 78, {"clube": -1, "liga": -1, "nacao": -1},
                    ordem_descarte=["clube", "liga", "clube", "nacao"])
     assert rep.ignoradas == ["clube", "liga", "nacao"] and not rep.usadas, rep
+
+    # Campo lido duas vezes: vale a leitura de maior confiança, em qualquer ordem da tela.
+    def lida(campo, valor, conf, alt=()):
+        return Dica(campo, valor, conf, (0, 0, 1), None, list(alt))
+
+    forte, fraca, lw = lida("clube", 21, 0.95), lida("clube", 1, 0.51), lida("posicao", "LW", 0.90)
+    liga = lida("liga", -1, 0.70)
+    for par in ([forte, fraca], [fraca, forte]):
+        dupla = aconselhar("phy", 78, [*par, lw])
+        assert (dupla.veredito, dupla.certeza, dupla.previsao.usadas.get("clube"), dupla.avisos) == \
+            ("PULAR", False, 21, [("aviso.ignoradas", {"campos": ["posicao"]})]), dupla
+        # o campo entra na ordem de descarte com a confiança da leitura usada: a liga, mais fraca, sai sozinha
+        ordem = aconselhar("phy", 78, [par[0], liga, par[1]]).previsao
+        assert (ordem.ignoradas, ordem.usadas) == (["liga"], {"clube": 21}), ordem
+        # as alternativas são as da leitura usada
+        alt = [lida("clube", d.valor, d.conf, [243 if d.conf > 0.9 else 5]) for d in par]
+        so = aconselhar("phy", 78, alt)
+        assert (so.previsao.usadas, so.avisos) == ({"clube": [21, 243]}, []), so     # repetido não avisa nada
+    empate = aconselhar("phy", 78, [forte, lida("clube", 1, 0.95)])
+    assert empate.previsao.usadas == {"clube": 1}, "confianças iguais: vale a última da tela"
     parelho = min((aconselhar("phy", v, [("posicao", "CM")]) for v in range(50, 95)), key=lambda c: c.confianca)
     assert parelho.confianca < 0.60
     favorito = max((aconselhar("phy", v, [("posicao", "CM")]) for v in range(30, 99)),
