@@ -60,7 +60,7 @@
   "mac.mais.titulo": "Updating and uninstalling on a Mac",
   "mac.mais.texto": "On a Mac the app doesn't update itself: click \"New version\", download the new file and replace the one in Applications. To uninstall, drag HiLo Helper from Applications to the Trash. The cards and records stay in ~/Library/Application Support/HiLo Helper.",
   "apk.topo": "Playing on Android? The app runs on the same phone.",
-  "apk.requisitos": "Android 11 or newer, 64-bit ARM processor. About 80 MB.",
+  "apk.requisitos": "Android 11 or newer, 64-bit ARM processor. About 75 MB.",
   "apk.titulo": "On an Android phone",
   "apk.texto": "This version is experimental: it was only tested on an emulator, never on a real phone. It reads the screen on the phone itself and keeps no picture of it. If something breaks, open the app's menu, \"Tell me what broke\", or use the bug form on this page.",
   "apk.1.titulo": "Download and open the file",

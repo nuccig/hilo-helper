@@ -1,7 +1,7 @@
 ---
 id: 003
 title: Procurar, baixar, conferir e instalar a versão nova
-status: pending
+status: done
 depends_on: [001, 002]
 covers: [AC-009, AC-010, AC-011, AC-012, AC-013, AC-014, AC-015, AC-016, AC-017, AC-023]
 created: 2026-12-27

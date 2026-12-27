@@ -23,7 +23,7 @@ on a real one. Reports are what gets it fixed.
 
 ![experimental](https://img.shields.io/badge/experimental-FFC23C?style=for-the-badge)
 
-Android 11 or later, 64-bit ARM processor, about 80 MB. The app runs on the same phone as the game, with no PC. It was
+Android 11 or later, 64-bit ARM processor, about 75 MB. The app runs on the same phone as the game, with no PC. It was
 only tried on an emulator, never on a real phone. Reports are what gets it fixed.
 
 ## What it does

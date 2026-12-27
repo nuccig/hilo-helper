@@ -107,12 +107,12 @@ private fun Selo() {
 fun Divisor() = Spacer(Modifier.fillMaxWidth().height(1.dp).background(Cores.lilas))
 
 @Composable
-fun Linha(texto: String, aoTocar: () -> Unit, valor: @Composable () -> Unit) {
+fun Linha(texto: String, aoTocar: () -> Unit, cor: Color = Cores.tinta, valor: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(role = Role.Button, onClick = aoTocar),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
-        Texto(texto, 16, 20, Modifier.weight(1f), peso = 700)
+        Texto(texto, 16, 20, Modifier.weight(1f), cor = cor, peso = 700)
         valor()
     }
     Divisor()

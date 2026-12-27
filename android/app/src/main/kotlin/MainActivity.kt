@@ -106,6 +106,11 @@ class MainActivity : ComponentActivity() {
                     aoPagarCafe = { navegar(BuildConfig.BMC_URL) },
                     aoRelatar = { navegar(Ajuda.urlIssue()) },
                     cartas = Cartas.naLinha,
+                    programa = Programa.naLinha,
+                    aoTocarPrograma = {
+                        val app = applicationContext               // o download pode durar mais que a tela
+                        Programa.tocar(Programa.pasta(app), { Programa.instalar(app, it) })
+                    },
                 )
             }
         }
@@ -119,7 +124,10 @@ class MainActivity : ComponentActivity() {
     /** Voltar não destrói a tela no Android 12+: reabrir o app passa por aqui, e nunca logo depois do `onCreate`. */
     override fun onRestart() {
         super.onRestart()
-        if (!primeira) Cartas.buscar(dados, aPedido = false)
+        if (!primeira) {
+            Cartas.buscar(dados, aPedido = false)
+            Programa.buscar(aPedido = false)
+        }
     }
 
     override fun onStart() {
@@ -159,7 +167,7 @@ class MainActivity : ComponentActivity() {
         if (situacao.pronto) startActivity(Intent(this, tela))
     }
 
-    /** O que abre sozinho quando o app chega ao menu, e a busca calada de cartas novas. */
+    /** O que abre sozinho quando o app chega ao menu, a limpeza das versões baixadas e as buscas caladas. */
     private fun chegarAoMenu() {
         val abre = abreAoIniciar(
             preferencias.getBoolean(GUIA_VISTO, false), preferencias.getString(VERSAO_VISTA, null), BuildConfig.VERSAO,
@@ -169,6 +177,8 @@ class MainActivity : ComponentActivity() {
         if (abre == "tutorial") abrirGuia()
         if (abre == "novidades") startActivity(Intent(this, Novidades::class.java))
         Cartas.buscar(dados, aPedido = false)
+        Programa.limpar(Programa.pasta(this))
+        Programa.buscar(aPedido = false)
     }
 
     private fun abrirGuia() {
@@ -316,6 +326,7 @@ fun TelaMenu(
     aoVerNovidades: () -> Unit, aoEscolherIdioma: (String) -> Unit, aoAtualizarCartas: () -> Unit,
     aoPagarCafe: () -> Unit, aoRelatar: () -> Unit,
     cartas: Pair<String, Int>? = null, versao: String = BuildConfig.VERSAO,
+    programa: Programa.Estado? = null, aoTocarPrograma: () -> Unit = {},
 ) {
     var escolhendo by remember { mutableStateOf(false) }
     Tela(
@@ -357,6 +368,7 @@ fun TelaMenu(
         Linha(cartas?.let { (chave, n) -> t("recado.$chave", "n" to n) } ?: t("menu.cartas"), aoAtualizarCartas) {
             Icone(IR, Cores.fraco, 16.dp)
         }
+        LinhaDoPrograma(programa, versao, aoTocarPrograma)
         Row(
             Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically,
         ) {
@@ -365,5 +377,23 @@ fun TelaMenu(
             }
             Texto(t("menu.versao", "versao" to versao), 13, 21, Modifier.padding(start = 12.dp), cor = Cores.fraco)
         }
+    }
+}
+
+@Composable
+private fun LinhaDoPrograma(estado: Programa.Estado?, instalada: String, aoTocar: () -> Unit) {
+    val texto = when (estado?.fase) {
+        null -> t("menu.procurar")
+        Programa.Fase.PROCURANDO -> t("android.procurando_versao")
+        Programa.Fase.EM_DIA -> t("recado.em_dia", "versao" to instalada)
+        Programa.Fase.SEM_INTERNET -> t("recado.sem_internet")
+        Programa.Fase.NOVA -> t("menu.atualizar", "versao" to estado.versao)
+        Programa.Fase.BAIXANDO -> t("android.baixando_versao", "versao" to estado.versao)
+        Programa.Fase.FALHOU -> t("android.atualizacao_falhou")
+    }
+    Linha(texto, aoTocar, if (estado?.fase == Programa.Fase.NOVA) Cores.roxo else Cores.tinta) {
+        if (estado?.fase == Programa.Fase.BAIXANDO && estado.porcento >= 0) {
+            Texto("${estado.porcento}%", 16, 20, cor = Cores.fraco)
+        } else Icone(IR, Cores.fraco, 16.dp)
     }
 }

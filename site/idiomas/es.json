@@ -60,7 +60,7 @@
   "mac.mais.titulo": "Actualizar y desinstalar en un Mac",
   "mac.mais.texto": "En el Mac la app no se actualiza sola: haz clic en \"Nueva versión\", descarga el archivo nuevo y reemplaza el que está en Aplicaciones. Para desinstalarla, arrastra HiLo Helper de Aplicaciones a la Papelera. Las cartas y los registros quedan en ~/Library/Application Support/HiLo Helper.",
   "apk.topo": "¿Juegas en Android? La app funciona en el mismo móvil.",
-  "apk.requisitos": "Android 11 o posterior, procesador ARM de 64 bits. Unos 80 MB.",
+  "apk.requisitos": "Android 11 o posterior, procesador ARM de 64 bits. Unos 75 MB.",
   "apk.titulo": "En un móvil Android",
   "apk.texto": "Esta versión es experimental: solo se ha probado en un emulador, nunca en un móvil real. Lee la pantalla en el propio móvil y no guarda ninguna imagen. Si algo falla, abre el menú de la app, \"Cuenta qué falló\", o usa el formulario de errores de esta página.",
   "apk.1.titulo": "Descarga y abre el archivo",

@@ -50,16 +50,17 @@ class NovidadesTest {
     fun voltar() = Textos.usar(Ouro.app, anterior)
 
     @Test
-    fun a_1_4_0_tem_tres_frases_em_cada_idioma_na_ordem_do_arquivo() {
+    fun a_1_4_0_tem_quatro_frases_em_cada_idioma_na_ordem_do_arquivo() {
         for (idioma in Textos.IDIOMAS.keys) {
             Textos.usar(Ouro.app, idioma)
             val bruto = Ouro.app.assets.open("site/$idioma.json").use { it.readBytes().decodeToString() }
-            val chaves = listOf("android", "painel", "numeros").map { "novidades.140.$it" }
+            val chaves = listOf("dicas", "android", "painel", "numeros").map { "novidades.140.$it" }
             val lugares = chaves.map { bruto.indexOf("\"$it\"") }
             assertTrue("$idioma: $lugares", lugares.all { it > 0 } && lugares == lugares.sorted())
             val frases = Textos.novidades(COM_FRASES)
             assertEquals(idioma, chaves.map(JSONObject(bruto)::getString), frases)
-            assertTrue("$idioma: cada uma começa com o sistema", frases.all { it.startsWith("Android") })
+            assertTrue("$idioma: a primeira é a do PC", frases.first().startsWith("Windows"))
+            assertTrue("$idioma: cada uma das outras começa com o sistema", frases.drop(1).all { it.startsWith("Android") })
             assertEquals(emptyList<String>(), Textos.novidades(SEM_FRASES))
         }
     }
