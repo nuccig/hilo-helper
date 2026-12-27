@@ -329,8 +329,9 @@ class Firme:
 
     As dicas entram e saem da tela com animação: uma leitura no meio disso vem com dica a menos e daria outra resposta.
     Vale a leitura com as três dicas paradas na tela ou que se repetir; faltando alguma, só depois de insistir um pouco.
-    Depois disso, só dica diferente (carta nova na mesma pergunta, como após um pulo) reabre a leitura,
-    ou outra leitura de um campo repetido passar a ser a mais confiável. O repetido conta como uma dica só."""
+    Repetir é vir igual à anterior, inteira ou só nas leituras usadas (a mais confiável de cada campo).
+    Depois disso, com as mesmas usadas a resposta fica. Com outras, só dica diferente (carta nova na mesma pergunta,
+    como após um pulo) reabre, ou a usada na resposta seguir na tela e perder para outro valor. O repetido conta como uma só."""
     DICAS, INSISTIR = 3, 1.2
 
     def __init__(self):
@@ -338,12 +339,12 @@ class Firme:
         self.recomecar(0.0)
 
     def recomecar(self, agora: float):
-        self.resposta, self.lida, self.desde = None, None, agora
+        self.resposta, self.lida, self.usadas, self.desde = None, None, None, agora
 
     @staticmethod
-    def dicas(c: Conselho) -> frozenset:
+    def dicas(lidas) -> frozenset:
         """Sem ordem e sem as não reconhecidas: França/Nova Caledônia em dúvida é igual a Nova Caledônia/França."""
-        return frozenset((d.campo, frozenset([d.valor, *d.alternativas])) for d in c.leitura.dicas if d.campo != "desconhecida")
+        return frozenset((d.campo, frozenset([d.valor, *d.alternativas])) for d in lidas if d.campo != "desconhecida")
 
     @staticmethod
     def paradas(L: Leitura, antes: np.ndarray, depois: np.ndarray | None) -> bool:
@@ -359,23 +360,28 @@ class Firme:
 
     def ler(self, c: Conselho, agora: float, parada: bool = False) -> Conselho | None:
         """Recebe cada leitura, com a hora do quadro lido, e devolve a resposta que vale para a tela (None: ainda lendo)."""
-        pergunta, dicas = (c.previsao.stat, c.previsao.atual), self.dicas(c)
+        pergunta, dicas = (c.previsao.stat, c.previsao.atual), self.dicas(c.leitura.dicas)
+        usar = por_campo(c.leitura.dicas)
+        usadas = self.dicas(usar.values())
         nova = False
         if self.resposta is not None:
-            usar = por_campo(c.leitura.dicas)
-            nova = not all(
-                any(campo == outro and valores & antes for outro, antes in self.dicas(self.resposta)) for campo, valores in dicas
-            ) or any(     # a leitura usada na resposta continua na tela e perdeu para outra
-                d.campo == u.campo and d.valor == u.valor != usar[u.campo].valor
-                for u in por_campo(self.resposta.leitura.dicas).values() for d in c.leitura.dicas)
+            antes = por_campo(self.resposta.leitura.dicas).values()
+            if usadas != self.dicas(antes):
+                nova = not all(
+                    any(campo == outro and valores & lidos for outro, lidos in self.dicas(self.resposta.leitura.dicas))
+                    for campo, valores in dicas
+                ) or any(     # a leitura usada na resposta continua na tela e perdeu para outra
+                    d.campo == u.campo and d.valor == u.valor != usar[u.campo].valor and not self.dicas([u]) <= usadas
+                    for u in antes for d in c.leitura.dicas)
         if pergunta != self.pergunta or nova:
             self.pergunta = pergunta
             self.recomecar(agora)
+        repetiu = dicas == self.lida or usadas == self.usadas
         if self.resposta is None and (
-                len({campo for campo, _ in dicas}) >= self.DICAS and (parada or dicas == self.lida)
-                or dicas == self.lida and agora - self.desde >= self.INSISTIR):
+                len(usadas) >= self.DICAS and (parada or repetiu)
+                or repetiu and agora - self.desde >= self.INSISTIR):
             self.resposta = c
-        self.lida = dicas
+        self.lida, self.usadas = dicas, usadas
         return self.resposta
 
     def reler(self, agora: float) -> float:

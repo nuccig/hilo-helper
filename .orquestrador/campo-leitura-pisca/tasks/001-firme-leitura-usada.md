@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Firme compara a leitura usada de cada campo
-status: todo
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008]
 created: 2026-12-27
@@ -68,6 +68,6 @@ Não toque em `android/`, idiomas, versão ou changelog. Nenhum teste existente 
 
 ## Done when
 
-- [ ] Vermelho sem a correção, verde com ela, os dois citados por AC.
-- [ ] Gate com exit 0.
-- [ ] `git diff` só nos dois arquivos; em `hol/testes.py`, só linhas novas.
+- [x] Vermelho sem a correção, verde com ela, os dois citados por AC.
+- [x] Gate com exit 0.
+- [x] `git diff` só nos dois arquivos; em `hol/testes.py`, só linhas novas.
