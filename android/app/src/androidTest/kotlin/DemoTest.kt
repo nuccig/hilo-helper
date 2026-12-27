@@ -8,6 +8,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.nuccig.hilohelper.Textos.t
@@ -227,6 +228,31 @@ class DemoTest {
             comando("settings put system accelerometer_rotation $automatica")
             instrumentacao.runOnMainSync { outra.finish() }
         }
+    }
+
+    /** No Android 12+ Voltar não destrói o menu: reabrir o app passa só por `onRestart`/`onStart`. */
+    @Test
+    fun reabrir_o_app_com_o_menu_vivo_busca_cartas_de_novo() {
+        Cartas.buscouEm = null
+        abrirMenu("en")
+        esperar("a busca ao abrir") { Cartas.buscouEm != null }
+        val velha = Cartas.buscouEm!! - 3_600_000
+        Cartas.buscouEm = velha
+        val outra = instrumentacao.startActivitySync(
+            Intent(app, ComponentActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        try {
+            esperar("o menu parar") {
+                var parado = false
+                instrumentacao.runOnMainSync {
+                    parado = !(menu as ComponentActivity).lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                }
+                parado
+            }
+        } finally {
+            instrumentacao.runOnMainSync { outra.finish() }
+        }
+        esperar("a busca ao voltar", 30_000) { Cartas.buscouEm!! > velha }
     }
 
     /** Só local: toca no pedido de verdade do Android (`-e pedidoReal true`). */

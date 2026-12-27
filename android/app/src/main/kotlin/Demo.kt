@@ -81,6 +81,9 @@ internal fun rodadas(motor: Motor): List<Rodada> = PEDIDOS.map { r ->
     r.copy(stats = linkedMapOf("pac" to 71, "sho" to 63, "pas" to 68, "dri" to 72, "def" to 58, "phy" to 66) + (r.stat to valor))
 }
 
+/** A leitura da base espera a troca da pasta: entre os dois renames o arquivo não existe. */
+internal fun lerRodadas(dados: File) = rodadas(synchronized(Cartas.troca) { Motor(File(dados, "cartas.json")) })
+
 /**
  * Rodadas inventadas na tela, que a captura de verdade lê como se fossem o jogo. Escudos e bandeiras vêm da base
  * instalada. Fechar encerra só a captura que ela mesma ligou.
@@ -131,7 +134,7 @@ class Demo : ComponentActivity() {
     @Composable
     private fun Tela() {
         var todas by remember { mutableStateOf<List<Rodada>?>(null) }
-        LaunchedEffect(Unit) { todas = withContext(Dispatchers.IO) { rodadas(Motor(File(dados, "cartas.json"))) } }
+        LaunchedEffect(Unit) { todas = withContext(Dispatchers.IO) { lerRodadas(dados) } }
         LaunchedEffect(i, todas) {
             if (todas == null) return@LaunchedEffect
             repeat(2) { withFrameNanos {} }              // a rodada nova já está desenhada

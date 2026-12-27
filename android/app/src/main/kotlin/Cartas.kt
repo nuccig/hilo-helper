@@ -1,5 +1,6 @@
 package io.github.nuccig.hilohelper
 
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -142,21 +143,35 @@ object Cartas {
     private var pedida by mutableStateOf(false)
     private val buscando = AtomicBoolean()
 
-    /** O que a linha "Update cards" mostra: a chave de `recado.*` e a quantidade. Nulo: o nome da linha. */
-    val naLinha get() = if (pedida) fase else null
+    /* O último resultado pedido: a busca calada que vem depois não o tira da linha. */
+    private var respondido by mutableStateOf<Pair<String, Int>?>(null)
 
-    /** A busca com o app aberto, uma de cada vez. Sem `aPedido` ela é calada; tocar durante ela passa a mostrá-la. */
+    private const val INTERVALO_CALADA = 3_600_000L
+
+    /** Quando a última busca terminou bem (`SystemClock.elapsedRealtime`). Nulo: nenhuma neste processo. */
+    @Volatile
+    internal var buscouEm: Long? = null
+
+    /** O que a linha "Update cards" mostra: a chave de `recado.*` e a quantidade. Nulo: o nome da linha. */
+    val naLinha get() = if (pedida) fase else respondido
+
+    /** A busca com o app aberto, uma de cada vez. Sem `aPedido` ela é calada, e não repete dentro do intervalo;
+     *  tocar durante ela passa a mostrá-la. */
     fun buscar(dados: File, aPedido: Boolean, servidor: (String) -> ByteArray = ::doServidor) {
+        if (!aPedido && buscouEm?.let { SystemClock.elapsedRealtime() - it < INTERVALO_CALADA } == true) return
         if (!buscando.compareAndSet(false, true)) {
             if (aPedido) pedida = true
             return
         }
+        if (pedida) respondido = fase
         pedida = aPedido
         fase = "procurando_cartas" to 0
         thread(name = "cartas") {
             fase = try {
                 atualizar(dados, servidor) { fase = "baixando_cartas" to 0 }
-                "cartas_ok" to JSONObject(File(dados, "cartas.json").readText()).getJSONArray("cartas").length()
+                val n = JSONObject(File(dados, "cartas.json").readText()).getJSONArray("cartas").length()
+                buscouEm = SystemClock.elapsedRealtime()
+                "cartas_ok" to n
             } catch (e: Exception) {
                 Log.w("HiLo", "cartas novas", e)
                 "cartas_erro" to 0

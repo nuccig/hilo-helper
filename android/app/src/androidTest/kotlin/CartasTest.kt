@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.concurrent.thread
 
 @RunWith(AndroidJUnit4::class)
 class CartasTest {
@@ -30,6 +31,7 @@ class CartasTest {
         pasta.deleteRecursively()
         dados.mkdirs()
         File(dados, "cartas.json").writeText("antiga")
+        Cartas.buscouEm = null                              // o processo é um só: outro teste já buscou
     }
 
     @After
@@ -149,8 +151,9 @@ class CartasTest {
             solta.await(10, TimeUnit.SECONDS)
             error("sem rede")
         }
+        val antes = Cartas.naLinha                          // o que um teste anterior pediu continua lá
         Cartas.buscar(dados, aPedido = false, preso)
-        assertEquals(null, Cartas.naLinha)
+        assertEquals(antes, Cartas.naLinha)
         Cartas.buscar(dados, aPedido = true, preso)
         Cartas.buscar(dados, aPedido = true, preso)
         assertEquals("procurando_cartas" to 0, Cartas.naLinha)
@@ -171,6 +174,69 @@ class CartasTest {
         ate { Cartas.naLinha == "baixando_cartas" to 0 }
         solta.countDown()
         ate { Cartas.naLinha == "cartas_ok" to 3 }
+    }
+
+    @Test
+    fun a_busca_calada_espera_uma_hora_so_depois_de_dar_certo() {
+        daVersao("1")
+        File(dados, "cartas.json").writeText(bom.second)    // uma busca que dá certo conta as cartas
+        val pedidos = AtomicInteger()
+        var rede = false
+        val servidor: (String) -> ByteArray = {
+            pedidos.incrementAndGet()
+            check(rede) { "sem rede" }
+            """{"versao":"1"}""".toByteArray()
+        }
+        fun buscar(aPedido: Boolean) {
+            Cartas.buscar(dados, aPedido, servidor)
+            ate { Thread.getAllStackTraces().keys.none { it.name == "cartas" } }
+        }
+        buscar(aPedido = true)
+        assertEquals("cartas_erro" to 0, Cartas.naLinha)
+        buscar(aPedido = false)
+        assertEquals("a que falhou não conta", 2, pedidos.get())
+        assertEquals("a calada apagou o que a pessoa pediu", "cartas_erro" to 0, Cartas.naLinha)
+        rede = true
+        buscar(aPedido = false)
+        buscar(aPedido = false)
+        assertEquals("repetiu dentro da hora", 3, pedidos.get())
+        buscar(aPedido = true)
+        assertEquals("o toque sempre busca", 4, pedidos.get())
+        Cartas.buscouEm = Cartas.buscouEm!! - 3_600_000
+        buscar(aPedido = false)
+        assertEquals("passada a hora", 5, pedidos.get())
+    }
+
+    /** Entre os dois renames da troca não há `cartas.json`: a demonstração espera, em vez de cair. */
+    @Test
+    fun a_demonstracao_espera_a_troca_da_pasta() {
+        val pacote = InstrumentationRegistry.getInstrumentation().context.assets.open("cards.zip").use { it.readBytes() }
+        Cartas.instalarCartas(pacote, info(pacote), dados)
+        val noMeio = CountDownLatch(1)
+        val solta = CountDownLatch(1)
+        var troca: Result<Unit>? = null
+        val instalando = thread {
+            troca = runCatching {
+                Cartas.instalarCartas(pacote, info(pacote), dados) { de, para ->
+                    if (de.name == "dados.novo") {
+                        noMeio.countDown()
+                        solta.await(30, TimeUnit.SECONDS)
+                    }
+                    de.renameTo(para)
+                }
+            }
+        }
+        assertTrue(noMeio.await(30, TimeUnit.SECONDS))
+        var lidas: Result<List<Rodada>>? = null
+        val lendo = thread { lidas = runCatching { lerRodadas(dados) } }
+        ate { lendo.state == Thread.State.BLOCKED || lendo.state == Thread.State.TERMINATED }
+        val estado = lendo.state
+        solta.countDown()
+        lendo.join(60_000)
+        instalando.join(60_000)
+        troca!!.getOrThrow()
+        assertEquals("leu no meio da troca: ${lidas?.exceptionOrNull()}", Thread.State.BLOCKED, estado)
+        assertEquals(3, lidas!!.getOrThrow().size)
     }
 
     @Test

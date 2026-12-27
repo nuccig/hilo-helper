@@ -412,6 +412,22 @@ class CapturaTest {
     }
 
     @Test
+    fun a_resposta_da_base_velha_sai_antes_de_recarregar() = devolvendoAsCartas {
+        val servico = ligar()
+        esperar("a leitura assentar") { servico.codigo == "procurando" }
+        esperar("a primeira leitura") { servico.contadas > 0 }
+        val antes = servico.cartasNaBase
+        naTela { servico.responder(resposta.copy(previsao = Previsao("phy", 70, 1.0, 37, 37, 0, 0, emptyMap(), emptyList(), null))) }
+        // com a trava na mão do teste a recarga não começa: o que o painel mostra é o de antes dela
+        synchronized(Cartas.troca) {
+            instalarBase(so(100))
+            esperar("a resposta velha sair") { servico.mostrado == null && servico.codigo == "procurando" }
+            assertEquals(antes, servico.cartasNaBase)
+        }
+        esperar("a base nova") { servico.cartasNaBase == 100 }
+    }
+
+    @Test
     fun cartas_que_chegam_durante_a_carga_nao_se_perdem() = devolvendoAsCartas {
         pedir()
         esperarCaptura()

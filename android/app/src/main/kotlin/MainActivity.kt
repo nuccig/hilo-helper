@@ -116,6 +116,12 @@ class MainActivity : ComponentActivity() {
         outState.putBoolean(GUIA_ABERTO, guiaAberto)
     }
 
+    /** Voltar não destrói a tela no Android 12+: reabrir o app passa por aqui, e nunca logo depois do `onCreate`. */
+    override fun onRestart() {
+        super.onRestart()
+        if (!primeira) Cartas.buscar(dados, aPedido = false)
+    }
+
     override fun onStart() {
         super.onStart()
         visivel = true
