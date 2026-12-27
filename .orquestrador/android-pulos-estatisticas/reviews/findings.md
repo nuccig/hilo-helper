@@ -17,4 +17,7 @@
 `MainActivity.conferir` também lê a pasta sem trava. Efeito: a primeira tela pode piscar, sem queda. Travar ali prenderia a thread da tela durante a recarga. Vai para o PR com o 3.
 
 ## Achado do controller
+
+| # | Severidade | Local | Achado | Decisão |
+| --- | --- | --- | --- | --- |
 | 10 | nit | painel em RESULTS | O painel aberto cobre o CONTINUE do jogo; um toque o encolhe | PR: a posição inicial já cobria essa área |
