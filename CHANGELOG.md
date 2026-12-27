@@ -2,6 +2,13 @@
 
 Lines that start with a system name are only for that system. Up to 1.2.0, everything is for Windows.
 
+## 1.4.0 (2026-12-27)
+
+- Windows and macOS: when the same clue is read twice in a round, the answer now comes from the most reliable reading.
+- Android (experimental): HiLo Helper now runs on the same phone as the game. Nobody has tried it on a real phone yet. If something breaks, tell us in the menu, "Tell me what broke".
+- Android: the answer floats over the game. Drag the panel out of your way, or tap it to shrink it to a dot.
+- Android: skips, run summary and stats, as on the PC. Your numbers stay on the phone.
+
 ## 1.3.0 (2026-12-25)
 
 - macOS (experimental): first version for Mac, for Apple Silicon and macOS 15 or later. Nobody has tried it on a real Mac yet. If something breaks, tell us in Menu, "Tell me what broke".

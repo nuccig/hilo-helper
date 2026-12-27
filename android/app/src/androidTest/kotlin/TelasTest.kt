@@ -75,6 +75,7 @@ class TelasTest {
         var historico by mutableStateOf<List<Run>?>(null)        // não nulo: as estatísticas
         var passo by mutableStateOf(0)                           // 1 a 3: o guia
         var cartas by mutableStateOf<Pair<String, Int>?>(null)   // a linha "Update cards"
+        var programa by mutableStateOf<Programa.Estado?>(null)  // a linha "Check for app updates"
         regra.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(largura.dp, 800.dp))) {
                 val s = situacao
@@ -82,7 +83,7 @@ class TelasTest {
                 when {
                     passo > 0 -> TelaGuia(passo, pronto = true, treino = true, {}, {}, {}, {})
                     h != null -> TelaEstatisticas(h) {}
-                    s == null -> TelaMenu({}, {}, {}, {}, {}, {}, {}, {}, {}, cartas, versao = "1.4.0")
+                    s == null -> TelaMenu({}, {}, {}, {}, {}, {}, {}, {}, {}, cartas, versao = "1.4.0", programa = programa)
                     else -> TelaInicial(s, {}, {}, {}, {})
                 }
             }
@@ -115,7 +116,7 @@ class TelasTest {
             }
             regra.runOnIdle { passo = 0; situacao = null }
             // as linhas na ordem do protótipo
-            val ordem = listOf("estatisticas", "tutorial", "demo", "novidades", "idioma", "cartas").map { t("menu.$it") }
+            val ordem = listOf("estatisticas", "tutorial", "demo", "novidades", "idioma", "cartas", "procurar").map { t("menu.$it") }
             val alturas = ordem.map { regra.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
             assertEquals("ordem do menu", alturas.sorted(), alturas)
             for (estado in listOf(null, "procurando_cartas", "baixando_cartas", "cartas_ok", "cartas_erro")) {
@@ -125,6 +126,24 @@ class TelasTest {
                 regra.onNodeWithText(linha).assertHeightIsAtLeast(48.dp)
             }
             regra.runOnIdle { cartas = null }
+            val nova = "10.10.10"
+            val linhas = mapOf(
+                null to t("menu.procurar"),
+                Programa.Estado(Programa.Fase.PROCURANDO) to t("android.procurando_versao"),
+                Programa.Estado(Programa.Fase.EM_DIA) to t("recado.em_dia", "versao" to "1.4.0"),
+                Programa.Estado(Programa.Fase.SEM_INTERNET) to t("recado.sem_internet"),
+                Programa.Estado(Programa.Fase.NOVA, nova) to t("menu.atualizar", "versao" to nova),
+                Programa.Estado(Programa.Fase.BAIXANDO, nova) to t("android.baixando_versao", "versao" to nova),
+                Programa.Estado(Programa.Fase.BAIXANDO, nova, 100) to t("android.baixando_versao", "versao" to nova),
+                Programa.Estado(Programa.Fase.FALHOU, nova) to t("android.atualizacao_falhou"),
+            )
+            for ((estado, linha) in linhas) {
+                regra.runOnIdle { programa = estado }
+                defeitos += regra.cortados().map { "$idioma $dp menu $estado: $it" }
+                regra.onNodeWithText(linha).assertHeightIsAtLeast(48.dp)
+                if (estado?.porcento == 100) regra.onNodeWithText("100%").assertExists()
+            }
+            regra.runOnIdle { programa = null }
             // a lista de idiomas aberta, e fechada de novo
             regra.onNodeWithText(t("menu.idioma")).performClick()
             defeitos += regra.cortados().map { "$idioma $dp idiomas: $it" }

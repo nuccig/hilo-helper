@@ -6,6 +6,11 @@ plugins {
 
 // Versão e endereços têm um dono só: o app do PC.
 val versao = Regex("""(?m)^VERSAO = "([^"]+)\"""").find(rootDir.resolve("../hol/__init__.py").readText())!!.groupValues[1]
+// 1.4.0 = 10400. O Android só instala por cima um número maior.
+val codigo = versao.split(".").map { it.toInt() }.let { (maior, menor, correcao) ->
+    if (menor > 99 || correcao > 99) throw GradleException("VERSAO $versao: minor and patch go up to 99")
+    maior * 10000 + menor * 100 + correcao
+}
 val projeto = groovy.json.JsonSlurper().parse(rootDir.resolve("../projeto.json")) as Map<*, *>
 
 android {
@@ -15,14 +20,20 @@ android {
         applicationId = "io.github.nuccig.hilohelper"
         minSdk = 30
         targetSdk = 35
+        versionCode = codigo
         versionName = versao
         buildConfigField("String", "VERSAO", "\"$versao\"")
         buildConfigField("String", "REPO", "\"${projeto["REPO"]}\"")
         buildConfigField("String", "BMC_URL", "\"${projeto["BMC_URL"]}\"")
         buildConfigField("String", "SITE_URL", "\"${projeto["SITE_URL"]}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }          // celular de 64 bits e emulador
     }
+    // Não vai no defaultConfig: as listas de lá e daqui se somam.
+    buildTypes {
+        release { ndk { abiFilters += "arm64-v8a" } }                            // celular de 64 bits
+        debug { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } }          // e o emulador
+    }
+    packaging { jniLibs { useLegacyPackaging = true } }          // bibliotecas comprimidas: APK bem menor
     androidResources { noCompress += "onnx" }
     buildFeatures {
         buildConfig = true

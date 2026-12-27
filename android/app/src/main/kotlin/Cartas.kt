@@ -8,19 +8,14 @@ import androidx.compose.runtime.setValue
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.InputStream
-import java.io.OutputStream
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import java.util.zip.ZipInputStream
-import javax.net.ssl.HttpsURLConnection
 
 /** Porte de `instalar_cartas`, `cartas_novas` e `baixar_cartas` (hol/rede.py). */
 object Cartas {
     private val CARTAS_URL = "https://github.com/${BuildConfig.REPO}/releases/download/cards/"
-    private val AGENTE = "HiLo-Helper/${BuildConfig.VERSAO} (+https://github.com/${BuildConfig.REPO})"
 
     /* Hoje o pacote tem 3,6 MB (5 MB aberto). Acima disto é lixo. */
     private const val MAXIMO_PACOTE = 100L * 1024 * 1024
@@ -80,40 +75,16 @@ object Cartas {
                 val arquivo = File(pasta, entrada.name)
                 require(arquivo.canonicalPath.startsWith(raiz)) { "caminho fora da pasta: ${entrada.name}" }
                 arquivo.parentFile!!.mkdirs()
-                arquivo.outputStream().use { total += copiar(zip, it, maximo - total) }
+                arquivo.outputStream().use { total += Rede.copiar(zip, it, maximo - total) }
             }
         }
     }
 
-    private fun copiar(de: InputStream, para: OutputStream, maximo: Long, progresso: (Long) -> Unit = {}): Long {
-        val bloco = ByteArray(64 * 1024)
-        var total = 0L
-        while (true) {
-            val n = de.read(bloco)
-            if (n < 0) return total
-            total += n
-            require(total <= maximo) { "arquivo grande demais" }
-            para.write(bloco, 0, n)
-            progresso(total)
-        }
-    }
-
-    /** Baixa em memória. `progresso` recebe os bytes lidos e o total, ou -1 quando o servidor não diz. */
+    /** Baixa em memória. */
     private fun abrir(url: String, timeout: Int, progresso: (Long, Long) -> Unit = { _, _ -> }): ByteArray {
-        val conexao = URL(url).openConnection() as HttpsURLConnection       // outro protocolo não passa do cast
-        try {
-            conexao.setRequestProperty("User-Agent", AGENTE)
-            conexao.connectTimeout = timeout
-            conexao.readTimeout = timeout
-            check(conexao.responseCode == 200) { "HTTP ${conexao.responseCode} em $url" }
-            check(conexao.url.protocol == "https") { "redirecionou para fora do HTTPS" }
-            val total = conexao.contentLengthLong
-            val saida = ByteArrayOutputStream()
-            conexao.inputStream.use { entrada -> copiar(entrada, saida, MAXIMO_PACOTE) { progresso(it, total) } }
-            return saida.toByteArray()
-        } finally {
-            conexao.disconnect()
-        }
+        val saida = ByteArrayOutputStream()
+        Rede.abrir(url, timeout, saida, MAXIMO_PACOTE, progresso)
+        return saida.toByteArray()
     }
 
     /** Só baixa quando não há cartas. Um de cada vez: a tela pode pedir de novo com o anterior ainda no ar. */

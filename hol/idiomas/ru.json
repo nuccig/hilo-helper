@@ -271,5 +271,8 @@
   "android.guia.treinar": "Потренируйся на панели ниже.",
   "android.guia.passo": "Шаг {n} из 3",
   "tutorial.jogar.texto.android": "Открой Higher or Lower на телефоне. Цвет панели подсказывает, что делать:",
-  "estat.vazia.android": "Заверши забег, пока приложение читает экран, и здесь появятся твои цифры."
+  "estat.vazia.android": "Заверши забег, пока приложение читает экран, и здесь появятся твои цифры.",
+  "android.procurando_versao": "Проверяю обновления…",
+  "android.baixando_versao": "Скачиваю версию {versao}…",
+  "android.atualizacao_falhou": "Обновить не удалось. Нажми, чтобы повторить."
 }
