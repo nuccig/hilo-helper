@@ -35,3 +35,8 @@ none. API do Android ou do Compose que você não usou aqui: confira na document
 - [ ] Gate com exit 0.
 
 O controller faz a atualização de ponta a ponta no verify.
+
+## Acertos vindos da 001 e da 002
+
+- `NovidadesTest`: a 1.4.0 agora tem quatro frases por idioma (`novidades.140.dicas` vem primeiro, com "Windows and macOS"). Acerte o teste ao arquivo. A linha fica na tela do Android também: o app não filtra por sistema, como no PC.
+- O APK release mediu 75 MB. Troque "80 MB" por "75 MB" em `apk.requisitos` (`site/idiomas/*.json`) e no `README.md`. Só esse número. Esses arquivos e `NovidadesTest.kt` entram no seu escopo.

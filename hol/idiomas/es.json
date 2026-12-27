@@ -271,5 +271,8 @@
   "android.guia.treinar": "Practica con el panel de abajo.",
   "android.guia.passo": "Paso {n} de 3",
   "tutorial.jogar.texto.android": "Abre Higher or Lower en el móvil. El color del panel te dice qué hacer:",
-  "estat.vazia.android": "Termina una partida mientras la app está leyendo para ver tus números aquí."
+  "estat.vazia.android": "Termina una partida mientras la app está leyendo para ver tus números aquí.",
+  "android.procurando_versao": "Buscando una versión nueva…",
+  "android.baixando_versao": "Descargando la versión {versao}…",
+  "android.atualizacao_falhou": "La actualización falló. Toca para reintentar."
 }

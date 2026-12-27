@@ -93,10 +93,10 @@ section { padding-block: 5rem; }
 .sistemas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; min-height: 5rem; padding-block: .8rem; border-bottom: 1px solid #cdc2ee; }
 .selo { display: inline-block; padding: .1rem .65rem; border-radius: 99px; background: #ffc23c; color: #3a2600; font: 700 .85rem/1.5 Atkinson, system-ui, sans-serif; white-space: nowrap; vertical-align: middle; }
 .sistema { flex: 1 1 14rem; }
-#mac { margin-top: 4rem; }
-#mac .passos { margin-top: 2rem; }
-#mac h4 { font: 700 1.15rem/1.2 Anybody, system-ui, sans-serif; }
-#mac details { margin-top: 2rem; }
+#mac, #android { margin-top: 4rem; }
+#mac .passos, #android .passos { margin-top: 2rem; }
+#mac h4, #android h4 { font: 700 1.15rem/1.2 Anybody, system-ui, sans-serif; }
+#mac details, #android details { margin-top: 2rem; }
 .passos { margin-top: 3rem; padding: 0; list-style: none; counter-reset: passo; }
 .passos > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: 0 0 2.6rem 4.4rem; counter-increment: passo; }
 .passos > li::before { content: counter(passo); position: absolute; left: 0; top: -.35rem; font: 900 2.9rem/1 Anybody, sans-serif; font-stretch: 125%; color: var(--roxo); }

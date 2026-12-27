@@ -41,10 +41,12 @@
       <p class="acoes">
         <a class="botao" data-link="baixar" data-t="baixar.windows"></a>
         <a class="botao vazado" data-link="mac" data-t="baixar.mac"></a>
+        <a class="botao vazado" data-link="apk" data-t="baixar.android"></a>
         <a class="botao cafe" data-link="cafe" data-t="cafe"></a>
       </p>
       <p class="miudo" data-t="baixar.detalhe"></p>
       <p class="miudo"><span class="selo" data-t="mac.selo"></span> <a href="#mac" data-t="mac.topo"></a></p>
+      <p class="miudo"><span class="selo" data-t="mac.selo"></span> <a href="#android" data-t="apk.topo"></a></p>
     </div>
 
     <div class="rodada">
@@ -79,6 +81,10 @@
     <li>
       <div class="sistema"><strong>macOS</strong> <span class="selo" data-t="mac.selo"></span><p class="miudo" data-t="mac.requisitos"></p></div>
       <a class="botao" data-link="mac" data-t="baixar.botao"></a>
+    </li>
+    <li>
+      <div class="sistema"><strong>Android</strong> <span class="selo" data-t="mac.selo"></span><p class="miudo" data-t="apk.requisitos"></p></div>
+      <a class="botao" data-link="apk" data-t="baixar.botao"></a>
     </li>
   </ul>
   <ol class="passos">
@@ -119,11 +125,36 @@
     </ol>
     <details><summary data-t="mac.mais.titulo"></summary><p data-t="mac.mais.texto"></p></details>
   </div>
+  <div id="android">
+    <h3><span data-t="apk.titulo"></span> <span class="selo" data-t="mac.selo"></span></h3>
+    <p class="abre" data-t="apk.texto"></p>
+    <ol class="passos">
+      <li>
+        <h4 data-t="apk.1.titulo"></h4>
+        <p data-t="apk.1.texto"></p>
+      </li>
+      <li>
+        <h4 data-t="apk.2.titulo"></h4>
+        <p data-t="apk.2.texto"></p>
+        <p data-t="apk.2.porque"></p>
+      </li>
+      <li>
+        <h4 data-t="apk.3.titulo"></h4>
+        <p data-t="apk.3.texto"></p>
+      </li>
+      <li>
+        <h4 data-t="apk.4.titulo"></h4>
+        <p data-t="apk.4.texto"></p>
+      </li>
+    </ol>
+    <details><summary data-t="apk.mais.titulo"></summary><p data-t="apk.mais.texto"></p></details>
+  </div>
 </section>
 
 <section id="usar" class="lilas">
   <h2 data-t="usar.titulo"></h2>
   <p class="abre" data-t="usar.texto"></p>
+  <p class="abre"><a href="#android" data-t="apk.usar"></a></p>
   <div class="celulares">
     <div>
       <h3>iPhone</h3>
@@ -183,6 +214,13 @@
 <section id="novidades">
   <h2 data-t="novidades.titulo"></h2>
   <div class="versoes">
+    <h3>1.4.0 <time datetime="2026-12-27">2026-12-27</time></h3>
+    <ul>
+      <li data-t="novidades.140.dicas"></li>
+      <li data-t="novidades.140.android"></li>
+      <li data-t="novidades.140.painel"></li>
+      <li data-t="novidades.140.numeros"></li>
+    </ul>
     <h3>1.3.0 <time datetime="2026-12-25">2026-12-25</time></h3>
     <ul>
       <li data-t="novidades.130.mac"></li>

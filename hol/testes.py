@@ -164,6 +164,10 @@ def testar_site():
         app = textos._TODOS[idioma]
         assert app["menu.bug.mac"] in tabela["mac.texto"], (idioma, "mac.texto")
         assert app["tutorial.abrir_ajustes"] in tabela["mac.3.texto"], (idioma, "mac.3.texto")
+        assert app["menu.bug.android"] in tabela["apk.texto"], (idioma, "apk.texto")     # e o de Android, idem
+        assert app["android.comecar"] in tabela["apk.4.texto"], (idioma, "apk.4.texto")
+    for arquivo in ("site/app.js", "README.md", ".github/workflows/build.yml"):     # e o do APK
+        assert "HiLo-Helper.apk" in (RECURSOS / arquivo).read_text(encoding="utf-8"), f"{arquivo} sem o APK"
     assert f'({PROJETO["BMC_URL"]})' in (RECURSOS / "README.md").read_text(encoding="utf-8"), "README com outro link de café"
     usuario = PROJETO["BMC_URL"].rstrip("/").rsplit("/", 1)[-1]
     assert f"buy_me_a_coffee: {usuario}\n" in (RECURSOS / ".github" / "FUNDING.yml").read_text(encoding="utf-8"), "FUNDING.yml com outro usuário"
@@ -193,7 +197,7 @@ def testar_rede():
         for campo in q.keys() - {"template", "title"}:
             assert f"id: {campo}\n" in modelo, (idioma, campo)
         exemplo = re.search(r'id: os\n.*?placeholder: "([^"]*)"', modelo, re.S)[1]        # para quem abre à mão
-        assert "Windows" in exemplo and "macOS" in exemplo, (idioma, exemplo)
+        assert all(nome in exemplo for nome in ("Windows", "macOS", "Android")), (idioma, exemplo)
 
     # dicas não reconhecidas no link: as 3 últimas, sem repetir; sem nenhuma, só o modelo
     detalhes = lambda: parse_qs(urlsplit(rede.url_issue()).query, keep_blank_values=True)["details"][0]

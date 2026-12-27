@@ -271,5 +271,8 @@
   "android.guia.treinar": "Try it on the panel below.",
   "android.guia.passo": "Step {n} of 3",
   "tutorial.jogar.texto.android": "Open Higher or Lower on your phone. The color of the panel tells you what to do:",
-  "estat.vazia.android": "Finish a run while the app is reading to see your numbers here."
+  "estat.vazia.android": "Finish a run while the app is reading to see your numbers here.",
+  "android.procurando_versao": "Checking for updates…",
+  "android.baixando_versao": "Downloading version {versao}…",
+  "android.atualizacao_falhou": "Update failed. Tap to try again."
 }

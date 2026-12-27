@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Textos, site, documentos e versão 1.4.0
-status: pending
+status: done
 depends_on: []
 covers: [AC-018, AC-019, AC-020, AC-021, AC-022, AC-023]
 created: 2026-12-27
