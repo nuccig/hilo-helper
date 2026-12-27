@@ -264,12 +264,13 @@ jobs:
         working-directory: android
         run: bash gradlew assembleRelease --console=plain
 
-      # a chave só existe neste passo: o build e as dependências dele não a veem
+      # os Secrets só entram neste passo, e só em run de tag: PR e fork assinam com debug.
+      # A máquina é a mesma do build, então isso não protege a chave de um build adulterado na tag.
       - name: Sign the APK
         id: assinar
         env:
-          ANDROID_CERT_P12: ${{ secrets.ANDROID_CERT_P12 }}
-          ANDROID_CERT_PASSWORD: ${{ secrets.ANDROID_CERT_PASSWORD }}
+          ANDROID_CERT_P12: ${{ github.ref_type == 'tag' && secrets.ANDROID_CERT_P12 || '' }}
+          ANDROID_CERT_PASSWORD: ${{ github.ref_type == 'tag' && secrets.ANDROID_CERT_PASSWORD || '' }}
         run: bash empacotar/assinar_apk.sh android/app/build/outputs/apk/release/app-release-unsigned.apk dist/HiLo-Helper.apk
 
       # a assinatura já foi conferida pelo script, com a impressão digital no log

@@ -7,7 +7,7 @@ Issue: #24 (GitHub). Mãe: #27. Base do PR: `fase/27-android`. Branch: `nuccig/h
 | spec | DONE | 2026-12-27 01:40 | 2026-12-27 02:21 | modo normal proposto: o gate só prova o PC e os textos, e o valor está no emulador, no CI e no site; branch do worktree mantida; review usa o range `origin/fase/27-android...HEAD` ; spec aprovada pelo dono, D1 a D6 |
 | plan+tasks | DONE | 2026-12-27 02:21 | 2026-12-27 02:22 | aprovado pelo dono; AC-022 com "Windows and macOS" |
 | implement | DONE | 2026-12-27 02:22 | 2026-12-27 03:01 | três tasks commitadas; APK de 75 MB; Build do CI verde com o job android |
-| verify | WIP | 2026-12-27 03:01 | | |
-| code-review | TODO | | | |
-| fix | TODO | | | |
+| verify | DONE | 2026-12-27 03:01 | 2026-12-27 03:39 | gate, 150 testes no emulador e atualização de ponta a ponta verdes; leitura no APK ARM não provada: a tradução do emulador cai no onnxruntime |
+| code-review | DONE | 2026-12-27 03:28 | 2026-12-27 03:39 | xhigh; 11 findings, 1 vai para o fix |
+| fix | WIP | 2026-12-27 03:39 | | |
 | verify final + PR | TODO | | | |
