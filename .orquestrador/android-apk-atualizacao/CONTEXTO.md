@@ -11,3 +11,4 @@ Leia `spec.md` e `plan.md` desta pasta. O plan tem os contratos entre as tasks. 
 - Texto que a pessoa lê: simples, sem jargão, no tom que já está no arquivo. O nome do jogo e os botões dele ficam em inglês.
 - Comentário no código em português, só para o que o código não diz. O menor diff que resolve.
 - Rode em paralelo, na mesma chamada, os comandos independentes. Dois Gradle ao mesmo tempo nesta árvore não pode.
+- Fora do escopo: `DemoTest.girarEVoltarDaUmaRespostaNova` falha às vezes (#46), não o conserte nem o mude. `Ajudante.kt` e `Firme.kt` são da #47.
