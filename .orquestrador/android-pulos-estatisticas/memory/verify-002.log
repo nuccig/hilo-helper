@@ -1,0 +1,9 @@
+# verify-002 — depois dos dois fixes, código em 8911c26
+
+- AVD `hilo` (API 35), suíte inteira, `pedidoReal=true`: 138 testes, 0 falhas, 1 pulado (`capturas_de_cada_estado`).
+- Antes dela, a mesma suíte em 8fb2901 teve 1 falha: `your_stats_abre…`. O teste mandava Voltar antes de a janela ter foco. Corrigido só no teste; 15 de 15 depois, e a suíte inteira repetida.
+- API 30: CapturaTest 8 vezes seguidas e CartasTest, verdes, com o código dos fixes. O AVD temporário e a imagem do Android 11 foram apagados.
+- AC-028: fechado com `reabrir_o_app_com_o_menu_vivo_busca_cartas_de_novo`. A busca calada não repete dentro de uma hora de uma busca boa (escolha, no PR).
+- AC-030: fechado com `a_resposta_da_base_velha_sai_antes_de_recarregar` e `a_demonstracao_espera_a_troca_da_pasta`.
+- AC-038: capturas em `capturas/`, no body do PR.
+- Gate e CI do último SHA: no body do PR #44.

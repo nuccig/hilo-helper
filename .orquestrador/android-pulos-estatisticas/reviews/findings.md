@@ -33,3 +33,14 @@
 | 17 | nit | DemoTest.kt:238 | O teste de reabrir usa a rede se o emulador já tem cartas baixadas | PR |
 
 Falha avulsa: `parar_no_meio_do_carregamento_nao_derruba` falhou uma vez na API 30 ("esperei a notificação sumir"). Depois, 8 execuções seguidas de `CapturaTest` passaram ali, sem notificação sobrando ao fim de cada uma. Causa não achada.
+
+## Rodada 3 — `high 85a9725..HEAD` (8fb2901)
+
+Teto de dois fixes atingido e nenhum Critical: tudo vai para o PR.
+
+| # | Severidade | Local | Achado | Decisão |
+| --- | --- | --- | --- | --- |
+| 18 | important | Cartas.kt:163 | O erro de "Update cards" some da linha quando a pessoa vai a outra tela e volta, porque uma busca calada começa | PR: o resultado aparece ao tocar, e a busca calada tenta de novo |
+| 19 | pre_existing | Cartas.kt:158 | Se houve busca boa há menos de uma hora, o erro fica na linha até um novo toque | PR |
+| 20 | pre_existing | Cartas.kt:175 | Tocar no instante em que uma busca acaba pode mostrar o resultado velho durante a nova | PR: janela mínima, só o texto da linha |
+| 21 | pre_existing | CartasTest.kt:155 | O teste pode falhar se outro deixou uma busca de rede no ar | PR |
