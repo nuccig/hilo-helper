@@ -1,6 +1,6 @@
 ---
 title: App — a resposta sai mesmo com a leitura mais fraca de um campo repetido piscando
-status: draft
+status: approved
 created: 2026-12-27
 issue: 45
 ---
