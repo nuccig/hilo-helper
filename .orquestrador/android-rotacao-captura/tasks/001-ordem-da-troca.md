@@ -2,7 +2,7 @@
 id: 001
 title: Ordem da troca do leitor em redimensionar
 covers: [AC-001, AC-002, AC-003, AC-004, AC-005]
-status: todo
+status: done
 ---
 
 # Task 001

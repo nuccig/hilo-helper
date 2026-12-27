@@ -30,7 +30,7 @@ Nenhum teste novo no repositório: a pausa que torna a corrida certa teria de en
 ## Riscos
 
 - O caminho antigo (Android 11 a 13) usa a mesma função. O PR diz o que foi medido nele.
-- `resize` e superfície são duas chamadas: um quadro intermediário pode sair em escala errada. O quadro seguinte o substitui, como hoje.
+- `resize` e superfície são duas chamadas: um quadro intermediário pode sair em escala errada e agora entra em `ultima`. O quadro seguinte ao `resize` o substitui.
 
 | AC | Task |
 | --- | --- |

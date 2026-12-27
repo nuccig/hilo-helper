@@ -23,7 +23,7 @@ Emulador `hilo`, Android 15, app de `10071ce`. Os números completos ficam em `m
 2. `redimensionar` chama `resize()` e só depois troca a superfície. Se o Android recalcula entre os dois passos, ele usa a superfície velha: escala 0,45 até a próxima rotação. Esta é a falha da issue. Ao voltar para em pé, o quadro sai encolhido. Ao deitar, não chega quadro.
 3. Inverter a ordem não basta. O leitor novo recebe quadros antes de `leitor = novo`. O app ignora esses quadros e não os retira da fila. Com a tela parada, não chega mais nenhum. Esta perda só foi vista com a ordem invertida e com pausa.
 
-Sem pausa, a base errou 4 de 140 rotações, todas com a escala presa. Os dois protótipos de conserto erraram 0 de 80 cada um: sem pausa, a amostra não os separa.
+Sem pausa, a base errou 5 de 180 rotações na sonda, todas com a escala presa. Os dois protótipos de conserto erraram 0 de 80 cada um: sem pausa, a amostra não os separa.
 
 Prova por pausa de 200 ms no meio da troca:
 
@@ -48,11 +48,11 @@ A causa é do app. O log do Android só mostra a consequência.
 
 ## Critérios de aceite
 
-- [ ] **AC-001** — **WHEN** a tela gira, em qualquer sentido, **THEN** a última escala que o Android aplica à captura é 1,0 e chega um quadro do tamanho novo.
-- [ ] **AC-002** — **WHERE** há uma pausa de 200 ms entre os dois passos da troca (só no experimento) **WHEN** a tela gira 40 vezes **THEN** as 40 rotações dão um quadro certo.
-- [ ] **AC-003** — **GIVEN** a demonstração com resposta na tela **WHEN** o celular gira e volta **THEN** `girarEVoltarDaUmaRespostaNova` passa em todas as 60 repetições no emulador com carga. A base roda as mesmas 60, com a mesma carga.
-- [ ] **AC-004** — **WHEN** a troca falha com exceção **THEN** o serviço para, como hoje, e nenhum `ImageReader` fica aberto.
-- [ ] **AC-005** — **AFTER** o conserto **THEN** a suíte Android inteira passa no emulador e no CI, sem mudança em arquivo de teste existente.
+- [x] **AC-001** — **WHEN** a tela gira, em qualquer sentido, **THEN** a última escala que o Android aplica à captura é 1,0 e chega um quadro do tamanho novo.
+- [x] **AC-002** — **WHERE** há uma pausa de 200 ms entre os dois passos da troca (só no experimento) **WHEN** a tela gira 40 vezes **THEN** as 40 rotações dão um quadro certo.
+- [x] **AC-003** — **GIVEN** a demonstração com resposta na tela **WHEN** o celular gira e volta **THEN** `girarEVoltarDaUmaRespostaNova` passa em todas as 60 repetições no emulador com carga. A base roda as mesmas 60, com a mesma carga.
+- [x] **AC-004** — **WHEN** a troca falha com exceção **THEN** o serviço para, como hoje, e nenhum `ImageReader` fica aberto.
+- [x] **AC-005** — **AFTER** o conserto **THEN** a suíte Android inteira passa no emulador e no CI, sem mudança em arquivo de teste existente.
 
 ## Verificação
 
