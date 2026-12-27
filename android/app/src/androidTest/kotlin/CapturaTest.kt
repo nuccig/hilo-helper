@@ -458,6 +458,10 @@ class CapturaTest {
         comando("input tap ${(area.right - 60 * dp).toInt()} ${(area.bottom - 39 * dp).toInt()}")
         esperar("as estatísticas") { ".Estatisticas" in naFrente() }
         assertTrue("a leitura parou", CapturaService.lendo && leitura.isAlive)
+        // "resumed" vem antes do foco: um Voltar nesse intervalo se perde na splash, que tem outro título
+        esperar("o foco nas estatísticas") {
+            String(comando("dumpsys window")).lineSequence().any { "mCurrentFocus" in it && ".Estatisticas" in it }
+        }
         instrumentacao.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
         esperar("voltar ao outro app") { "deskclock" in naFrente() }
         assertTrue(CapturaService.lendo)
