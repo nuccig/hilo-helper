@@ -143,9 +143,6 @@ object Cartas {
     private var pedida by mutableStateOf(false)
     private val buscando = AtomicBoolean()
 
-    /* O último resultado pedido: a busca calada que vem depois não o tira da linha. */
-    private var respondido by mutableStateOf<Pair<String, Int>?>(null)
-
     private const val INTERVALO_CALADA = 3_600_000L
 
     /** Quando a última busca terminou bem (`SystemClock.elapsedRealtime`). Nulo: nenhuma neste processo. */
@@ -153,7 +150,7 @@ object Cartas {
     internal var buscouEm: Long? = null
 
     /** O que a linha "Update cards" mostra: a chave de `recado.*` e a quantidade. Nulo: o nome da linha. */
-    val naLinha get() = if (pedida) fase else respondido
+    val naLinha get() = if (pedida) fase else null
 
     /** A busca com o app aberto, uma de cada vez. Sem `aPedido` ela é calada, e não repete dentro do intervalo;
      *  tocar durante ela passa a mostrá-la. */
@@ -163,7 +160,6 @@ object Cartas {
             if (aPedido) pedida = true
             return
         }
-        if (pedida) respondido = fase
         pedida = aPedido
         fase = "procurando_cartas" to 0
         thread(name = "cartas") {

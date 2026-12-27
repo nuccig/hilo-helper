@@ -151,9 +151,8 @@ class CartasTest {
             solta.await(10, TimeUnit.SECONDS)
             error("sem rede")
         }
-        val antes = Cartas.naLinha                          // o que um teste anterior pediu continua lá
         Cartas.buscar(dados, aPedido = false, preso)
-        assertEquals(antes, Cartas.naLinha)
+        assertEquals(null, Cartas.naLinha)
         Cartas.buscar(dados, aPedido = true, preso)
         Cartas.buscar(dados, aPedido = true, preso)
         assertEquals("procurando_cartas" to 0, Cartas.naLinha)
@@ -195,13 +194,15 @@ class CartasTest {
         assertEquals("cartas_erro" to 0, Cartas.naLinha)
         buscar(aPedido = false)
         assertEquals("a que falhou não conta", 2, pedidos.get())
-        assertEquals("a calada apagou o que a pessoa pediu", "cartas_erro" to 0, Cartas.naLinha)
+        assertEquals("a calada que roda devolve o nome à linha", null, Cartas.naLinha)
         rede = true
         buscar(aPedido = false)
         buscar(aPedido = false)
         assertEquals("repetiu dentro da hora", 3, pedidos.get())
         buscar(aPedido = true)
         assertEquals("o toque sempre busca", 4, pedidos.get())
+        buscar(aPedido = false)
+        assertEquals("a calada barrada não mexe na linha", "cartas_ok" to 1, Cartas.naLinha)
         Cartas.buscouEm = Cartas.buscouEm!! - 3_600_000
         buscar(aPedido = false)
         assertEquals("passada a hora", 5, pedidos.get())
