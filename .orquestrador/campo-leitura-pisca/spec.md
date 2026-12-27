@@ -43,19 +43,19 @@ A = leitura mais confiável do campo. X, Y = leituras mais fracas do mesmo campo
 
 ## Acceptance criteria
 
-- [ ] **AC-001** — **WHILE** a leitura mais fraca de um campo repetido some e volta, e a leitura usada de cada campo é a
+- [x] **AC-001** — **WHILE** a leitura mais fraca de um campo repetido some e volta, e a leitura usada de cada campo é a
       mesma **THEN** a resposta sai no prazo de insistir (1,2 s) e fica.
-- [ ] **AC-002** — **WHILE** a leitura mais fraca muda de valor a cada leitura, e a leitura usada de cada campo é a mesma
+- [x] **AC-002** — **WHILE** a leitura mais fraca muda de valor a cada leitura, e a leitura usada de cada campo é a mesma
       **THEN** a resposta sai no prazo de insistir e fica.
-- [ ] **AC-003** — **GIVEN** uma resposta aceita com duas leituras de um campo com a mesma dúvida em ordem inversa
+- [x] **AC-003** — **GIVEN** uma resposta aceita com duas leituras de um campo com a mesma dúvida em ordem inversa
       **WHEN** a mais confiável passa a ser a outra **THEN** a resposta fica, também se outra dica sai da tela.
-- [ ] **AC-004** — **GIVEN** uma resposta aceita **WHEN** aparece uma leitura nova, mais fraca, de um campo já lido, e a
+- [x] **AC-004** — **GIVEN** uma resposta aceita **WHEN** aparece uma leitura nova, mais fraca, de um campo já lido, e a
       leitura usada de cada campo é a mesma **THEN** a resposta fica (D1).
-- [ ] **AC-005** — **WHILE** a leitura mais forte de um campo some e volta a cada leitura **THEN** nenhuma resposta sai da
+- [x] **AC-005** — **WHILE** a leitura mais forte de um campo some e volta a cada leitura **THEN** nenhuma resposta sai da
       leitura mais fraca (D2).
-- [ ] **AC-006** — **WHERE** nenhum campo se repete **THEN** `Firme` dá o mesmo resultado de hoje.
-- [ ] **AC-007** — **WHEN** o gate roda **THEN** os casos que o #43 e o #39 deixaram em `hol/testes.py` passam sem mudança.
-- [ ] **AC-008** — **WHEN** o gate roda **THEN** ele prova AC-001 a AC-005. Os casos de AC-001 a AC-004 falham sem a
+- [x] **AC-006** — **WHERE** nenhum campo se repete **THEN** `Firme` dá o mesmo resultado de hoje.
+- [x] **AC-007** — **WHEN** o gate roda **THEN** os casos que o #43 e o #39 deixaram em `hol/testes.py` passam sem mudança.
+- [x] **AC-008** — **WHEN** o gate roda **THEN** ele prova AC-001 a AC-005. Os casos de AC-001 a AC-004 falham sem a
       correção.
 
 "Leitura usada" é a mais confiável do campo (`por_campo`). "A mesma" quer dizer o mesmo valor com as mesmas alternativas,
