@@ -16,3 +16,14 @@ Régua: entra no fix só o que quebra um AC, grava dado errado, regride contra a
 | 9 | nit | `ProgramaTest.kt:45` | uma busca deixada por teste anterior pode atrapalhar o seguinte | leitura; não ocorreu nas runs | PR |
 | 10 | nit | `Programa.kt:130` | versões baixadas e não instaladas se acumulam, 75 MB cada, no cache | leitura | PR |
 | 11 | nit | `README.md:102` | o texto diz que só no Mac o item se chama "Tell me what broke"; no Android também | leitura | PR |
+
+## Depois do fix (`6a21185`)
+
+Review: `code-review high 1f6b120..6a21185`. O finding 1 deixa de publicar por acidente um APK de PR com a assinatura definitiva. Ele não impede quem tem permissão de escrita de mudar o workflow numa branch (finding 12).
+
+| # | Severidade | Onde | Finding | Decisão |
+| --- | --- | --- | --- | --- |
+| 12 | pre_existing | `.github/workflows/build.yml:272` | quem tem permissão de escrita pode mudar o workflow na própria branch e ler os Secrets | PR: ação do dono, Environment restrito a tags `v*` |
+| 13 | pre_existing | `.github/workflows/build.yml:148` | o macOS passa os Secrets a runs de PR, como o Android passava | PR: já existia, fora do escopo |
+| 14 | nit | `.github/workflows/build.yml:272` | Secret errado só aparece na tag | PR |
+| 15 | nit | `README.md:265` | o texto cita só o fork como build de debug; todo PR também é | PR |
