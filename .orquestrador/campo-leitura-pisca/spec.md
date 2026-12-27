@@ -64,6 +64,7 @@ em qualquer ordem.
 ## Decisões
 
 - **D1** — Leitura nova e mais fraca não apaga a resposta (achado 10).
+  Limite: se depois outra dica sai da tela, a resposta some e volta sem ela (achado 1, aberto no PR).
 - **D2** — Leitura mais forte que pisca: o app continua sem responder.
 
 ## Decisões anteriores (não reabrir)

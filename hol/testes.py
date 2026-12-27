@@ -336,13 +336,14 @@ def testar_firme():
     for i, t in enumerate((0.0, 0.3, 0.6, 0.9, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8, 3.0)):
         assert ler(f, t, clube(1, 0.60), *[clube(21, 0.90)] * (i % 2), cb)[1] is None
 
-    f = Firme()                                              # leitura fraca tolerada não vira nova quando outra dica sai
-    ler(f, 0.0, clube(1, 0.9), cb)
-    c, r = ler(f, 1.3, clube(1, 0.9), cb)
+    f = Firme()                                              # depois de um pulo, um quadro com os dois clubes não prende a resposta
+    ler(f, 0.0, clube(1, 0.9), liga, cb)
+    c, r = ler(f, 1.3, clube(1, 0.9), liga, cb)
     assert r is c
-    assert ler(f, 2.0, clube(1, 0.9), clube(21, 0.55), cb)[1] is c
-    assert ler(f, 2.5, clube(1, 0.9), clube(21, 0.55))[1] is c, "a posição saiu; os dois clubes seguem na tela"
-    assert ler(f, 3.0, clube(1, 0.9), clube(99, 0.55))[1] is None, "leitura nunca vista ainda reabre"
+    assert ler(f, 2.0, clube(1, 0.9), clube(21, 0.55), liga, cb)[1] is c
+    assert ler(f, 2.5, clube(21, 0.95), liga, cb)[1] is None, "o clube antigo saiu: a resposta da carta anterior some"
+    c, r = ler(f, 3.0, clube(21, 0.95), liga, cb)
+    assert r is c
 
 
 def testar_circulos():

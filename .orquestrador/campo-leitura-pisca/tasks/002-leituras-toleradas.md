@@ -1,7 +1,7 @@
 ---
 id: 002
 title: A resposta lembra as leituras mais fracas vistas enquanto ela vale
-status: done
+status: reverted by 003
 depends_on: [001]
 covers: [AC-004, AC-007]
 created: 2026-12-27
