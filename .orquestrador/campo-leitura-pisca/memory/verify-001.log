@@ -1,0 +1,26 @@
+verify 001 — 2026-12-27 11:34 — código em 056d9e7
+
+.venv/Scripts/python -m hol.testes --completo   exit 0   "tudo certo" (a suíte não imprime contagem)
+Linhas "captura recusada: ScreenCaptureKit" vêm do teste simulado de Mac, e já existiam.
+
+Comparação com o Firme de origin/main, 24.000 rodadas aleatórias de 16 leituras, script fora do repositório:
+  sem campo repetido: 192.000 leituras, todas iguais
+  com campo repetido: 192.000 leituras; 171.484 iguais; 18.064 só a nova responde; 2.112 só a main responde;
+                      340 com respostas diferentes
+  rodadas respondidas pela main e não pela nova: 0. Pela nova e não pela main: 547. Por nenhuma: 296.
+  As 2.112 são momentos em que a resposta sai em outra hora, com confianças quase iguais. Nenhuma rodada que a main responde ficou sem resposta.
+
+| AC | Status | Prova |
+| --- | --- | --- |
+| 001, parada=False e True | auto-verified | testar_firme; vermelho sem a correção em parada=False |
+| 002, parada=False e True | auto-verified | testar_firme; vermelho sem a correção em parada=False |
+| 003, inversão | auto-verified | testar_firme; vermelho sem a correção |
+| 003, inversão e outra dica sai | auto-verified | testar_firme, verde. Sem vermelho separado: o caso para na inversão |
+| 004 | auto-verified | testar_firme; vermelho sem a correção |
+| 005 | auto-verified | testar_firme; já passava; falha com a regra 4 trocada |
+| 006 | auto-verified | comparação acima: 192.000 leituras iguais |
+| 007 | auto-verified | gate; hol/testes.py +30/-0 |
+| 008 | auto-verified | gate e as linhas acima |
+
+parada=True sem a correção: medido antes da spec, 20 leituras sem resposta nos dois casos do achado 8.
+Nenhuma tela real do jogo foi usada.
