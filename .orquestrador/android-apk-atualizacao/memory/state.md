@@ -5,8 +5,8 @@ Issue: #24 (GitHub). Mãe: #27. Base do PR: `fase/27-android`. Branch: `nuccig/h
 | Fase | Status | Início | Fim | Notas |
 | --- | --- | --- | --- | --- |
 | spec | DONE | 2026-12-27 01:40 | 2026-12-27 02:21 | modo normal proposto: o gate só prova o PC e os textos, e o valor está no emulador, no CI e no site; branch do worktree mantida; review usa o range `origin/fase/27-android...HEAD` ; spec aprovada pelo dono, D1 a D6 |
-| plan+tasks | WIP | 2026-12-27 02:21 | | |
-| implement | TODO | | | |
+| plan+tasks | DONE | 2026-12-27 02:21 | 2026-12-27 02:22 | aprovado pelo dono; AC-022 com "Windows and macOS" |
+| implement | WIP | 2026-12-27 02:22 | | |
 | verify | TODO | | | |
 | code-review | TODO | | | |
 | fix | TODO | | | |

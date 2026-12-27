@@ -1,6 +1,6 @@
 ---
 title: Android signed APK, in-app update and download - technical plan
-status: draft
+status: approved
 spec: spec.md
 created: 2026-12-27
 ---
