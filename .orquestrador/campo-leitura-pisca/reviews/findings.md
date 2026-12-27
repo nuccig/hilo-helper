@@ -22,5 +22,21 @@
 
 ## Achado 1, reaberto pelo revert
 
-Vai para o body do PR. Os dois erros se excluem com esta regra: lembrar a leitura fraca prende a resposta velha; não
-lembrar faz a resposta sumir quando outra dica sai. Uma resposta errada e parada é pior que uma que some.
+Vai para o body do PR. O revert troca uma resposta velha presa por uma que some quando outra dica sai: a presa é pior.
+Há uma regra que resolve os achados 1 e 5: lembrar a leitura fraca só no campo em que a leitura usada ainda é a da
+resposta. Medida fora do repositório: os dois casos dão certo e `testar_firme` passa. Não entrou: o teto é de dois fixes.
+
+## Review do fix 2
+
+`code-review high aff5546..HEAD`, em 969e9db. Cinco achados. Nenhum é Critical: nada grava nem expõe dado. O teto foi
+atingido, e os de código vão para o body do PR.
+
+| # | Severidade | Local | Achado | `main` | Decisão |
+| --- | --- | --- | --- | --- | --- |
+| 1 | important | `Firme.ler` | O mesmo achado 1, visto de novo. | mantém a resposta | PR, teto |
+| 9 | important | `Firme.reler` | Três campos lidos, a tela mexendo, e um quadro de troca com o clube antigo e o novo, mais fraco: a resposta fica e a releitura para. Se só o círculo antigo sai depois, a miniatura muda 0,2 a 0,4 (limite 1,2) e a resposta velha fica. | relê na hora; com a tela parada, também para | PR, teto; a branch piora |
+| 10 | pre_existing | `Firme.ler` | Resposta aceita num quadro com duas cartas misturadas: fica depois que o clube antigo sai. | igual, nas duas formas medidas | PR, sem fix; é o achado 7 do #43 |
+| 11 | nit | `hol/testes.py` | Nenhum teste fixa o achado 1. | | PR, sem fix |
+| 12 | nit | `memory/state.md` | A linha do fix citava a task 002. | | corrigido pelo controller |
+
+A medida do achado 9 usa as telas desenhadas da demonstração, não o jogo.
