@@ -8,7 +8,7 @@ Comparação com o Firme de origin/main, 24.000 rodadas aleatórias de 16 leitur
   com campo repetido: 192.000 leituras; 171.484 iguais; 18.064 só a nova responde; 2.112 só a main responde;
                       340 com respostas diferentes
   rodadas respondidas pela main e não pela nova: 0. Pela nova e não pela main: 547. Por nenhuma: 296.
-  As 2.112 são momentos em que a resposta sai em outra hora, com confianças quase iguais. Nenhuma rodada ficou sem resposta.
+  As 2.112 são momentos em que a resposta sai em outra hora, com confianças quase iguais. Nenhuma rodada que a main responde ficou sem resposta.
 
 | AC | Status | Prova |
 | --- | --- | --- |
