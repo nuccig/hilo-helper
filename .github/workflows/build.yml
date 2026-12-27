@@ -1,4 +1,4 @@
-# PR: testa, gera o instalador e o app de Mac como artefatos e ensaia a junção dos dois para o release.
+# PR: testa, gera o instalador, o app de Mac e o APK como artefatos e ensaia a junção dos três para o release.
 # Tag v*: faz o mesmo e grava a Release em RASCUNHO (quem publica é o dono).
 name: Build
 on:
@@ -219,10 +219,83 @@ jobs:
           path: macos-*.png
           retention-days: 7
 
-  # Espera os dois, mas só exige o windows: o macOS é experimental e uma falha nele não segura o rascunho do release.
+  # Experimental, como o macos: vermelho aqui não segura o release do Windows, que só espera até o timeout.
+  # Compila, assina e confere o APK; os testes no emulador ficam no android.yml.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      assinado: ${{ steps.assinar.outputs.assinado }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+
+      - name: Get cards package
+        run: |
+          mkdir cartas
+          gh release download cards --pattern "cards.*" --dir cartas
+          python - <<'PY'
+          import json, pathlib
+          from hol import rede
+          rede.instalar_cartas(pathlib.Path("cartas/cards.zip").read_bytes(), json.loads(pathlib.Path("cartas/cards.json").read_text()))
+          PY
+
+      - name: Generate models, cards and golden files
+        run: python -m android.preparar
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Build the APK
+        working-directory: android
+        run: bash gradlew assembleRelease --console=plain
+
+      # a chave só existe neste passo: o build e as dependências dele não a veem
+      - name: Sign the APK
+        id: assinar
+        env:
+          ANDROID_CERT_P12: ${{ secrets.ANDROID_CERT_P12 }}
+          ANDROID_CERT_PASSWORD: ${{ secrets.ANDROID_CERT_PASSWORD }}
+        run: bash empacotar/assinar_apk.sh android/app/build/outputs/apk/release/app-release-unsigned.apk dist/HiLo-Helper.apk
+
+      # a assinatura já foi conferida pelo script, com a impressão digital no log
+      - name: Check the APK
+        run: |
+          ferramentas=$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)
+          info=$("${ferramentas}aapt2" dump badging dist/HiLo-Helper.apk)
+          versao=$(python -c "import hol; print(hol.VERSAO)")
+          IFS=. read -r maior menor correcao <<< "$versao"
+          codigo=$((maior * 10000 + menor * 100 + correcao))
+          grep -E "^(package:|native-code:)" <<< "$info"
+          grep -qF "package: name='io.github.nuccig.hilohelper' versionCode='$codigo' versionName='$versao' " <<< "$info" ||
+            { echo "::error::Expected package io.github.nuccig.hilohelper, version $versao, code $codigo"; exit 1; }
+          grep -qx "native-code: 'arm64-v8a'" <<< "$info" || { echo "::error::The APK must carry only arm64-v8a"; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HiLo-Helper-Android
+          path: dist/HiLo-Helper.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  # Espera os três, mas só exige o windows: macOS e Android são experimentais e uma falha neles não segura o rascunho.
   # Roda também no PR, para provar a junção dos arquivos; só a gravação no release fica presa à tag.
   draft-release:
-    needs: [windows, macos]
+    needs: [windows, macos, android]
     if: ${{ always() && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -239,15 +312,27 @@ jobs:
       - name: Check the release files
         env:
           MACOS: ${{ needs.macos.result }}
+          ANDROID: ${{ needs.android.result }}
+          ASSINADO: ${{ needs.android.outputs.assinado }}
         run: |
           [ -f HiLo-Helper-Setup.exe ] || { echo "::error::HiLo-Helper-Setup.exe is missing"; exit 1; }
           [ "$MACOS" = success ] || rm -f HiLo-Helper-macOS.zip          # o download traz o zip de um intento anterior da run
+          [ "$ANDROID" = success ] || rm -f HiLo-Helper.apk
+          # APK com chave de debug nunca vai para um release; no PR ele fica, para ensaiar a junção
+          [ "$GITHUB_REF_TYPE" != tag ] || [ "$ASSINADO" = true ] || rm -f HiLo-Helper.apk
           # início das notas de um rascunho novo; montado aqui para o texto aparecer também no log do PR
+          if [ -f HiLo-Helper.apk ]; then
+            echo '**Android (experimental):** `HiLo-Helper.apk` needs a phone with Android 11 or later and a 64-bit ARM processor. It was only tried on an emulator. Reports are what gets it fixed: Menu → Tell me what broke. [How to install it](https://nuccig.github.io/hilo-helper/#android).' > notas.md
+          else
+            echo "::warning::HiLo-Helper.apk is missing from this release"
+            echo "**The Android file (HiLo-Helper.apk) is missing from this release.**" > notas.md
+          fi
+          echo >> notas.md
           if [ -f HiLo-Helper-macOS.zip ]; then
-            echo '**macOS (experimental):** `HiLo-Helper-macOS.zip` needs a Mac with Apple Silicon and macOS 15 or later. Nobody on the project has a Mac, so this build was not tried on a real one. Reports are what gets it fixed: Menu → Tell me what broke. macOS blocks the app the first time: [how to open it](https://nuccig.github.io/hilo-helper/#mac).' > notas.md
+            echo '**macOS (experimental):** `HiLo-Helper-macOS.zip` needs a Mac with Apple Silicon and macOS 15 or later. Nobody on the project has a Mac, so this build was not tried on a real one. Reports are what gets it fixed: Menu → Tell me what broke. macOS blocks the app the first time: [how to open it](https://nuccig.github.io/hilo-helper/#mac).' >> notas.md
           else
             echo "::warning::HiLo-Helper-macOS.zip is missing from this release"
-            echo "**The macOS file (HiLo-Helper-macOS.zip) is missing from this release.**" > notas.md
+            echo "**The macOS file (HiLo-Helper-macOS.zip) is missing from this release.**" >> notas.md
           fi
           cat notas.md
           ls -l
@@ -258,15 +343,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          opcionais=(HiLo-Helper-macOS.zip HiLo-Helper.apk)
           arquivos=(HiLo-Helper-Setup.exe)
-          [ ! -f HiLo-Helper-macOS.zip ] || arquivos+=(HiLo-Helper-macOS.zip)
+          for f in "${opcionais[@]}"; do [ ! -f "$f" ] || arquivos+=("$f"); done
           if rascunho=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2> erro.txt); then
             [ "$rascunho" = true ] || { echo "::error::$GITHUB_REF_NAME is already published and is not changed"; exit 1; }
             gh release upload "$GITHUB_REF_NAME" "${arquivos[@]}" --clobber          # as notas podem já ter sido editadas
-            if [ ! -f HiLo-Helper-macOS.zip ]; then          # um zip antigo não fica ao lado do instalador novo; as notas não mudam, quem avisa é o ::warning::
-              anexos=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')
-              ! grep -qx HiLo-Helper-macOS.zip <<< "$anexos" || gh release delete-asset "$GITHUB_REF_NAME" HiLo-Helper-macOS.zip --yes
-            fi
+            # um arquivo antigo não fica ao lado do instalador novo; as notas não mudam, quem avisa é o ::warning::
+            anexos=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')
+            for f in "${opcionais[@]}"; do
+              if [ ! -f "$f" ] && grep -qxF "$f" <<< "$anexos"; then gh release delete-asset "$GITHUB_REF_NAME" "$f" --yes; fi
+            done
           elif grep -q "release not found" erro.txt; then
             gh release create "$GITHUB_REF_NAME" "${arquivos[@]}" --draft --verify-tag --generate-notes \
               --title "HiLo Helper ${GITHUB_REF_NAME#v}" --notes "$(cat notas.md)"          # entra antes das notas geradas

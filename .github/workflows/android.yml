@@ -10,6 +10,8 @@ on:
       - "testes/**"
       - "requirements.txt"
       - "config.json"
+      - "projeto.json"
+      - ".github/ISSUE_TEMPLATE/**"
       - ".github/workflows/android.yml"
 
 permissions:
