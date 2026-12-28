@@ -11,3 +11,14 @@ Régua: entra no fix só o que quebra um AC, grava dado errado, regride contra a
 | 4 | nit | `MainActivity.kt` `onResume` | sem uma permissão, a primeira tela aparece e o instalador abre por cima dela | reproduzido | **fix**: quebra AC-001. **resolved** |
 | 5 | nit | `BaixarService.kt` | a notificação fica no idioma antigo se a pessoa troca o idioma durante o download | leitura | PR |
 | 6 | important | `Programa.kt` `pasta` | com pouco espaço livre, o Android apaga o cache do app, também no meio do download. A linha diz que falhou | visto no roteiro: `installd: Purging .../HiLo-Helper-1.4.0.apk.parte` | PR: a pasta já era o cache no #48. Trocar de pasta muda o que o achado 10 do #48 deixou de fora |
+
+## Depois do primeiro fix (`9da8ab8`)
+
+Review: `code-review high e1a03ee..9da8ab8`.
+
+| # | Severidade | Onde | Finding | Conferido | Decisão |
+| --- | --- | --- | --- | --- | --- |
+| 7 | important | `MainActivity.kt` `startActivityForResult` | a marca "saindo" vem depois do pedido da outra tela: o download que termina nesse instante ainda abre o instalador | leitura | **fix**: quebra AC-001. **resolved** |
+| 8 | important | `Programa.kt` `retomar` | num processo novo, o instalador abre a versão que a pessoa pediu, mesmo se a busca já achou outra mais nova ou se o release foi retirado | leitura | PR: é a versão que ela pediu, conferida pelo sha256; não quebra AC |
+| 9 | important | `MainActivity.kt` `startActivityForResult` | com o app fixado na tela, o Android recusa o navegador sem pausar o menu, e "saindo" fica ligado | leitura | **fix: revert do trecho em 9da8ab8**: sai a sobrescrita geral; a marca fica só nas telas do próprio app. **resolved** |
+| 10 | important | `Programa.kt` `buscar` | busca pedida durante a retomada, sem internet, troca "Update to version X" por "sem internet" | leitura | **fix**: quebra AC-002. **resolved** |

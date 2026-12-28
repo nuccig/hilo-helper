@@ -241,7 +241,10 @@ object Programa {
                     }
                 }.onFailure {
                     Log.w("HiLo", "versão nova", it)
-                    if (pedida && !baixando) naLinha = Estado(Fase.SEM_INTERNET)
+                    // a oferta que há (a da retomada) vale mais que o "sem internet"
+                    if (pedida && !baixando) {
+                        naLinha = oferta?.let { nova -> Estado(Fase.NOVA, nova.versao) } ?: Estado(Fase.SEM_INTERNET)
+                    }
                 }
             }
         }

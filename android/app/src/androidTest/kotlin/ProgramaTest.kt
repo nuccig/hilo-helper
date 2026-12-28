@@ -359,6 +359,21 @@ class ProgramaTest {
         assertEquals(emptyList<File>(), abertos)
     }
 
+    @Test
+    fun a_busca_pedida_sem_internet_nao_tira_a_oferta_da_retomada() {
+        morreu_na_espera()
+        val solta = CountDownLatch(1)
+        Programa.buscar(aPedido = true, INSTALADA) { _, _, _ ->
+            solta.await(10, TimeUnit.SECONDS)
+            throw IOException("sem rede")
+        }
+        Programa.retomar(pasta, INSTALADA)
+        ate { Programa.naLinha?.fase == Fase.NOVA }
+        solta.countDown()
+        ate { parado() }
+        assertEquals(Estado(Fase.NOVA, "1.5.0"), Programa.naLinha)
+    }
+
     /** O `FileProvider` de verdade: o pedido que o instalador recebe, sem abri-lo. */
     @Test
     fun o_instalador_recebe_o_arquivo_pelo_file_provider() {
