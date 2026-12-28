@@ -43,12 +43,12 @@ Nenhum teste acusa: os 58 casos de `analisar` gravados por `android.preparar` n�
 
 ## Critérios de aceite
 
-- [ ] **AC-001** — **WHEN** um campo é lido duas vezes **THEN** o Android usa a leitura mais confiável, com as alternativas dela, em qualquer ordem da tela. No empate, usa a última da tela.
-- [ ] **AC-002** — **WHEN** nenhuma carta bate e o Android descarta dicas **THEN** o campo repetido entra na ordem uma vez, com a confiança da leitura usada.
-- [ ] **AC-003** — **GIVEN** a mesma sequência de leituras **WHEN** há campo repetido **THEN** `Firme` no Android dá, passo a passo, a mesma resposta e a mesma decisão de reler que o PC.
-- [ ] **AC-004** — **WHERE** nenhum campo se repete **THEN** os casos de teste que já existem passam sem mudança.
-- [ ] **AC-005** — **WHEN** `android.preparar` roda **THEN** ele grava casos com campo repetido para a conta e para `Firme`, e falha se eles faltarem.
-- [ ] **AC-006** — **WHEN** os testes novos rodam contra o Kotlin de `3a5af4a` **THEN** eles falham. Com o porte, passam.
+- [x] **AC-001** — **WHEN** um campo é lido duas vezes **THEN** o Android usa a leitura mais confiável, com as alternativas dela, em qualquer ordem da tela. No empate, usa a última da tela.
+- [x] **AC-002** — **WHEN** nenhuma carta bate e o Android descarta dicas **THEN** o campo repetido entra na ordem uma vez, com a confiança da leitura usada.
+- [x] **AC-003** — **GIVEN** a mesma sequência de leituras **WHEN** há campo repetido **THEN** `Firme` no Android dá, passo a passo, a mesma resposta e a mesma decisão de reler que o PC.
+- [x] **AC-004** — **WHERE** nenhum campo se repete **THEN** os casos de teste que já existem passam sem mudança.
+- [x] **AC-005** — **WHEN** `android.preparar` roda **THEN** ele grava casos com campo repetido para a conta e para `Firme`, e falha se eles faltarem.
+- [x] **AC-006** — **WHEN** os testes novos rodam contra o Kotlin de `3a5af4a` **THEN** eles falham. Com o porte, passam.
 
 ## Decisão
 
