@@ -18,6 +18,17 @@ data class Conselho(
     val previsao: Previsao? = null,
 )
 
+/** A leitura que vale de cada campo reconhecido; campo lido duas vezes: a mais confiável. Como por_campo do PC. */
+internal fun porCampo(dicas: List<Dica>): Map<String, Dica> {
+    val usar = LinkedHashMap<String, Dica>()      // o campo fica onde apareceu primeiro: desempata a ordem de descarte
+    for (d in dicas) {
+        if (d.campo == "desconhecida") continue
+        val antes = usar[d.campo]
+        if (antes == null || d.conf >= antes.conf) usar[d.campo] = d      // empate: a última da tela
+    }
+    return usar
+}
+
 /** Junta leitura da tela + base de cartas. Não depende de janela nem de captura. */
 class Ajudante(
     contexto: Context, private val pasta: File, private val pesos: Map<String, Double> = emptyMap(),
@@ -57,10 +68,9 @@ class Ajudante(
         val atual = l.atual ?: carta?.get(stat) as Int? ?: return Conselho(status = "sem_numero", leitura = l)
 
         val reconhecidas = l.dicas.filter { it.campo != "desconhecida" }
-        val dicas = reconhecidas.associate {
-            it.campo to if (it.alternativas.isEmpty()) it.valor else listOf(it.valor) + it.alternativas
-        }
-        val prev = motor.prever(stat, atual, dicas, ordemDescarte = reconhecidas.sortedBy { it.conf }.map { it.campo },
+        val usar = porCampo(reconhecidas)
+        val dicas = usar.mapValues { (_, d) -> if (d.alternativas.isEmpty()) d.valor else listOf(d.valor) + d.alternativas }
+        val prev = motor.prever(stat, atual, dicas, ordemDescarte = usar.values.sortedBy { it.conf }.map { it.campo },
             excluirId = carta?.get("id") as String?)
 
         val avisos = mutableListOf<Pair<String, Map<String, Any>>>()

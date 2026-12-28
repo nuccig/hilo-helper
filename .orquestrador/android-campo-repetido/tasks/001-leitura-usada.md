@@ -1,7 +1,7 @@
 ---
 id: 001
 title: A conta usa a leitura mais confiável do campo
-status: todo
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-004, AC-005, AC-006]
 ---

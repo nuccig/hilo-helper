@@ -343,10 +343,25 @@ def analisar(aj) -> list:
     caso("com-numeros", olise, stats=stats)
     for v in range(50, 95):
         caso(f"cm-{v}", [("posicao", "CM")], v)
+    # Campo lido duas vezes, como em testar_leitura: vale a leitura mais confiável, em qualquer ordem da tela.
+    forte, fraca, lw = ("clube", 21, 0.95), ("clube", 1, 0.51), ("posicao", "LW", 0.9)
+    for n, par in enumerate(([forte, fraca], [fraca, forte])):
+        caso(f"repetido-{n}", [*par, lw])
+        caso(f"repetido-descarte-{n}", [par[0], ("liga", -1, 0.7), par[1]])
+        caso(f"repetido-alternativas-{n}", [(*d, [243 if d[2] > 0.9 else 5]) for d in par])
+    caso("repetido-empate", [forte, ("clube", 1, 0.95)])
     aj.leitor = leitor
     prontos = [c["conselho"] for c in saida if c["conselho"]["pronto"]]
     assert any(c["certeza"] for c in prontos) and any(c["previsao"]["ignoradas"] for c in prontos)
     assert any(c["veredito"] == "PULAR" for c in prontos) and any(not c["leitura"]["dicas"] for c in saida)
+    mais_fraca_por_ultimo = []                          # (leitura mais confiável, o que a conta usou)
+    for c in saida:
+        clubes = [d for d in c["leitura"]["dicas"] if d["campo"] == "clube"]
+        if len(clubes) > 1 and clubes[-1]["conf"] < max(d["conf"] for d in clubes):
+            melhor = max(clubes, key=lambda d: d["conf"])
+            valor = [melhor["valor"], *melhor["alternativas"]] if melhor["alternativas"] else melhor["valor"]
+            mais_fraca_por_ultimo.append((valor, c["conselho"]["previsao"]["usadas"].get("clube")))
+    assert mais_fraca_por_ultimo and all(v == usado for v, usado in mais_fraca_por_ultimo), mais_fraca_por_ultimo
     return saida
 
 
