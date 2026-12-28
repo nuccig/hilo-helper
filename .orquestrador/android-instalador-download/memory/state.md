@@ -9,5 +9,5 @@ Issue: #49 (GitHub). Mãe: #27. Base do PR: `fase/27-android`. Branch: `nuccig/h
 | implement | DONE | 2026-12-28 03:15 | 2026-12-28 03:27 | 1 task, `e1a03ee` |
 | verify | DONE | 2026-12-28 03:27 | 2026-12-28 03:36 | roteiro no emulador: os casos medidos na base ficam verdes; ver verify-001.log |
 | code-review | DONE | 2026-12-28 03:28 | 2026-12-28 03:36 | high; 5 achados e 1 do roteiro; 4 vão para o fix |
-| fix | WIP | 2026-12-28 03:36 | | achados 1 a 4 |
-| verify final + PR | TODO | | | |
+| fix | DONE | 2026-12-28 03:36 | 2026-12-28 04:24 | dois fixes: `9da8ab8` (1 a 4) e `5446a52` (7, 9, 10); 11 a 13 ficam no PR |
+| verify final + PR | DONE | 2026-12-28 04:24 | 2026-12-28 04:24 | roteiro em verify-002.log; gate e CI do último SHA no corpo do PR #54 |

@@ -26,10 +26,10 @@ none. Modelo do serviço e da notificação: `CapturaService.kt`. Regras de cód
 
 ## Acceptance check
 
-- [ ] `ProgramaTest`: menu fora da frente no fim do download → nada abre e a linha é `NOVA`; a volta abre uma vez, sem novo download; a segunda volta não abre; `instalar` que lança na volta → `FALHOU`; menu na frente → abre como hoje; `segurar` recebe `true` e depois `false` no sucesso e na falha. Os casos antigos continuam, só com a chamada nova.
-- [ ] Mutação: sem a condição do menu na frente, um teste falha.
-- [ ] `ProgramaTest`, `TelasTest` e `NovidadesTest` verdes no `hilo`.
-- [ ] `.venv/Scripts/python -m hol.testes --completo` com exit 0.
+- [x] `ProgramaTest`: menu fora da frente no fim do download → nada abre e a linha é `NOVA`; a volta abre uma vez, sem novo download; a segunda volta não abre; `instalar` que lança na volta → `FALHOU`; menu na frente → abre como hoje; `segurar` recebe `true` e depois `false` no sucesso e na falha. Os casos antigos continuam, só com a chamada nova.
+- [x] Mutação: sem a condição do menu na frente, um teste falha.
+- [x] `ProgramaTest`, `TelasTest` e `NovidadesTest` verdes no `hilo`.
+- [x] `.venv/Scripts/python -m hol.testes --completo` com exit 0.
 
 O roteiro de ponta a ponta no emulador é do controller.
 

@@ -22,3 +22,13 @@ Review: `code-review high e1a03ee..9da8ab8`.
 | 8 | important | `Programa.kt` `retomar` | num processo novo, o instalador abre a versão que a pessoa pediu, mesmo se a busca já achou outra mais nova ou se o release foi retirado | leitura | PR: é a versão que ela pediu, conferida pelo sha256; não quebra AC |
 | 9 | important | `MainActivity.kt` `startActivityForResult` | com o app fixado na tela, o Android recusa o navegador sem pausar o menu, e "saindo" fica ligado | leitura | **fix: revert do trecho em 9da8ab8**: sai a sobrescrita geral; a marca fica só nas telas do próprio app. **resolved** |
 | 10 | important | `Programa.kt` `buscar` | busca pedida durante a retomada, sem internet, troca "Update to version X" por "sem internet" | leitura | **fix**: quebra AC-002. **resolved** |
+
+## Depois do segundo fix (`5446a52`)
+
+Review: `code-review high 9da8ab8..5446a52`. O teto de dois fixes foi atingido e nenhum achado é crítico: todos vão para o PR.
+
+| # | Severidade | Onde | Finding | Conferido | Decisão |
+| --- | --- | --- | --- | --- | --- |
+| 11 | important | `MainActivity.kt` `navegar` | o download que termina no instante entre o toque em um link e a pausa do menu abre o instalador por cima do navegador | leitura | PR |
+| 12 | important | `MainActivity.kt` `sair` | toque duplo muito rápido em um item do menu pode deixar a marca ligada: o instalador não abre naquela volta, só na seguinte. O toque na linha também não abre até lá | leitura | PR |
+| 13 | nit | `Programa.kt` `buscar` | uma busca antiga que falha depois pode trocar "Update failed" por "Update to version X" | leitura | PR |

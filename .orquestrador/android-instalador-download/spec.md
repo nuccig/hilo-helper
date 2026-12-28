@@ -42,15 +42,15 @@ O corte vale para todo app no Android 15 ([regra](https://developer.android.com/
 
 ## Critérios de aceite
 
-- [ ] **AC-001** — **WHERE** o menu não está na frente **WHEN** o download termina **THEN** o instalador não abre. Vale para a tela inicial, o jogo, outra tela do app e o pedido de captura.
-- [ ] **AC-002** — **GIVEN** um download que terminou com o menu fora da frente **WHEN** a pessoa volta ao menu **THEN** o instalador abre sozinho, uma vez. Se ela cancela, ele não volta sozinho, e a linha continua a oferecer a versão.
-- [ ] **AC-003** — **WHERE** o menu está na frente **WHEN** o download termina **THEN** o instalador abre, como hoje.
-- [ ] **AC-004** — **WHILE** o download corre com o app fora da tela e a leitura desligada **THEN** ele continua até o fim, com um só pedido ao servidor.
-- [ ] **AC-005** — **WHILE** o download corre **THEN** há uma notificação que diz qual versão está sendo baixada. Tocar nela abre o app.
-- [ ] **AC-006** — **WHEN** o download termina ou falha **THEN** a notificação sai.
-- [ ] **AC-007** — **WHERE** o Android nega o serviço em primeiro plano **WHEN** a pessoa pede a atualização **THEN** o app não cai, e o download segue enquanto o app está na tela.
-- [ ] **AC-008** — **WHEN** o arquivo não confere ou o download é cortado **THEN** nada muda em relação ao #48: sem instalador, sem arquivo, e a linha deixa tentar de novo.
-- [ ] **AC-009** — **AFTER** a run **THEN** a frase nova existe nos 5 idiomas, e o PR tem captura da notificação.
+- [x] **AC-001** — **WHERE** o menu não está na frente **WHEN** o download termina **THEN** o instalador não abre. Vale para a tela inicial, o jogo, outra tela do app e o pedido de captura.
+- [x] **AC-002** — **GIVEN** um download que terminou com o menu fora da frente **WHEN** a pessoa volta ao menu **THEN** o instalador abre sozinho, uma vez. Se ela cancela, ele não volta sozinho, e a linha continua a oferecer a versão.
+- [x] **AC-003** — **WHERE** o menu está na frente **WHEN** o download termina **THEN** o instalador abre, como hoje.
+- [x] **AC-004** — **WHILE** o download corre com o app fora da tela e a leitura desligada **THEN** ele continua até o fim, com um só pedido ao servidor.
+- [x] **AC-005** — **WHILE** o download corre **THEN** há uma notificação que diz qual versão está sendo baixada. Tocar nela abre o app.
+- [x] **AC-006** — **WHEN** o download termina ou falha **THEN** a notificação sai.
+- [x] **AC-007** — **WHERE** o Android nega o serviço em primeiro plano **WHEN** a pessoa pede a atualização **THEN** o app não cai, e o download segue enquanto o app está na tela.
+- [x] **AC-008** — **WHEN** o arquivo não confere ou o download é cortado **THEN** nada muda em relação ao #48: sem instalador, sem arquivo, e a linha deixa tentar de novo.
+- [x] **AC-009** — **AFTER** a run **THEN** a frase nova existe nos 5 idiomas, e o PR tem captura da notificação.
 
 ## Decisões
 
