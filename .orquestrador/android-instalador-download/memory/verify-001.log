@@ -1,0 +1,20 @@
+# verify-001 — android-instalador-download — 2026-12-28
+
+AVD `hilo`, Android 15 (API 35). App compilado como 1.3.9, com a URL da API trocada por um servidor HTTPS local. Nada disso está no repositório.
+
+## Vermelho: base 4e4d9bd, download de 25 s
+- Leitura desligada, HOME: conexão cortada 4 a 5 s depois (54 de 132 MB). Processo vivo, isFrozen=false. "Update failed. Tap to try again."
+- Leitura ligada, HOME: o instalador abre por cima da tela inicial.
+- Pedido de captura na frente: o instalador abre por cima. MainActivity nowVisible=true.
+
+## Verde: e1a03ee, download de 15 s
+1. Leitura desligada, HOME: "FIM inteiro" no servidor, 1 GET. Notificação "Downloading version 1.4.0…" no menu e em HOME; some no fim, com o serviço. Tela inicial na frente no fim. Volta: instalador. Cancelar: menu, linha "Update to version 1.4.0". Segunda volta: menu. Novo toque: instalador, ainda 1 GET.
+2. Pedido de captura na frente: não abre; ao fechar o pedido, abre.
+3. Estatísticas na frente: não abre; ao voltar ao menu, abre.
+4. Menu na frente: abre.
+5. Leitura ligada, HOME: não abre; na volta, abre.
+6. Toque na notificação: volta ao menu (uma só MainActivity) e o instalador abre no fim.
+Quedas: 0.
+
+Uma execução do caso 6 falhou: o installd apagou o cache do app no meio do download (/data a 92%). Ver finding 6.
+Achados 1, 2 e 4 reproduzidos neste commit: ver reviews/findings.md.
