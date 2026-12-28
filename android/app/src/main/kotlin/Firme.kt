@@ -10,11 +10,13 @@ class Firme {
     private var pergunta: Pair<String, Int>? = null
     private var resposta: Conselho? = null
     private var lida: Set<Pair<String, Set<Any?>>>? = null
+    private var usadas: Set<Pair<String, Set<Any?>>>? = null
     private var desde = 0.0
 
     fun recomecar(agora: Double) {
         resposta = null
         lida = null
+        usadas = null
         desde = agora
     }
 
@@ -22,26 +24,39 @@ class Firme {
     fun ler(c: Conselho, agora: Double, parada: Boolean = false): Conselho? {
         val previsao = c.previsao!!
         val atual = previsao.stat to previsao.atual
-        val dicas = dicas(c)
+        val telas = c.leitura!!.dicas
+        val dicas = dicas(telas)
+        val usar = porCampo(telas)
+        val usadas = dicas(usar.values)
         val nova = resposta?.let { r ->
-            val antigas = dicas(r)
-            !dicas.all { (campo, valores) -> antigas.any { (outro, antes) -> campo == outro && valores.any { it in antes } } }
+            val antes = porCampo(r.leitura!!.dicas).values
+            if (usadas == dicas(antes)) return@let false
+            val antigas = dicas(r.leitura.dicas)
+            !dicas.all { (campo, valores) -> antigas.any { (outro, lidos) -> campo == outro && valores.any { it in lidos } } } ||
+                antes.any { u ->      // a leitura usada na resposta continua na tela e perdeu para outra
+                    telas.any { d ->
+                        d.campo == u.campo && d.valor == u.valor && u.valor != usar.getValue(u.campo).valor &&
+                            !usadas.containsAll(dicas(listOf(u)))
+                    }
+                }
         } ?: false
         if (atual != pergunta || nova) {
             pergunta = atual
             recomecar(agora)
         }
-        if (resposta == null && (dicas.size >= DICAS && (parada || dicas == lida) || dicas == lida && agora - desde >= INSISTIR)) {
+        val repetiu = dicas == lida || usadas == this.usadas
+        if (resposta == null && (usadas.size >= DICAS && (parada || repetiu) || repetiu && agora - desde >= INSISTIR)) {
             resposta = c
         }
         lida = dicas
+        this.usadas = usadas
         return resposta
     }
 
     /** Quando ler de novo com a tela parada: já, enquanto não há resposta; de vez em quando, se falta dica. */
     fun reler(agora: Double): Double = when {
         resposta == null -> 0.0
-        lida!!.size >= DICAS -> Double.POSITIVE_INFINITY
+        lida!!.distinctBy { it.first }.size >= DICAS -> Double.POSITIVE_INFINITY
         else -> agora + 1.0
     }
 
@@ -50,7 +65,7 @@ class Firme {
         private const val INSISTIR = 1.2
 
         /** Sem ordem e sem as não reconhecidas: França/Nova Caledônia em dúvida é igual a Nova Caledônia/França. */
-        fun dicas(c: Conselho): Set<Pair<String, Set<Any?>>> = c.leitura!!.dicas.filter { it.campo != "desconhecida" }
+        fun dicas(lidas: Collection<Dica>): Set<Pair<String, Set<Any?>>> = lidas.filter { it.campo != "desconhecida" }
             .map { it.campo to (listOf(it.valor) + it.alternativas).toSet() }.toSet()
 
         /** Os círculos das dicas não mudaram do quadro lido para o de agora: ler de novo daria o mesmo. */

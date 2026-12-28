@@ -1,0 +1,31 @@
+# verify-001 — android-campo-repetido — 2026-12-27
+
+Código: 5fd729b. AVD `hilo`, Android 15 (API 35).
+
+## Gate do PC em 5fd729b
+.venv/Scripts/python -m hol.testes --completo -> exit 0, 14,8 s, árvore limpa (a suíte não imprime contagem)
+
+## android.preparar -> exit 0
+analisar 65 (antes 58; os 58 antigos idênticos), firme 219 (19 de testar_firme, 200 sorteadas, 2903 passos). Os outros 10 grupos, idênticos.
+
+## Vermelho: testes novos, Ajudante.kt e Firme.kt de 3a5af4a, no emulador
+6 testes, 2 falhas:
+  AjudanteTest.analisarComLeituraProntaComoNoPc   10 diferenças em 5 dos 7 casos novos. Em repetido-0 o Android dizia ABAIXO com certeza; o PC diz PULAR
+  FirmeTest.sequenciasGravadasNoPcComoNoPc        124 de 219 sequências erradas
+Os outros 2 casos novos (repetido-alternativas-1, repetido-empate) passam nas duas regras: a leitura que vale é também a última da tela.
+
+## Verde: os mesmos testes em 5fd729b, no emulador
+AjudanteTest (o caso acima), FirmeTest e MotorTest -> OK (10 testes)
+
+## Suíte Android inteira em 5fd729b, pedidoReal=true
+1ª tentativa: não vale. O system_server do emulador caiu (watchdog) e reiniciou em laço: AjudaTest falhou com "user 0 is unlocked" e a execução abortou em BancoDicasTest. O app não aparece no registro de quedas. Causa da queda: desconhecida.
+2ª tentativa, depois de um cold boot, sem outra carga: OK (151 testes), 527 s, 0 falhas.
+
+| AC | Status | Evidência |
+| --- | --- | --- |
+| AC-001 | auto-verified | casos repetido-*, repetido-alternativas-* e repetido-empate, no emulador |
+| AC-002 | auto-verified | casos repetido-descarte-*, no emulador |
+| AC-003 | auto-verified | grupo firme, 219 sequências, resposta e reler a cada passo |
+| AC-004 | auto-verified | 151 testes; nenhum caso existente editado |
+| AC-005 | auto-verified | saída de android.preparar; conferências em analisar() e firme() |
+| AC-006 | auto-verified | vermelho e verde acima |

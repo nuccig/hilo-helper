@@ -145,8 +145,10 @@ class AjudanteTest {
             if (c.previsao?.ignoradas?.isNotEmpty() == true) cobertos += "dica descartada"
             if (c.pronto && l.dicas.isEmpty()) cobertos += "sem dica"
             if (c.veredito == "PULAR") cobertos += "dividido"
+            val campos = l.dicas.map { it.campo }.filter { it != "desconhecida" }
+            if (campos.size > campos.distinct().size) cobertos += "campo repetido"
         }
-        assertEquals(setOf("certeza", "dica descartada", "sem dica", "dividido"), cobertos)
+        assertEquals(setOf("certeza", "dica descartada", "sem dica", "dividido", "campo repetido"), cobertos)
         semFalhas(falhas)
     }
 

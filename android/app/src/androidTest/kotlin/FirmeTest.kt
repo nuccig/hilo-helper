@@ -1,6 +1,7 @@
 package io.github.nuccig.hilohelper
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -98,5 +99,42 @@ class FirmeTest {
         ler(f, 0.0, ouro, listOf("nacao", 18, 215), cb)
         val (c, r) = ler(f, 0.5, ouro, listOf("nacao", 215, 18), cb)
         assertSame(c, r)
+    }
+
+    private fun dicaDoPc(j: JSONObject) = Dica(
+        j.getString("campo"), if (j.isNull("valor")) null else j.get("valor"), j.getDouble("conf"), Circulo(0.0, 0.0, 1.0),
+        alternativas = j.getJSONArray("alternativas").let { a -> List(a.length()) { a.get(it) } })
+
+    /** Grupo `firme` do golden: o que o PC respondeu, passo a passo (testar_firme e as sorteadas). */
+    @Test
+    fun sequenciasGravadasNoPcComoNoPc() {
+        val falhas = mutableListOf<String>()
+        for (sequencia in Ouro.grupo("firme")) {
+            val f = Firme()
+            val passos = sequencia.getJSONArray("passos")
+            val lidos = mutableListOf<Conselho>()
+            for (n in 0 until passos.length()) {
+                val p = passos.getJSONObject(n)
+                val pergunta = p.getJSONArray("pergunta")
+                val c = Conselho(
+                    pronto = true,
+                    previsao = Previsao(pergunta.getString(0), pergunta.getInt(1), 0.5, 0, 0, 0, 0, emptyMap(), emptyList(), null),
+                    leitura = Leitura(dicas = p.getJSONArray("dicas").let { a -> List(a.length()) { dicaDoPc(a.getJSONObject(it)) } }),
+                )
+                lidos += c
+                val agora = p.getDouble("hora")
+                val r = f.ler(c, agora, p.getBoolean("parada"))
+                val resposta = if (r == null) null else lidos.indexOfFirst { it === r }
+                val doPc = if (p.isNull("resposta")) null else p.getInt("resposta")
+                val reler = f.reler(agora)
+                val relerDoPc = if (p.get("reler") == "nunca") Double.POSITIVE_INFINITY else p.getDouble("reler")
+                if (resposta != doPc || reler != relerDoPc) {
+                    falhas += "${sequencia.getString("nome")}, passo $n: resposta $resposta e reler $reler, " +
+                        "no PC $doPc e $relerDoPc"
+                    break                                  // os passos seguintes herdam o erro
+                }
+            }
+        }
+        assertTrue("${falhas.size} sequências erradas:\n" + falhas.joinToString("\n"), falhas.isEmpty())
     }
 }

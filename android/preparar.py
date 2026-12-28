@@ -7,6 +7,7 @@ Cada grupo é o resultado do leitor de verdade, por etapa, para um erro no Kotli
 from __future__ import annotations
 
 import json
+import random
 import shutil
 import zipfile
 from dataclasses import asdict
@@ -17,8 +18,8 @@ import cv2
 import numpy as np
 import rapidocr
 
-from hol import captura, dados
-from hol.app import Ajudante, carregar_config
+from hol import captura, dados, testes
+from hol.app import Ajudante, Conselho, Firme, carregar_config, por_campo
 from hol.demo import desenhar, rodadas
 from hol.motor import STATS
 from hol.pastas import DADOS, RECURSOS
@@ -343,10 +344,133 @@ def analisar(aj) -> list:
     caso("com-numeros", olise, stats=stats)
     for v in range(50, 95):
         caso(f"cm-{v}", [("posicao", "CM")], v)
+    # Campo lido duas vezes, como em testar_leitura: vale a leitura mais confiável, em qualquer ordem da tela.
+    forte, fraca, lw = ("clube", 21, 0.95), ("clube", 1, 0.51), ("posicao", "LW", 0.9)
+    for n, par in enumerate(([forte, fraca], [fraca, forte])):
+        caso(f"repetido-{n}", [*par, lw])
+        caso(f"repetido-descarte-{n}", [par[0], ("liga", -1, 0.7), par[1]])
+        caso(f"repetido-alternativas-{n}", [(*d, [243 if d[2] > 0.9 else 5]) for d in par])
+    caso("repetido-empate", [forte, ("clube", 1, 0.95)])
     aj.leitor = leitor
     prontos = [c["conselho"] for c in saida if c["conselho"]["pronto"]]
     assert any(c["certeza"] for c in prontos) and any(c["previsao"]["ignoradas"] for c in prontos)
     assert any(c["veredito"] == "PULAR" for c in prontos) and any(not c["leitura"]["dicas"] for c in saida)
+    mais_fraca_por_ultimo = []                          # (leitura mais confiável, o que a conta usou)
+    for c in saida:
+        clubes = [d for d in c["leitura"]["dicas"] if d["campo"] == "clube"]
+        if len(clubes) > 1 and clubes[-1]["conf"] < max(d["conf"] for d in clubes):
+            melhor = max(clubes, key=lambda d: d["conf"])
+            valor = [melhor["valor"], *melhor["alternativas"]] if melhor["alternativas"] else melhor["valor"]
+            mais_fraca_por_ultimo.append((valor, c["conselho"]["previsao"]["usadas"].get("clube")))
+    assert mais_fraca_por_ultimo and all(v == usado for v, usado in mais_fraca_por_ultimo), mais_fraca_por_ultimo
+    return saida
+
+
+class FirmeAnotado(Firme):
+    """O Firme do PC, anotando cada leitura: o que entrou, qual passo virou a resposta e quando reler."""
+    feitos: list                                        # os de uma rodada de testar_firme
+
+    def __init__(self):
+        self.passos = []
+        super().__init__()
+        self.feitos.append(self)
+
+    def recomecar(self, agora: float):
+        super().recomecar(agora)
+        self.aceito = None
+
+    def ler(self, c, agora: float, parada: bool = False):
+        r = super().ler(c, agora, parada)
+        if r is not None and self.aceito is None:       # pelo passo: o mesmo Conselho pode entrar duas vezes
+            self.aceito = len(self.passos)
+        reler = self.reler(agora)
+        self.passos.append({"hora": agora, "parada": parada, "pergunta": [c.previsao.stat, c.previsao.atual],
+                            "dicas": [asdict(d) for d in c.leitura.dicas], "resposta": self.aceito,
+                            "reler": "nunca" if reler == float("inf") else reler})
+        return r
+
+
+def _sorteio(rng: random.Random) -> FirmeAnotado:
+    """Uma rodada sorteada: um quadro que fica na tela tempo bastante para valer, e que muda aos poucos."""
+    valores = {"tipo": ["rare_gold", "rare_bronze"], "clube": [1, 21, 99], "liga": [5, 16], "nacao": [18, 215],
+               "posicao": ["CB", "RW"]}
+
+    def dica(campo=None):
+        campo = campo or rng.choice(list(valores))
+        valor, outro = rng.sample(valores[campo], 2)
+        return Dica(campo, valor, rng.choice((0.51, 0.55, 0.60, 0.90, 0.95)), (0, 0, 1), None,
+                    [outro] if rng.random() < 0.25 else [])
+
+    def novo_quadro():
+        q = [dica(c) for c in rng.sample(list(valores), 3)]
+        if rng.random() < 0.6:
+            q[rng.randrange(3)] = dica(q[0].campo)      # campo repetido (ou o mesmo campo trocado)
+        return q
+
+    f, base, atual, agora, quadro, parada = FirmeAnotado(), novo_quadro(), 45, 0.0, [], False
+    for _ in range(14):
+        sorte = rng.random()
+        if not quadro or sorte >= 0.35:                 # abaixo disso: o quadro anterior de novo
+            mudanca = rng.random()
+            if mudanca < 0.05:
+                atual = 129 - atual                     # pergunta nova (45 ou 84)
+            elif mudanca < 0.10:
+                base = novo_quadro()                    # pulo: dicas novas na mesma pergunta
+            elif mudanca < 0.17:
+                base = [*base, dica(rng.choice(base).campo)] if len(base) < 5 else base[1:]
+            quadro = list(base)
+            i = rng.randrange(len(quadro))
+            d, efeito = quadro[i], rng.random()
+            if efeito < 0.12:
+                del quadro[i]                           # dica que sai; volta no quadro seguinte
+            elif efeito < 0.30:                         # só a confiança: inclui o empate e a inversão
+                quadro[i] = Dica(d.campo, d.valor, rng.choice((0.51, 0.55, 0.60, 0.90, 0.95)), d.circulo, None, d.alternativas)
+            elif efeito < 0.40 and d.alternativas:      # a mesma dúvida em ordem trocada
+                quadro[i] = Dica(d.campo, d.alternativas[0], d.conf, d.circulo, None, [d.valor])
+            elif efeito < 0.50:
+                quadro[i] = dica(d.campo)               # a leitura muda de valor
+            elif efeito < 0.57:
+                quadro.insert(i, Dica("desconhecida", None, 0.2, (0, 0, 1)))
+            elif efeito < 0.62:
+                rng.shuffle(quadro)
+            parada = rng.random() < 0.15
+        agora += rng.choice((0.1, 0.3, 0.5, 0.7, 1.3))
+        f.ler(Conselho(pronto=True, previsao=SimpleNamespace(stat="def", atual=atual), leitura=Leitura(dicas=quadro)),
+              agora, parada)
+    return f
+
+
+def firme() -> list:
+    """Sequências de leituras com a resposta do PC a cada passo: as de testar_firme e as sorteadas (semente fixa)."""
+    FirmeAnotado.feitos = []
+    original = testes.Firme
+    testes.Firme = FirmeAnotado
+    try:
+        testes.testar_firme()
+    finally:
+        testes.Firme = original
+    escritas = [f for f in FirmeAnotado.feitos if len(f.passos) > 1]     # as de um passo só montam um Conselho
+    rng = random.Random(47)
+    grupos = {"testar_firme": escritas, "sorteio": [_sorteio(rng) for _ in range(200)]}
+    assert all(grupos.values()), "o grupo firme ficou sem uma das origens"
+    saida = [{"nome": f"{origem}-{n}", "passos": f.passos} for origem, fs in grupos.items() for n, f in enumerate(fs)]
+
+    def lidas(p):
+        return [Dica(**d) for d in p["dicas"]]
+
+    def repetido(p):
+        campos = [d["campo"] for d in p["dicas"] if d["campo"] != "desconhecida"]
+        return len(campos) > len(set(campos))
+
+    pares = [(a, b) for s in saida for a, b in zip(s["passos"], s["passos"][1:])
+             if a["resposta"] is not None and a["pergunta"] == b["pergunta"]]
+    assert any(repetido(p) and p["resposta"] is not None for s in saida for p in s["passos"]), \
+        "firme sem resposta com campo repetido"
+    assert any(repetido(b) and b["resposta"] != a["resposta"] for a, b in pares), \
+        "firme sem resposta que reabre com campo repetido"
+    assert any(repetido(b) and b["resposta"] == a["resposta"] and Firme.dicas(lidas(a)) != Firme.dicas(lidas(b))
+               and Firme.dicas(por_campo(lidas(a)).values()) == Firme.dicas(por_campo(lidas(b)).values())
+               for a, b in pares), "firme sem resposta que fica quando a leitura fraca muda"
     return saida
 
 
@@ -369,7 +493,8 @@ def main():
     grupos = {"recortes": recortes(leitor, arquivos), "desenhadas": desenhadas(leitor),
               "banco": [{"campo": c, "valor": v} for c, v in leitor.banco.itens],     # a ordem da carga
               "rodadas": telas, "ocr": leituras(leitor, telas[0]), "placar": placar(), "pulos": pulos(), "circulos": circulos(),
-              "prever": prever(aj.motor), "identificar": identificar(aj.motor), "analisar": analisar(aj)}
+              "prever": prever(aj.motor), "identificar": identificar(aj.motor), "analisar": analisar(aj),
+              "firme": firme()}
     for nome, casos in grupos.items():
         _json(OURO / f"{nome}.json", casos)
     contagem = {n: len(c) for n, c in grupos.items()}
