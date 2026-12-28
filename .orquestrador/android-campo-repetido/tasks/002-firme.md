@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Firme segue a regra final do PC
-status: todo
+status: done
 depends_on: [001]
 covers: [AC-003, AC-004, AC-005, AC-006]
 ---
