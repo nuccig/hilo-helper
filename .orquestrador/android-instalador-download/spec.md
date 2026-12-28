@@ -1,6 +1,6 @@
 ---
 title: Android — instalador só com o menu na frente, e download que não para
-status: draft
+status: approved
 created: 2026-12-28
 issue: 49
 ---
@@ -54,8 +54,8 @@ O corte vale para todo app no Android 15 ([regra](https://developer.android.com/
 
 ## Decisões
 
-- **D1** — Como não perder o download: _em aberto_. Recomendação: serviço em primeiro plano, com notificação. Isto muda o "fora de escopo" da spec do #24 ("download em segundo plano").
-- **D2** — O download terminou fora do menu: _em aberto_. Recomendação: o instalador abre sozinho na volta ao menu.
+- **D1** — Como não perder o download: serviço em primeiro plano, com notificação (escolha do dono). Isto muda o "fora de escopo" da spec do #24 ("download em segundo plano").
+- **D2** — O download terminou fora do menu: o instalador abre sozinho na volta ao menu (escolha do dono).
 - **D3** — "App na tela" é o menu em primeiro plano, e não qualquer tela do app. As estatísticas abrem do painel, por cima do jogo, e o pedido de captura não pode ser coberto.
 
 ## Decisões anteriores (não reabrir)

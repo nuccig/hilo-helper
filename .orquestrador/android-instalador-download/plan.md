@@ -1,6 +1,6 @@
 ---
 title: Plano — android-instalador-download
-status: draft
+status: approved
 ---
 
 # Plano
@@ -22,7 +22,7 @@ D1 — como não perder o download:
 
 | Opção | Consequência |
 | --- | --- |
-| **A. Serviço em primeiro plano** (recomendada) | O download termina com o app fora da tela. Traz uma permissão que o Android não pergunta à pessoa, uma notificação e uma frase. Queda de internet ainda recomeça do zero |
+| **A. Serviço em primeiro plano** (escolhida pelo dono) | O download termina com o app fora da tela. Traz uma permissão que o Android não pergunta à pessoa, uma notificação e uma frase. Queda de internet ainda recomeça do zero |
 | B. Guardar o pedaço e continuar na volta | Sem notificação nem permissão. O download não anda enquanto a pessoa joga: ela volta e ainda espera |
 | C. `DownloadManager` do Android | Continua fora da tela e depois de queda da internet. O arquivo sai do cache privado, o progresso passa a ser consultado, e a conferência de HTTPS no redirecionamento deixa de ser nossa. Mudança maior |
 
