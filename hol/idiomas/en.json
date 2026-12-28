@@ -274,5 +274,6 @@
   "estat.vazia.android": "Finish a run while the app is reading to see your numbers here.",
   "android.procurando_versao": "Checking for updates…",
   "android.baixando_versao": "Downloading version {versao}…",
+  "android.baixar.canal": "App update",
   "android.atualizacao_falhou": "Update failed. Tap to try again."
 }

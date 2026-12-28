@@ -25,6 +25,7 @@ typealias Servidor = (url: String, para: OutputStream, progresso: (Long, Long) -
 /** Porte de `programa_novo` e `instalar_programa` (hol/rede.py) e do fluxo de `procurar_programa` (hol/painel.py). */
 object Programa {
     private const val ARQUIVO = "HiLo-Helper.apk"
+    private const val MARCADOR = "pronto.json"               // existe enquanto há APK à espera do instalador
     private val API = "https://api.github.com/repos/${BuildConfig.REPO}/releases/latest"
 
     /* O APK tem 75 MB. Acima disto é lixo. */
@@ -47,6 +48,8 @@ object Programa {
     private var buscando = false
     private var baixando = false
     private var pedida = false
+    private var espera: Pair<String, File>? = null          // versão e APK baixado que o instalador ainda não viu
+    private var menu: ((File) -> Unit)? = null
 
     /** Quando a última busca terminou bem (`SystemClock.elapsedRealtime`). Nulo: nenhuma neste processo. */
     @Volatile
@@ -58,6 +61,60 @@ object Programa {
         naLinha = null
         oferta = null
         buscouEm = null
+        espera = null
+        menu = null
+    }
+
+    /** O menu em primeiro plano diz como abrir o instalador; nulo, ele saiu da frente. */
+    @Synchronized
+    fun naFrente(instalar: ((File) -> Unit)?) {
+        menu = instalar
+        abrir()
+    }
+
+    /** Sob a trava. O APK sai da espera antes: o instalador pausa o menu, e fechá-lo o retoma. */
+    private fun abrir() {
+        val instalar = menu ?: return
+        val (versao, apk) = espera ?: return
+        espera = null
+        File(apk.parentFile, MARCADOR).delete()
+        try {
+            check(apk.isFile) { "o APK sumiu do cache" }
+            instalar(apk)
+        } catch (e: Exception) {
+            Log.w("HiLo", "instalador", e)
+            naLinha = Estado(Fase.FALHOU, versao)
+        }
+    }
+
+    /** Num processo novo, o APK que esperava volta à espera. Sem rede: o marcador e o sha256 bastam. */
+    fun retomar(pasta: File, instalada: String = BuildConfig.VERSAO) {
+        thread(name = "retomada") {
+            val marcador = File(pasta, MARCADOR)
+            if (!marcador.isFile) return@thread
+            val achado = runCatching {                       // fora da trava: o sha256 de 75 MB demora
+                val lido = JSONObject(marcador.readText())
+                val numeros = numeros(lido.getString("versao"))
+                val nova = Nova(numeros.joinToString("."), lido.getString("url"), lido.getString("sha256"))
+                val apk = pronto(pasta, nova.versao)
+                require(maior(numeros, numeros(instalada)) && sha(apk).equals(nova.sha256, ignoreCase = true))
+                nova to apk
+            }.getOrNull()
+            synchronized(this) {
+                if (baixando || espera != null || !marcador.isFile) return@synchronized
+                if (achado == null) {
+                    marcador.delete()
+                    return@synchronized
+                }
+                val (nova, apk) = achado
+                if (oferta == null) {                        // a busca que já respondeu vale mais
+                    oferta = nova
+                    naLinha = Estado(Fase.NOVA, nova.versao)
+                }
+                espera = nova.versao to apk
+                abrir()
+            }
+        }
     }
 
     private fun numeros(versao: String) = Regex("""\d+""").findAll(versao).take(3).map { it.value.toLong() }.toList()
@@ -105,7 +162,7 @@ object Programa {
         progresso: (Long, Long) -> Unit = { _, _ -> },
     ): File {
         require(nova.sha256.matches(Regex("[0-9a-fA-F]{64}"))) { "release sem sha256" }
-        val pronto = File(pasta, "HiLo-Helper-${nova.versao}.apk")
+        val pronto = pronto(pasta, nova.versao)
         if (pronto.isFile && sha(pronto).equals(nova.sha256, ignoreCase = true)) return pronto
         pronto.delete()
         pasta.mkdirs()
@@ -121,6 +178,8 @@ object Programa {
         return pronto
     }
 
+    private fun pronto(pasta: File, versao: String) = File(pasta, "HiLo-Helper-$versao.apk")
+
     fun pasta(contexto: Context) = File(contexto.cacheDir, "versoes")
 
     /** Sai o download parcial e todo APK que não é mais novo que o instalado. */
@@ -128,7 +187,7 @@ object Programa {
     fun limpar(pasta: File, instalada: String = BuildConfig.VERSAO) {
         if (baixando) return                                     // o parcial é o que está chegando
         pasta.listFiles()?.filter { !it.name.endsWith(".apk") || !maior(numeros(it.name), numeros(instalada)) }
-            ?.forEach { it.delete() }
+            ?.filter { it.name != MARCADOR }?.forEach { it.delete() }
     }
 
     /** O instalador do sistema. Sem app que abra o arquivo, lança. */
@@ -140,12 +199,13 @@ object Programa {
         )
     }
 
-    /** O toque na linha: com versão na mão, baixa e instala; senão, procura. */
+    /** O toque na linha: com versão na mão, baixa e instala; senão, procura. `segurar` cerca o download. */
     fun tocar(
-        pasta: File, instalar: (File) -> Unit, instalada: String = BuildConfig.VERSAO, servidor: Servidor = ::doServidor,
+        pasta: File, instalada: String = BuildConfig.VERSAO, servidor: Servidor = ::doServidor,
+        segurar: (Boolean) -> Unit = {},
     ) {
         val fase = naLinha?.fase
-        if (fase == Fase.NOVA || fase == Fase.FALHOU) atualizar(pasta, instalar, servidor)
+        if (fase == Fase.NOVA || fase == Fase.FALHOU) atualizar(pasta, servidor, segurar)
         else buscar(aPedido = true, instalada, servidor)
     }
 
@@ -181,33 +241,46 @@ object Programa {
                     }
                 }.onFailure {
                     Log.w("HiLo", "versão nova", it)
-                    if (pedida && !baixando) naLinha = Estado(Fase.SEM_INTERNET)
+                    // a oferta que há (a da retomada) vale mais que o "sem internet"
+                    if (pedida && !baixando) {
+                        naLinha = oferta?.let { nova -> Estado(Fase.NOVA, nova.versao) } ?: Estado(Fase.SEM_INTERNET)
+                    }
                 }
             }
         }
     }
 
-    private fun atualizar(pasta: File, instalar: (File) -> Unit, servidor: Servidor) {
+    private fun atualizar(pasta: File, servidor: Servidor, segurar: (Boolean) -> Unit) {
         val nova = synchronized(this) {
             val nova = oferta.takeUnless { baixando } ?: return
             baixando = true
             naLinha = Estado(Fase.BAIXANDO, nova.versao)
             nova
         }
+        segurar(true)
         thread(name = "atualizacao") {
-            var fim = Fase.FALHOU
+            var apk: File? = null
             try {
-                val apk = baixar(nova, pasta, servidor) { lido, total ->
+                apk = baixar(nova, pasta, servidor) { lido, total ->
                     if (total > 0) naLinha = Estado(Fase.BAIXANDO, nova.versao, (lido * 100 / total).toInt().coerceIn(0, 100))
                 }
-                instalar(apk)
-                fim = Fase.NOVA                                  // quem cancela o instalador continua com a oferta
             } catch (e: Exception) {
                 Log.w("HiLo", "atualização", e)
             } finally {
                 synchronized(this) {
                     baixando = false
-                    naLinha = Estado(fim, nova.versao)
+                    // quem cancela o instalador continua com a oferta
+                    naLinha = Estado(if (apk != null) Fase.NOVA else Fase.FALHOU, nova.versao)
+                    espera = apk?.let { nova.versao to it }
+                    val marcador = File(pasta, MARCADOR)
+                    if (apk == null) marcador.delete()
+                    else runCatching {                       // disco cheio: só perde a retomada
+                        marcador.writeText(
+                            JSONObject().put("versao", nova.versao).put("url", nova.url).put("sha256", nova.sha256).toString(),
+                        )
+                    }
+                    segurar(false)                           // sob a trava: não desliga o de um toque seguinte
+                    abrir()
                 }
             }
         }

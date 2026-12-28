@@ -1,0 +1,34 @@
+# verify-002 — android-instalador-download — 5446a52
+
+AVD `hilo`, Android 15. Build de teste 1.3.9 só x86_64, servidor local, download de 12 s.
+
+ProgramaTest, TelasTest, GuiaTest -> OK (29 tests). ProgramaTest sem a correção do achado 10 -> 19 testes, 1 falha, a esperada.
+
+## Roteiro
+1. Leitura desligada, HOME: download inteiro, 1 GET; nada abre; notificação e serviço saem no fim; a volta abre uma vez; cancelar mantém a linha; novo toque abre sem baixar.
+2. Pedido de captura na frente: não abre; ao fechar, abre.
+3. Estatísticas na frente: não abre; no menu, abre.
+4. Menu na frente: abre.
+5. Leitura ligada, HOME: não abre; na volta, abre.
+6. Toque na notificação: menu, e o instalador no fim.
+7. Processo morto na espera: a volta abre uma vez, 1 GET; outro processo depois de cancelar não abre.
+8. "Start playing" do guia com APK na espera: só o pedido de captura; ao fechar, o instalador.
+9. Sem permissão: a primeira tela fica livre; "Continue" leva ao menu e o instalador abre.
+10. APK apagado na espera: "Update failed. Tap to try again.", sem instalador.
+11. Limite de tempo do serviço (reduzido a 3 s): o serviço para, a rede cai, a linha diz que falhou. Sem queda.
+Serviço negado (manifesto sem a permissão, código de 9da8ab8; BaixarService não mudou depois): SecurityException registrada, download inteiro, instalador abre. Sem queda.
+Quedas em todo o roteiro: 0.
+
+A suíte Android inteira não rodou no emulador local por falta de espaço: vale a do CI.
+
+| AC | Status | Evidência |
+| --- | --- | --- |
+| AC-001 | verified | cenários 1, 2, 3, 5, 8, 9; ProgramaTest. Resta a janela do achado 11 |
+| AC-002 | verified | cenários 1, 5, 7; ProgramaTest. Resta o achado 12 |
+| AC-003 | verified | cenário 4 |
+| AC-004 | verified | cenário 1; vermelho na base em verify-001 |
+| AC-005 | verified | cenários 1 e 6 |
+| AC-006 | verified | cenários 1, 4, 5 e 11 |
+| AC-007 | verified | serviço negado e cenário 11 |
+| AC-008 | verified | ProgramaTest |
+| AC-009 | verified | gate; capturas/notificacao.png |

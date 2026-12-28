@@ -274,5 +274,6 @@
   "estat.vazia.android": "Beende eine Runde, während die App liest, um deine Zahlen hier zu sehen.",
   "android.procurando_versao": "Suche nach App-Updates …",
   "android.baixando_versao": "Version {versao} wird heruntergeladen …",
+  "android.baixar.canal": "App-Update",
   "android.atualizacao_falhou": "Update fehlgeschlagen. Tippe, um es erneut zu versuchen."
 }

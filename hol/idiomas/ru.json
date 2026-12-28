@@ -274,5 +274,6 @@
   "estat.vazia.android": "Заверши забег, пока приложение читает экран, и здесь появятся твои цифры.",
   "android.procurando_versao": "Проверяю обновления…",
   "android.baixando_versao": "Скачиваю версию {versao}…",
+  "android.baixar.canal": "Обновление приложения",
   "android.atualizacao_falhou": "Обновить не удалось. Нажми, чтобы повторить."
 }

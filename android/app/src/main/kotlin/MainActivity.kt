@@ -68,6 +68,9 @@ class MainActivity : ComponentActivity() {
 
     private var guiaAberto = false
 
+    /** Há uma tela nossa a caminho: o instalador não entra na frente dela. */
+    private var saindo = false
+
     private val guia = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         guiaAberto = false
         preferencias.edit().putBoolean(GUIA_VISTO, true).apply()      // fechado de qualquer jeito, não volta sozinho
@@ -93,14 +96,15 @@ class MainActivity : ComponentActivity() {
                 TelaInicial(situacao, ::permitirSobrepor, ::permitirNotificacoes, ::abrirGuia) {
                     primeira = false
                     chegarAoMenu()
+                    avisarFrente()                              // ao menu sem `onResume` novo
                 }
             } else {
                 TelaMenu(
-                    aoVerEstatisticas = { startActivity(Intent(this, Estatisticas::class.java)) },
+                    aoVerEstatisticas = { sair(); startActivity(Intent(this, Estatisticas::class.java)) },
                     aoVerGuia = ::abrirGuia,
                     aoComecar = ::comecar,
                     aoVerDemo = ::verDemo,
-                    aoVerNovidades = { startActivity(Intent(this, Novidades::class.java)) },
+                    aoVerNovidades = { sair(); startActivity(Intent(this, Novidades::class.java)) },
                     aoEscolherIdioma = { Textos.usar(this, it) },
                     aoAtualizarCartas = { Cartas.buscar(dados, aPedido = true) },
                     aoPagarCafe = { navegar(BuildConfig.BMC_URL) },
@@ -109,7 +113,7 @@ class MainActivity : ComponentActivity() {
                     programa = Programa.naLinha,
                     aoTocarPrograma = {
                         val app = applicationContext               // o download pode durar mais que a tela
-                        Programa.tocar(Programa.pasta(app), { Programa.instalar(app, it) })
+                        Programa.tocar(Programa.pasta(app), segurar = { BaixarService.segurar(app, it) })
                     },
                 )
             }
@@ -144,6 +148,27 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         conferir()
         if (!situacao.pronto) primeira = true
+        avisarFrente()
+    }
+
+    override fun onPause() {
+        saindo = false
+        Programa.naFrente(null)
+        super.onPause()
+    }
+
+    /* Antes de abrir uma tela nossa, que sempre pausa o menu. O resultado do guia chega antes do `onResume`: o que ele
+       pede tem de estar marcado quando o menu se anunciar. Navegador e configurações ficam fora: o Android pode
+       recusá-los sem pausar, e a marca ficaria. */
+    private fun sair() {
+        saindo = true
+        Programa.naFrente(null)
+    }
+
+    /** O menu na frente, e não a primeira tela. Só de uma tela em primeiro plano. */
+    private fun avisarFrente() {
+        val app = applicationContext
+        Programa.naFrente(if (primeira || saindo) null else ({ Programa.instalar(app, it) }))
     }
 
     private fun conferir() {
@@ -164,7 +189,10 @@ class MainActivity : ComponentActivity() {
         val chegou = primeira && situacao.pronto
         primeira = !situacao.pronto
         if (chegou) chegarAoMenu()                       // antes: o que abrir sozinho fica por baixo do que foi pedido
-        if (situacao.pronto) startActivity(Intent(this, tela))
+        if (situacao.pronto) {
+            sair()
+            startActivity(Intent(this, tela))
+        } else Programa.naFrente(null)                   // voltou à primeira tela sem pausar
     }
 
     /** O que abre sozinho quando o app chega ao menu, a limpeza das versões baixadas e as buscas caladas. */
@@ -175,9 +203,13 @@ class MainActivity : ComponentActivity() {
         )
         preferencias.edit().putString(VERSAO_VISTA, BuildConfig.VERSAO).apply()
         if (abre == "tutorial") abrirGuia()
-        if (abre == "novidades") startActivity(Intent(this, Novidades::class.java))
+        if (abre == "novidades") {
+            sair()
+            startActivity(Intent(this, Novidades::class.java))
+        }
         Cartas.buscar(dados, aPedido = false)
         Programa.limpar(Programa.pasta(this))
+        Programa.retomar(Programa.pasta(this))
         Programa.buscar(aPedido = false)
     }
 
@@ -186,6 +218,7 @@ class MainActivity : ComponentActivity() {
         guiaAberto = true
         // quem vê o guia antes de chegar ao menu é instalação nova: não há o que mudou para ela
         if (!preferencias.contains(VERSAO_VISTA)) preferencias.edit().putString(VERSAO_VISTA, BuildConfig.VERSAO).apply()
+        sair()
         guia.launch(Intent(this, Guia::class.java).putExtra(Guia.PRONTO, situacao.pronto))
     }
 
