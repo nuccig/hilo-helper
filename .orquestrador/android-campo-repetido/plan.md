@@ -1,6 +1,6 @@
 ---
 title: Plano — android-campo-repetido
-status: draft
+status: approved
 ---
 
 # Plano
@@ -20,7 +20,7 @@ D1 — origem das sequências do grupo `firme`:
 
 | Opção | Consequência |
 | --- | --- |
-| **A. Gravar o que `testar_firme` faz, mais sequências sorteadas com semente fixa** (recomendada) | Todo caso que o PC ganhar em `testar_firme` chega ao Android sem cópia. O sorteio cobre combinações que ninguém escreveu. `android.preparar` passa a importar `hol.testes` |
+| **A. Gravar o que `testar_firme` faz, mais sequências sorteadas com semente fixa** (escolhida pelo dono) | Todo caso que o PC ganhar em `testar_firme` chega ao Android sem cópia. O sorteio cobre combinações que ninguém escreveu. `android.preparar` passa a importar `hol.testes` |
 | B. Só gravar o que `testar_firme` faz | Menor. Só cobre os casos já pensados |
 | C. Copiar os casos à mão para `FirmeTest.kt` | Não muda `preparar.py`. É a cópia manual que deixou esta diferença passar, e não cumpre o "Done when" da issue |
 

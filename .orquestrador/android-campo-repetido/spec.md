@@ -1,6 +1,6 @@
 ---
 title: Android — campo de dica lido duas vezes, igual ao PC
-status: draft
+status: approved
 created: 2026-12-27
 issue: 47
 ---
@@ -52,7 +52,7 @@ Nenhum teste acusa: os 58 casos de `analisar` gravados por `android.preparar` n�
 
 ## Decisão
 
-- **D1** — De onde vêm os casos de `Firme`: ver `plan.md` § Trade-offs.
+- **D1** — De onde vêm os casos de `Firme`: gravar o que `testar_firme` faz no PC, mais sequências sorteadas com semente fixa (escolha do dono).
 
 ## Decisões anteriores (não reabrir)
 
