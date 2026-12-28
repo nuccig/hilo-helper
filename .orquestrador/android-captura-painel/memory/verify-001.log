@@ -1,0 +1,55 @@
+# verify-001 — android-captura-painel
+SHA 4d6017560e2980c844b612d21f54c5b517406ac3 — 2026-12-26
+
+## Gate
+run-gate.ps1: green=true, dirty=0. `.venv/Scripts/python -m hol.testes --completo` exit 0 (22,3 s).
+
+## Suíte Android
+- Local, AVD hilo (API 35, 1080x2400), pedidoReal=true: 90 testes, 0 falhas, 1 pulado (capturas_de_cada_estado). Corrida pelo agente da task 006 no mesmo código.
+- CI, PR #40, perfil pixel_7: 90 testes, 0 falhas, 4 pulados (capturas e pedido real). BUILD SUCCESSFUL. windows, macos e draft-release verdes.
+
+## Roteiro no emulador, com o pedido de verdade do Android
+- Primeira tela: "Allow" das notificações e o de sobrepor pela tela do sistema; "Continue" leva ao menu.
+- Recusar ("Cancel"): volta ao menu; 0 serviço, projeção null, 0 notificação.
+- Aceitar: painel "Finding the game", 1 serviço, projeção TYPE_SCREEN_CAPTURE.
+- Toque no painel encolhe; toque fora ("Language") chega ao app.
+- Parar pela notificação e pelo X: 0 serviço, projeção null, painel e notificação somem.
+- Tela apagada e bloqueio por deslizar: a captura não acaba nesta imagem; a leitura volta ao acordar.
+- Demonstração: resposta ACIMA 3,3 s depois de "procurando". "Close demo" encerra a captura.
+- Arquivos do app antes e depois (949), inclusive depois da rodada de verdade: iguais. Pictures, DCIM e Movies vazios.
+- grep por escrita em disco no código: só Cartas.kt (o pacote de cartas).
+
+## Rodada de verdade (AC-034)
+MADFUT 27, carta 88, pergunta RATING, dicas ouro raro, Brentford e CM. Painel: "Lower", "All 2 possible cards are lower.", com os três discos certos.
+O leitor do PC no mesmo quadro: ABAIXO, n=2, ovr 88, rare_gold 0,84, clube 1925 0,85, CM 1,0. Igual.
+Sem palpite e sem pulo. O dono autorizou resgatar a recompensa diária comum, que cobria o jogo.
+Imagens temporárias do jogo: C:/Users/gustavo/AppData/Local/Temp/hilo22/v/jogo.png. Apagadas.
+
+## Achados do roteiro
+- Procurando o jogo, o app usa cerca de 190% de CPU (4 núcleos no emulador). Com a resposta na tela, menos de 1%. O laço é o do PC.
+- O jogo parou de responder uma vez (ANR) no emulador carregado, com a leitura ligada no menu dele.
+- O painel cobre a ponta de baixo da seta do botão LOWER (cerca de 16 px).
+- Sobre fundo branco, a sombra do painel termina numa linha reta.
+
+## AC → evidência
+| AC | Evidência |
+| --- | --- |
+| 001–006 | LeitorTest, AjudanteTest, OcrTest, BancoDicasTest: 16 testes que falhavam antes |
+| 007–010 | roteiro acima; CartasTest; download real e sem rede (task 003) |
+| 011, 012 | roteiro: aceitar e recusar |
+| 013, 014 | QuadroTest, CapturaTest |
+| 015 | DemoTest: girar, voltar, resposta nova. Antes da API 34: não testado |
+| 016 | roteiro: X e notificação |
+| 017 | CapturaTest com pedido real; o fim veio de outra projeção, não de bloqueio com senha |
+| 018 | lista de arquivos e grep |
+| 019 | FirmeTest |
+| 020 | DemoTest e roteiro |
+| 021 | DemoTest, troca de rodada |
+| 022, 023 | PainelTest nos 5 idiomas; capturas en e ru |
+| 024–027 | PainelTest; roteiro |
+| 028, 030 | roteiro; TelasTest; TextosTest |
+| 029 | AjudaTest; o formulário aberto no navegador não foi visto |
+| 031 | gate do PC |
+| 032 | CI verde |
+| 033 | capturas no PR (fase PR) |
+| 034 | rodada de verdade acima |

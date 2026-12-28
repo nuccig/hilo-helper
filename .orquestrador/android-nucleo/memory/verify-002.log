@@ -1,0 +1,8 @@
+VERIFY 002 — depois do fix do README (código Kotlin e Python igual ao de 749cfbb)
+
+Valor alterado no golden (plan.md § Verificação, item 4): um valor em recortes, um veredito em rodadas, um n em prever.
+  LeitorTest, AjudanteTest e MotorTest -> exit 1. Caem recortesComoNoPc (1 errado), rodadasComoNoPc (1 errado),
+  recarregarMantemAResposta (usa a mesma rodada) e preverComoNoPc (1 de 549 errados).
+Golden restaurado (diff -r vazio), suíte inteira -> exit 0, 25 testes, 1m47s.
+Code-review high em 749cfbb..HEAD: 4 itens, nenhum passa na régua (ver findings.md).
+Gate e CI do último SHA: no body do PR #35.

@@ -50,6 +50,7 @@ function ligarLinks(p) {
   const links = {
     baixar: `${repo}/releases/latest/download/HiLo-Helper-Setup.exe`,
     mac: `${repo}/releases/latest/download/HiLo-Helper-macOS.zip`,
+    apk: `${repo}/releases/latest/download/HiLo-Helper.apk`,
     cafe: p.BMC_URL, codigo: repo, formulario, mudancas: `${repo}/blob/main/CHANGELOG.md`,
     bug: `${repo}/issues/new?template=bug_${idioma}.yml&title=${encodeURIComponent("[Bug] ")}`,
   };

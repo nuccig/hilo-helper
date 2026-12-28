@@ -1,0 +1,27 @@
+verify-001 — 2026-12-25 22:33 — SHA f1d20bc64e44baad6e6e613269bbdc7ce902df6c
+
+GATE (run-gate.ps1): green=true, exit 0, 28.3 s, arvore limpa.
+  .venv/Scripts/python -m hol.testes --completo -> exit 0. O runner nao conta testes neste comando.
+
+node prototipo/capturar.mjs -> exit 0, 28 PNGs written, OK
+  cartao aberto a 412 dp: 746.2 a 884.2 dp, altura 134 a 138 dp (faixa 740 a 890)
+  fonte ru: titulo em Segoe UI Black; frase em Atkinson + Segoe UI (nenhuma das duas fontes do site tem cirilico)
+Controle positivo, --quebrar=<x> -> exit 1 pelo motivo certo, 12 de 12:
+  zona corte contraste toque gesto png fonte botao demo totais termos navegacao
+
+AC -> evidencia
+  AC-001 painel-higher, painel-lower (en, ru): olhado
+  AC-002 painel-skip: olhado
+  AC-003 painel-risk: olhado
+  AC-004 painel-waiting: olhado; o fundo e uma tela inicial inventada, nao a rodada
+  AC-005 painel-stopped: olhado
+  AC-006 painel-run-over (en, ru): olhado
+  AC-007 script (area de toque) + painel-shrunk, painel-shrunk-colors
+  AC-008 script a 412 dp; a 360 dp FALHA (achado 2)
+  AC-009 painel-dragging: olhado
+  AC-010 script; arraste curto FALHA (achado 1); posicao perdida (achado 3)
+  AC-011 a AC-016 oito capturas tela-*: olhadas
+  AC-017 script a 412 e 360 dp
+  AC-018 script a 412 e 360 dp
+  AC-019 git diff --name-only origin/fase/27-android...HEAD fora de .orquestrador/android-prototipo/: 0 arquivos
+  AC-020 no fim da run

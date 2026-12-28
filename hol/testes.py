@@ -28,6 +28,24 @@ from .pastas import DADOS, PROJETO, RECURSOS
 from .visao import LADO, LADO_MINI, MESMO_DESENHO, Caixa, Dica, Leitor, Leitura
 
 
+def chaves_sem_texto(pasta: Path) -> set:
+    """Chaves citadas no Kotlin que não existem em en.json. Sem a pasta (app instalado), nada a conferir."""
+    en = textos._TODOS["en"]
+    espacos = "|".join(sorted({k.split(".")[0] for k in en if "." in k}))
+    # "android.permission.X" e afins são nomes do SDK, não frases
+    citada = rf'"(?!android\.(?:permission|intent|settings|provider)\.)((?:{espacos})\.(?:\$\{{[^}}"]*\}}|\$\w+|[\w.])*)"'
+    faltam = set()
+    for arquivo in pasta.rglob("*.kt"):
+        codigo = arquivo.read_text(encoding="utf-8")
+        # a chave sem ponto ("cafe") só se reconhece na chamada t("...")
+        for chave in re.findall(citada, codigo) + re.findall(r'\btn?\(\s*"(\w+)"', codigo):
+            partes = re.split(r"\$\{[^}]*\}|\$\w+", chave)
+            molde = r"\w+".join(map(re.escape, partes)) + (r".+" if chave.endswith(".") else r"(\.um|\.varios)?")
+            if not any(re.fullmatch(molde, k) for k in en):
+                faltam.add(chave)
+    return faltam
+
+
 def testar_textos():
     en = textos._TODOS["en"]
     campos = lambda s: set(re.findall(r"\{(\w+)\}", s))
@@ -45,6 +63,18 @@ def testar_textos():
     prefixos = {k.rsplit(".", 1)[0] for k in en}
     for chave in re.findall(r'"((?:aviso|recado|menu|tutorial|demo|dica|frase|bug|estat|novidades|rodape)\.[\w.]+)"', fonte):
         assert chave in en or chave in prefixos, chave
+    # o mesmo para o Kotlin do Android, e "<chave>.android" tem a chave base
+    faltam = chaves_sem_texto(Path(__file__).parent.parent / "android" / "app" / "src" / "main" / "kotlin")
+    assert not faltam, faltam
+    with tempfile.TemporaryDirectory() as pasta:                # prova que a busca acha o que falta
+        (Path(pasta) / "Controle.kt").write_text(
+            't("android.nao_existe"); t("estado.$status.titulo"); t("demo.${v.name}.texto"); t("estado." + x)\n'
+            'tn("frase.possiveis", n); t("android.permission.CAMERA"); t("cafe"); t("nao_existe")', encoding="utf-8")
+        assert chaves_sem_texto(Path(pasta)) == {"android.nao_existe", "nao_existe"}, chaves_sem_texto(Path(pasta))
+    for chave in en:
+        # nestas duas, "android" é o celular espelhado no PC, não a variante do app
+        if chave not in ("tutorial.celular.android", "tutorial.estado.sem_janela.android"):
+            assert not chave.endswith(".android") or chave[:-8] in en, chave
 
 
 def testar_mac():
@@ -134,6 +164,10 @@ def testar_site():
         app = textos._TODOS[idioma]
         assert app["menu.bug.mac"] in tabela["mac.texto"], (idioma, "mac.texto")
         assert app["tutorial.abrir_ajustes"] in tabela["mac.3.texto"], (idioma, "mac.3.texto")
+        assert app["menu.bug.android"] in tabela["apk.texto"], (idioma, "apk.texto")     # e o de Android, idem
+        assert app["android.comecar"] in tabela["apk.4.texto"], (idioma, "apk.4.texto")
+    for arquivo in ("site/app.js", "README.md", ".github/workflows/build.yml"):     # e o do APK
+        assert "HiLo-Helper.apk" in (RECURSOS / arquivo).read_text(encoding="utf-8"), f"{arquivo} sem o APK"
     assert f'({PROJETO["BMC_URL"]})' in (RECURSOS / "README.md").read_text(encoding="utf-8"), "README com outro link de café"
     usuario = PROJETO["BMC_URL"].rstrip("/").rsplit("/", 1)[-1]
     assert f"buy_me_a_coffee: {usuario}\n" in (RECURSOS / ".github" / "FUNDING.yml").read_text(encoding="utf-8"), "FUNDING.yml com outro usuário"
@@ -163,7 +197,7 @@ def testar_rede():
         for campo in q.keys() - {"template", "title"}:
             assert f"id: {campo}\n" in modelo, (idioma, campo)
         exemplo = re.search(r'id: os\n.*?placeholder: "([^"]*)"', modelo, re.S)[1]        # para quem abre à mão
-        assert "Windows" in exemplo and "macOS" in exemplo, (idioma, exemplo)
+        assert all(nome in exemplo for nome in ("Windows", "macOS", "Android")), (idioma, exemplo)
 
     # dicas não reconhecidas no link: as 3 últimas, sem repetir; sem nenhuma, só o modelo
     detalhes = lambda: parse_qs(urlsplit(rede.url_issue()).query, keep_blank_values=True)["details"][0]

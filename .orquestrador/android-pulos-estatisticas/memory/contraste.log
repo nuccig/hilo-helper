@@ -1,0 +1,7 @@
+Contraste WCAG 2.1 (texto: 4,5:1)
+fim comum, texto branco: #ffffff em #3b2a78 = 11.74 ok
+fim bom, texto branco: #ffffff em #6b2be0 = 6.89 ok
+atalho roxo no papel: #5b3fc0 em #ffffff = 7.20 ok
+rotulos fracos no papel: #6a6385 em #ffffff = 5.62 ok
+rotulos na tinta: #d9d0f5 em #231942 = 11.09 ok
+frase roxa no papel, sure calls: #231942 em #ffffff = 16.29 ok
