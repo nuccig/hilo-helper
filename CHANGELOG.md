@@ -2,7 +2,7 @@
 
 Lines that start with a system name are only for that system. Up to 1.2.0, everything is for Windows.
 
-## 1.4.0 (2026-12-27)
+## 1.4.0 (2026-12-28)
 
 - Windows and macOS: when the same clue is read twice in a round, the answer now comes from the most reliable reading.
 - Android (experimental): HiLo Helper now runs on the same phone as the game. Nobody has tried it on a real phone yet. If something breaks, tell us in the menu, "Tell me what broke".
