@@ -81,8 +81,10 @@ class ProgramaTest {
         }
     }
 
-    private fun tocar(servidor: Servidor, instalar: (File) -> Unit = { abertos += it }) {
-        Programa.tocar(pasta, instalar, INSTALADA, servidor)
+    /** `instalar` é o menu na frente; nulo, o menu fora dela. */
+    private fun tocar(servidor: Servidor, instalar: ((File) -> Unit)? = { abertos += it }) {
+        Programa.naFrente(instalar)
+        Programa.tocar(pasta, INSTALADA, servidor)
         ate { parado() }
     }
 
@@ -145,7 +147,7 @@ class ProgramaTest {
         }
         Programa.buscar(aPedido = false, INSTALADA, preso)
         assertNull(Programa.naLinha)
-        repeat(2) { Programa.tocar(pasta, {}, INSTALADA, preso) }
+        repeat(2) { Programa.tocar(pasta, INSTALADA, preso) }
         assertEquals(Estado(Fase.PROCURANDO), Programa.naLinha)
         solta.countDown()
         ate { parado() }
@@ -223,7 +225,7 @@ class ProgramaTest {
         tocar(servidor())
         val solta = CountDownLatch(1)
         val preso = servidor { solta.await(10, TimeUnit.SECONDS); it.write(apk) }
-        repeat(3) { Programa.tocar(pasta, { abertos += it }, INSTALADA, preso) }
+        repeat(3) { Programa.tocar(pasta, INSTALADA, preso) }
         assertEquals(Estado(Fase.BAIXANDO, "1.5.0"), Programa.naLinha)
         Programa.buscouEm = null
         Programa.buscar(aPedido = false, INSTALADA, preso)     // a calada não passa por cima do download
@@ -250,6 +252,52 @@ class ProgramaTest {
         tocar(servidor())
         tocar(servidor()) { throw ActivityNotFoundException() }
         assertEquals(Estado(Fase.FALHOU, "1.5.0"), Programa.naLinha)
+    }
+
+    @Test
+    fun fora_da_frente_o_instalador_espera_a_volta_ao_menu() {
+        tocar(servidor())                                     // procura
+        val menu: (File) -> Unit = { abertos += it }
+        val solta = CountDownLatch(1)
+        Programa.naFrente(menu)
+        Programa.tocar(pasta, INSTALADA, servidor { solta.await(10, TimeUnit.SECONDS); it.write(apk) })
+        Programa.naFrente(null)                               // saiu do app com o download no meio
+        solta.countDown()
+        ate { parado() }
+        assertEquals("abriu por cima", emptyList<File>(), abertos)
+        assertEquals(Estado(Fase.NOVA, "1.5.0"), Programa.naLinha)
+        Programa.naFrente(menu)
+        assertEquals(listOf("HiLo-Helper-1.5.0.apk"), abertos.map { it.name })
+        Programa.naFrente(null)                               // o instalador pausa o menu; fechá-lo o retoma
+        Programa.naFrente(menu)
+        assertEquals("abriu de novo sozinho", 1, abertos.size)
+        assertEquals("baixou de novo", 1, pedidos.count { it == ENDERECO })
+    }
+
+    @Test
+    fun instalar_que_lanca_na_volta_diz_que_falhou() {
+        tocar(servidor())
+        tocar(servidor(), null)
+        Programa.naFrente { throw ActivityNotFoundException() }
+        assertEquals(Estado(Fase.FALHOU, "1.5.0"), Programa.naLinha)
+    }
+
+    @Test
+    fun segura_a_rede_do_toque_ao_fim_do_download() {
+        val segurou = mutableListOf<Boolean>()
+        fun baixar(servidor: Servidor) {
+            Programa.tocar(pasta, INSTALADA, servidor) { segurou += it }
+            ate { parado() }
+        }
+        baixar(servidor())                                    // procurar não segura nada
+        assertEquals(emptyList<Boolean>(), segurou)
+        var noDownload = emptyList<Boolean>()
+        baixar(servidor { noDownload = segurou.toList(); throw IOException("conexão caiu") })
+        assertEquals(listOf(true), noDownload)
+        assertEquals(listOf(true, false), segurou)
+        segurou.clear()
+        baixar(servidor())
+        assertEquals(listOf(true, false), segurou)
     }
 
     /** O `FileProvider` de verdade: o pedido que o instalador recebe, sem abri-lo. */

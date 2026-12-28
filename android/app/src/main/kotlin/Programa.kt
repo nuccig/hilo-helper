@@ -47,6 +47,8 @@ object Programa {
     private var buscando = false
     private var baixando = false
     private var pedida = false
+    private var espera: Pair<String, File>? = null          // versão e APK baixado que o instalador ainda não viu
+    private var menu: ((File) -> Unit)? = null
 
     /** Quando a última busca terminou bem (`SystemClock.elapsedRealtime`). Nulo: nenhuma neste processo. */
     @Volatile
@@ -58,6 +60,28 @@ object Programa {
         naLinha = null
         oferta = null
         buscouEm = null
+        espera = null
+        menu = null
+    }
+
+    /** O menu em primeiro plano diz como abrir o instalador; nulo, ele saiu da frente. */
+    @Synchronized
+    fun naFrente(instalar: ((File) -> Unit)?) {
+        menu = instalar
+        abrir()
+    }
+
+    /** Sob a trava. O APK sai da espera antes: o instalador pausa o menu, e fechá-lo o retoma. */
+    private fun abrir() {
+        val instalar = menu ?: return
+        val (versao, apk) = espera ?: return
+        espera = null
+        try {
+            instalar(apk)
+        } catch (e: Exception) {
+            Log.w("HiLo", "instalador", e)
+            naLinha = Estado(Fase.FALHOU, versao)
+        }
     }
 
     private fun numeros(versao: String) = Regex("""\d+""").findAll(versao).take(3).map { it.value.toLong() }.toList()
@@ -140,12 +164,13 @@ object Programa {
         )
     }
 
-    /** O toque na linha: com versão na mão, baixa e instala; senão, procura. */
+    /** O toque na linha: com versão na mão, baixa e instala; senão, procura. `segurar` cerca o download. */
     fun tocar(
-        pasta: File, instalar: (File) -> Unit, instalada: String = BuildConfig.VERSAO, servidor: Servidor = ::doServidor,
+        pasta: File, instalada: String = BuildConfig.VERSAO, servidor: Servidor = ::doServidor,
+        segurar: (Boolean) -> Unit = {},
     ) {
         val fase = naLinha?.fase
-        if (fase == Fase.NOVA || fase == Fase.FALHOU) atualizar(pasta, instalar, servidor)
+        if (fase == Fase.NOVA || fase == Fase.FALHOU) atualizar(pasta, servidor, segurar)
         else buscar(aPedido = true, instalada, servidor)
     }
 
@@ -187,27 +212,30 @@ object Programa {
         }
     }
 
-    private fun atualizar(pasta: File, instalar: (File) -> Unit, servidor: Servidor) {
+    private fun atualizar(pasta: File, servidor: Servidor, segurar: (Boolean) -> Unit) {
         val nova = synchronized(this) {
             val nova = oferta.takeUnless { baixando } ?: return
             baixando = true
             naLinha = Estado(Fase.BAIXANDO, nova.versao)
             nova
         }
+        segurar(true)
         thread(name = "atualizacao") {
-            var fim = Fase.FALHOU
+            var apk: File? = null
             try {
-                val apk = baixar(nova, pasta, servidor) { lido, total ->
+                apk = baixar(nova, pasta, servidor) { lido, total ->
                     if (total > 0) naLinha = Estado(Fase.BAIXANDO, nova.versao, (lido * 100 / total).toInt().coerceIn(0, 100))
                 }
-                instalar(apk)
-                fim = Fase.NOVA                                  // quem cancela o instalador continua com a oferta
             } catch (e: Exception) {
                 Log.w("HiLo", "atualização", e)
             } finally {
                 synchronized(this) {
                     baixando = false
-                    naLinha = Estado(fim, nova.versao)
+                    // quem cancela o instalador continua com a oferta
+                    naLinha = Estado(if (apk != null) Fase.NOVA else Fase.FALHOU, nova.versao)
+                    espera = apk?.let { nova.versao to it }
+                    segurar(false)                           // sob a trava: não desliga o de um toque seguinte
+                    abrir()
                 }
             }
         }

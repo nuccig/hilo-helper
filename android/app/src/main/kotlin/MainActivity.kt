@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                     programa = Programa.naLinha,
                     aoTocarPrograma = {
                         val app = applicationContext               // o download pode durar mais que a tela
-                        Programa.tocar(Programa.pasta(app), { Programa.instalar(app, it) })
+                        Programa.tocar(Programa.pasta(app), segurar = { BaixarService.segurar(app, it) })
                     },
                 )
             }
@@ -144,6 +144,13 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         conferir()
         if (!situacao.pronto) primeira = true
+        val app = applicationContext
+        Programa.naFrente { Programa.instalar(app, it) }
+    }
+
+    override fun onPause() {
+        Programa.naFrente(null)
+        super.onPause()
     }
 
     private fun conferir() {

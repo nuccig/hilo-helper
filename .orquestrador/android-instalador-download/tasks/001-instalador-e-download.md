@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Instalador só com o menu na frente, e download em primeiro plano
-status: pending
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008, AC-009]
 created: 2026-12-28

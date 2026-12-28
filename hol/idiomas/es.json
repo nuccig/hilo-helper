@@ -274,5 +274,6 @@
   "estat.vazia.android": "Termina una partida mientras la app está leyendo para ver tus números aquí.",
   "android.procurando_versao": "Buscando una versión nueva…",
   "android.baixando_versao": "Descargando la versión {versao}…",
+  "android.baixar.canal": "Actualización de la app",
   "android.atualizacao_falhou": "La actualización falló. Toca para reintentar."
 }
