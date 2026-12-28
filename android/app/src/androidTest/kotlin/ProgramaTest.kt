@@ -71,7 +71,7 @@ class ProgramaTest {
         } else para.write(release.toByteArray())
     }
 
-    private fun parado() = Thread.getAllStackTraces().keys.none { it.name == "programa" || it.name == "atualizacao" }
+    private fun parado() = Thread.getAllStackTraces().keys.none { it.name in listOf("programa", "atualizacao", "retomada") }
 
     private fun ate(ja: () -> Boolean) {
         val fim = System.currentTimeMillis() + 10_000
@@ -298,6 +298,65 @@ class ProgramaTest {
         segurou.clear()
         baixar(servidor())
         assertEquals(listOf(true, false), segurou)
+    }
+
+    /** Download que termina fora do menu, e o processo morre: só o disco fica. */
+    private fun morreu_na_espera() {
+        Programa.esquecer()
+        tocar(servidor())
+        tocar(servidor(), null)
+        Programa.esquecer()
+        pedidos.clear()
+    }
+
+    /** Como em `chegarAoMenu`: a limpeza e depois a retomada. */
+    private fun chegar(instalada: String = INSTALADA) {
+        Programa.naFrente { abertos += it }
+        Programa.limpar(pasta, instalada)
+        Programa.retomar(pasta, instalada)
+        ate { parado() }
+    }
+
+    @Test
+    fun num_processo_novo_o_que_esperava_abre_uma_vez_sem_rede() {
+        morreu_na_espera()
+        chegar()
+        assertEquals(listOf("HiLo-Helper-1.5.0.apk"), abertos.map { it.name })
+        assertEquals(Estado(Fase.NOVA, "1.5.0"), Programa.naLinha)
+        assertEquals("usou a rede", emptyList<String>(), pedidos)
+        chegar()
+        assertEquals("abriu de novo", 1, abertos.size)
+        tocar(servidor())                                     // cancelou o instalador e tocou na linha
+        assertEquals(2, abertos.size)
+        assertEquals("baixou de novo", emptyList<String>(), pedidos)
+    }
+
+    @Test
+    fun a_retomada_nao_abre_o_que_nao_vale_e_esquece_dele() {
+        val apkPronto = File(pasta, "HiLo-Helper-1.5.0.apk")
+        fun nada(oQue: String, estragar: () -> Unit, instalada: String = INSTALADA) {
+            abertos.clear()
+            morreu_na_espera()
+            estragar()
+            chegar(instalada)
+            assertEquals("$oQue: abriu", emptyList<File>(), abertos)
+            assertNull("$oQue: a linha", Programa.naLinha)
+            assertTrue("$oQue: sobrou ${arquivos()}", arquivos().all { it.endsWith(".apk") })
+        }
+        nada("estragado", { apkPronto.writeText("estragado") })
+        nada("ausente", { apkPronto.delete() })
+        nada("já instalado", {}, "1.5.0")
+        nada("ilegível", { pasta.listFiles()!!.single { it != apkPronto }.writeText("lixo") })
+    }
+
+    @Test
+    fun o_apk_que_some_na_espera_diz_que_falhou_sem_chamar_o_instalador() {
+        tocar(servidor())
+        tocar(servidor(), null)
+        assertTrue(File(pasta, "HiLo-Helper-1.5.0.apk").delete())   // o Android limpou o cache
+        Programa.naFrente { abertos += it }
+        assertEquals(Estado(Fase.FALHOU, "1.5.0"), Programa.naLinha)
+        assertEquals(emptyList<File>(), abertos)
     }
 
     /** O `FileProvider` de verdade: o pedido que o instalador recebe, sem abri-lo. */
