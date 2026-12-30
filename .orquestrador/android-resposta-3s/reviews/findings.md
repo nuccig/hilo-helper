@@ -38,3 +38,15 @@ Review 4: `code-review high 5201d62..3cfdfc7` (OCR), 2026-12-30.
 | 17 | `Ocr.kt` `reconhecerNovas` | Linha mal lida ficava guardada enquanto os pixels não mudassem | fix — só guarda confiança de 0,9 ou mais — resolved; erro com confiança alta ainda se repete |
 | 18 | `CapturaService.kt` | Com a tela parada e menos de 3 dicas, o laço relê sem pausa até `INSISTIR` (cerca de 1 s) | PR — não muda a resposta |
 | 19 | `OcrTest.kt` | O teste novo só comparava os textos | fix — compara as caixas também — resolved |
+
+Reviews 5 a 7: `code-review high` em `60fe9f4..168087d`, `168087d..5468cd8` e `60fe9f4..75a2bfa` (espera a tela parar), 2026-12-30. Nenhum Critical.
+
+| # | Local | Achado | Decisão |
+| --- | --- | --- | --- |
+| 20 | `CapturaService.kt` `Movimento` | A tela que nunca para pagava 0,6 s em toda leitura | fix — uma vez, até a tela parar — resolved; volta a pagar quando o painel muda de tamanho |
+| 21 | `CapturaService.kt` | A pergunta aparece um quadro antes da aba, e a leitura começava ali. Visto na sonda | fix — espera a tela toda — resolved |
+| 22 | `CapturaService.kt` `Movimento` | Transição de mais de 0,6 s: a leitura começa no meio dela | PR — acontece ao abrir a partida; pior caso real medido 2,4 s |
+| 23 | `CapturaService.kt` | Sem quadro novo por 80 ms no meio do deslize, a tela conta como parada | PR — não visto; custa uma leitura |
+| 24 | `CapturaService.kt` | Tela sem rodada com algo piscando: relê sem esperar 0,5 s | PR — gasta mais bateria |
+| 25 | `Tempos.kt` | O tempo do relato pode sair até uns 0,6 s maior | PR — erra para mais |
+| 26 | `CapturaService.kt` | A resposta anterior fica até 0,6 s a mais na tela | PR — some na revelação, antes da pergunta seguinte |

@@ -120,3 +120,9 @@ Nas lentas, a primeira leitura pegou a animação das dicas e a resposta preciso
 Descartado: detecção menor (640, 576, 480) muda os textos; reconhecer em lotes de largura parecida corta metade do custo e lê os mesmos textos, mas a confiança passa da tolerância de 0,02 (até 0,089).
 
 Código final, depois da revisão (só guarda linha com confiança de 0,9 ou mais), n 45: mediana 2103, p90 2948, pior 3706, 3 acima de 3 s, OCR mediana 1062. A pior foi a primeira resposta da sessão, com a memória vazia.
+
+## A leitura espera a tela parar (pedido do dono, código final `75a2bfa`)
+
+A pergunta aparece e a aba das dicas entra deslizando por uns 300 ms. A leitura que começava no meio disso não achava dica e se perdia. Mesmo emulador, build não depurável, no jogo. Amostras: jogando para acertar (uma sequência passou de 34) e 3 rodadas curtas errando de propósito, para medir a primeira pergunta de cada partida.
+
+O log do app conta desde a última vez em que a tela foi vista igual: pode mostrar até uns 600 ms a mais; a menos, o máximo visto foi 83 ms. Nas 110 respostas: mediana 1825, p90 2483, pior 3253, 1 acima de 3 s. "Real" vem de uma sonda local por quadro, sem commit: do primeiro quadro que mexe até a resposta (n 58, pior 2388 ms).
