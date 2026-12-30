@@ -1,7 +1,7 @@
 ---
 id: 002
 title: Reconhecimento das dicas sem trabalho repetido, com o mesmo resultado
-status: pending
+status: done
 depends_on: [001]
 covers: [AC-006, AC-007]
 created: 2026-12-30
@@ -35,7 +35,7 @@ none.
 ## Context
 
 - Ambiente, comandos e proibições: os da seção Context da task 001.
-- Medida: `bash /tmp/medir.sh x 3 "$(cygpath -w <saida>)"` (instala o APK já compilado, 3 repetições), depois `.venv/Scripts/python -X utf8 /tmp/resumo.py "$(cygpath -w <saida>)"`. Base: `/tmp/base.txt`. `resumo.py` lê as linhas `Etapas` das sondas.
+- Medida: `bash /tmp/medir.sh x 3 "$(cygpath -w <saida>)"` (apague a saída antes: o script acrescenta) (instala o APK já compilado, 3 repetições), depois `.venv/Scripts/python -X utf8 /tmp/resumo.py "$(cygpath -w <saida>)"`. Base: `/tmp/base.txt`. `resumo.py` lê as linhas `Etapas` das sondas.
 - Compilar e medir ao mesmo tempo falseia o tempo: um de cada vez.
 - São 116 tamanhos, 150 blocos, 945 itens × 4 miniaturas; 9 a 300 posições por tamanho. As imagens de origem têm cerca de 70 × 70.
 - Comentário em português, só para o que o código não diz. O menor diff que resolve.

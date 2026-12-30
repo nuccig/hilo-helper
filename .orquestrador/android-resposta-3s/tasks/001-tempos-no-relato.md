@@ -1,7 +1,7 @@
 ---
 id: 001
 title: Tempos de leitura no relato do app
-status: pending
+status: done
 depends_on: []
 covers: [AC-001, AC-002, AC-003, AC-004, AC-005, AC-010]
 created: 2026-12-30
