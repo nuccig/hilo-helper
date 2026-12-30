@@ -1,0 +1,22 @@
+Verify - android-resposta-3s - 2026-12-30
+
+Gate do PC (run-gate.ps1) em 3d03754: exit 0, verde, arvore limpa. Nao testa o Kotlin.
+Emulador hilo (x86_64), codigo de 3d03754: TemposTest 14, AjudaTest 2, FirmeTest 5, CapturaTest 17
+  = 38 testes, 0 falhas, 2 pulados (pedido_real_*). Rodado pelo agente do fix 2, antes do commit, mesmo diff.
+Suite inteira no emulador local: so na task 001 (173 testes, verde). No codigo final: job `emulator` do CI.
+BancoDicasTest, AjudanteTest, LeitorTest: 30 verdes na task 003; BancoDicas.kt nao mudou depois.
+
+AC      | Resultado | Evidencia
+AC-001  | ok        | TemposTest, AjudaTest (texto do link). O formulario nao foi visto no navegador.
+AC-002  | ok        | AjudaTest
+AC-003  | PARCIAL   | TemposTest cobre o inicio, o prazo e a tela apagada. Leitura que falha no meio da rodada
+        |           | recomeca a conta: numero menor que o real (achados 1, 11, 12).
+AC-004  | ok        | TemposTest; leitura do diff: `Tempos` so em memoria
+AC-005  | ok        | gate
+AC-006  | ok        | 74 de 74 identicas, sha1 424512e5
+AC-007  | ok        | medidas.md
+AC-008  | ok        | regra de parada aplicada: o passo 3 nao entrou
+AC-009  | ok        | body do PR #57
+AC-010  | ok        | run de 82 acertos, codigo da task 002; medidas.md
+
+Meta de 3 s: NAO atingida no emulador com o jogo aberto (80 de 91 respostas acima de 3 s).

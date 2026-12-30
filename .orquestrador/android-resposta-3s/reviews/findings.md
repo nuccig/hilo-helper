@@ -23,3 +23,10 @@ Review 2: `code-review high 1c22c11..954b9b2` (só o fix), 2026-12-30.
 | 12 | `Tempos.kt` | Cartas novas com a pergunta ainda sem resposta: a conta recomeça depois da recarga | PR — raro |
 | 13 | `CapturaService.kt` | `geracao` lida duas vezes: troca da demonstração junto com cartas novas pode passar sem limpar a marca | PR — só na demonstração, corrida rara |
 | 14 | `TemposTest.kt` | O teste das cartas novas não passa pelo serviço | PR |
+
+Review 3: `code-review high 954b9b2..3d03754` (só o segundo fix), 2026-12-30. Repetiu 1/11, 12 e 13, sem mudança de decisão. Nenhum Critical. Teto de dois fixes atingido.
+
+| # | Local | Achado | Decisão |
+| --- | --- | --- | --- |
+| 15 | `Tempos.kt` `pronta` | Rodada seguinte com o mesmo atributo e o mesmo número da última respondida: a resposta aparece no painel, mas fica fora da lista de tempos | PR — falta uma linha, nenhum número errado |
+| 16 | `TemposTest.kt` | O teste do achado 10 passaria também no código com o defeito | PR |
