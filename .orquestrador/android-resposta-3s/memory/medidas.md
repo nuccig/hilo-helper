@@ -102,3 +102,19 @@ Runs novas, 8 min; a última estava em 34 acertos quando parei. Conta com a regr
   leituras 2 n 4 mediana 4840.0 max 5160
   leituras 3 n 2 mediana 3136.0 max 3189
 ```
+
+## OCR (pedido do dono depois da run)
+
+Threads do ONNX sem giro, texto guardado por recorte idêntico, quadro idêntico não relido, preparo por tabela. Mesmo emulador, build não depurável, no jogo:
+
+| | Antes, run de 82 (n 91) | Antes, no dia da troca (n 7) | Depois (n 33) |
+| --- | --- | --- | --- |
+| mediana | 3457 | 3680 | 2306 |
+| p90 | 4169 | 3739 | 2949 |
+| pior | 6804 | 3739 | 3706 |
+| acima de 3 s | 80 | 7 | 2 |
+| OCR, mediana | 2017 | 2049 | 989 |
+
+Nas lentas, a primeira leitura pegou a animação das dicas e a resposta precisou de outra leitura.
+59 quadros reais, 1336 linhas, no PC: reaproveitar muda o texto de 19 (10 são o relógio do celular; o resto, espaços e quadros em animação).
+Descartado: detecção menor (640, 576, 480) muda os textos; reconhecer em lotes de largura parecida corta metade do custo e lê os mesmos textos, mas a confiança passa da tolerância de 0,02 (até 0,089).

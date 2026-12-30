@@ -112,7 +112,10 @@ class Leitor(
 
     private fun conferirAberto() = check(!fechado) { "o leitor já foi fechado" }
 
-    internal fun esquecer() = memo.clear()
+    internal fun esquecer() {
+        memo.clear()
+        ocr.esquecer()
+    }
 
     /** A primeira inferência é ~2x mais lenta: gasta ela aqui, antes da primeira rodada. */
     @Synchronized
