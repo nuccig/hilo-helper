@@ -435,7 +435,6 @@ class CapturaService : Service() {
                     mini.release()
                     quadro.release()
                     cronometro.igual(System.nanoTime())
-                    movimento.zerar()
                     Thread.sleep(INTERVALO_MS)
                     continue
                 }
