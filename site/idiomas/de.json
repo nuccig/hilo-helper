@@ -114,6 +114,8 @@
   "contato.enviado": "Gesendet. Danke!",
   "contato.erro": "Das hat nicht geklappt. Versuch es gleich noch einmal.",
   "novidades.titulo": "Neuigkeiten",
+  "novidades.141.rapido": "Android (experimentell): Die Antworten kommen schneller. Die App wartet, bis sich die Hinweise nicht mehr bewegen, und liest nicht noch einmal, was gleich geblieben ist.",
+  "novidades.141.tempos": "Android: „Sag, was nicht geht“ enthält jetzt, wie lange die letzten Antworten gedauert haben. Es ist nur Text, und du siehst ihn vor dem Absenden.",
   "novidades.140.dicas": "Windows und macOS: Wird derselbe Hinweis in einer Runde zweimal gelesen, kommt die Antwort jetzt aus der zuverlässigsten Lesung.",
   "novidades.140.android": "Android (experimentell): HiLo Helper läuft jetzt auf demselben Handy wie das Spiel. Bisher hat es niemand auf einem echten Handy getestet. Wenn etwas nicht geht, melde es unter Menü → „Sag, was nicht geht“.",
   "novidades.140.painel": "Android: Die Antwort schwebt über dem Spiel. Zieh das Panel aus dem Weg oder tippe darauf, um es zu einem Punkt zu verkleinern.",
