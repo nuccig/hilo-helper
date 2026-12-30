@@ -59,7 +59,7 @@ As duas etapas pesam quase igual. Na nota fina, reescalar os finalistas gasta ce
 ## Decisões
 
 - **D1** — Quais respostas vão no relato: as 5 últimas. O dono não escolheu entre as opções; é a recomendada. Em vez disso ele pediu a medida do AC-010.
-- **D2** — Onde começa o tempo "da mudança da tela": na última captura que ainda não tinha a rodada (escolha do dono). O número nunca é menor que o real, e pode passar dele em até uma leitura. Se antes da rodada o app viu a tela parada, conta do primeiro quadro novo.
+- **D2** — Onde começa o tempo "da mudança da tela": na última captura que ainda não tinha a rodada (escolha do dono). O número nunca é menor que o real, e pode passar dele em até uma leitura. Se antes da rodada o app viu a tela parada, conta do primeiro quadro novo. Correções do review: na releitura por prazo conta da captura anterior; tela apagada zera a conta. Limite conhecido: uma leitura que falha no meio da rodada recomeça a conta, e o número sai menor que o real.
 - **D3** — As leituras da demonstração contam: ela usa a mesma captura e o mesmo painel, e é o modo mais simples de medir um celular.
 - **D4** — O tempo do OCR e o das imagens são os maiores entre as leituras daquela resposta. A releitura usa a memória das dicas e daria perto de 0.
 

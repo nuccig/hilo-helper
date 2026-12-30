@@ -15,7 +15,6 @@ class Cronometro {
     private var pergunta: Any? = null
     private var respondida: Any? = null
     private var medida: Medida? = null
-    private var falha = false                    // a última leitura falhou com a rodada na tela: a conta segue
     private var zerado = false                   // a próxima leitura pronta começa uma conta, com o `Firme` ou sem
 
     fun igual(agora: Long) {
@@ -43,50 +42,28 @@ class Cronometro {
     fun pronta(inicio: Long, recomecou: Boolean, pergunta: Any, msOcr: Long, msDicas: Long) {
         if (recomecou || zerado) {
             this.pergunta = pergunta
-            medida = if (pergunta == respondida) null else medida.takeIf { falha } ?: Medida(inicio)
+            medida = if (pergunta == respondida) null else Medida(inicio)
         }
-        falha = false
         zerado = false
-        somar(msOcr, msDicas)
-    }
-
-    /** A leitura falhou com a rodada provavelmente na tela: a conta segue, ou começa nela. */
-    fun falhou(inicio: Long, msOcr: Long = 0, msDicas: Long = 0) {
-        medida = medida ?: Medida(inicio)
-        falha = true
-        somar(msOcr, msDicas)
-    }
-
-    /** A leitura não achou a rodada na tela: o que estava em andamento não vale. */
-    fun semRodada() {
-        medida = null
-        falha = false
-    }
-
-    private fun somar(msOcr: Long, msDicas: Long) {
         medida = medida?.let {
             Medida(it.inicio, it.leituras + 1, maxOf(it.msOcr, msOcr), maxOf(it.msDicas, msDicas))
         }
     }
 
     /** A leitura deu a resposta: o que guardar quando ela chegar ao painel. Nulo: esta pergunta já contou. */
-    fun responder(): Medida? = medida?.also {
-        respondida = pergunta
-        medida = null
-    }
+    fun responder(): Medida? = medida?.also { respondida = pergunta }
 
     /** A tela apagou: a medida em andamento e as capturas anteriores não valem mais. */
     fun zerar() {
         anterior = 0
         igualAte = 0
-        semRodada()
+        medida = null
         zerado = true
     }
 
     /** A demonstração trocou a rodada. */
     fun outraRodada() {
         respondida = null
-        semRodada()
     }
 }
 

@@ -4,7 +4,7 @@ Review 1: `code-review xhigh origin/main...HEAD`, 2026-12-30. Nove achados, por 
 
 | # | Local | Achado | Decisão |
 | --- | --- | --- | --- |
-| 1 | `Tempos.kt` `ler` | Leitura que falha com a rodada na tela (`sem_numero`, `erro_leitura`) recomeça a conta: a resposta lenta aparece como rápida | fix — quebra AC-003 — resolved |
+| 1 | `Tempos.kt` `ler` | Leitura que falha com a rodada na tela (`sem_numero`, `erro_leitura`) recomeça a conta: a resposta lenta aparece como rápida | fix — quebra AC-003 — resolved, depois `fix: revert 1c22c11` (ver 10); reabre e vai para o PR |
 | 2 | `CapturaService.kt` `aoMudar` | Um arraste do painel conta dezenas de mudanças | fix — quebra AC-001 — resolved |
 | 3 | `CapturaService.kt` `semTela` | O tempo com a tela apagada entra na resposta em andamento | fix — quebra AC-003 — resolved |
 | 4 | `CapturaService.kt` tela "igual" | Releitura por tempo começa do quadro mais novo: até 0,5 s (1 s se falta dica) a menos | fix — quebra AC-003 — resolved |
@@ -13,3 +13,13 @@ Review 1: `code-review xhigh origin/main...HEAD`, 2026-12-30. Nove achados, por 
 | 7 | `CapturaService.kt` `msDicas` | Dica reconhecida depois do OCR (parece texto e não é posição) fica fora do tempo das imagens; o total está certo | PR |
 | 8 | `TemposTest.kt` | O teste da resposta descartada não passa pelo serviço | PR |
 | 9 | `BancoDicasTest.kt` | Círculo vazio repete no logcat os tempos da dica anterior | PR — só medida de teste |
+
+Review 2: `code-review high 1c22c11..954b9b2` (só o fix), 2026-12-30.
+
+| # | Local | Achado | Decisão |
+| --- | --- | --- | --- |
+| 10 | `Tempos.kt` `falhou` | Criado pelo fix do 1: uma pergunta sem resposta que falhou passa o tempo dela para a pergunta seguinte | `fix: revert 1c22c11`, só o trecho do achado 1 — resolved |
+| 11 | `CapturaService.kt` | `sem_pergunta` ou `procurando` no meio de uma rodada recomeça a conta, como no 1 | PR — mesmo limite do 1; segurar a conta traz o 10 de volta |
+| 12 | `Tempos.kt` | Cartas novas com a pergunta ainda sem resposta: a conta recomeça depois da recarga | PR — raro |
+| 13 | `CapturaService.kt` | `geracao` lida duas vezes: troca da demonstração junto com cartas novas pode passar sem limpar a marca | PR — só na demonstração, corrida rara |
+| 14 | `TemposTest.kt` | O teste das cartas novas não passa pelo serviço | PR |

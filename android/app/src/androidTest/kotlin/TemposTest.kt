@@ -64,20 +64,16 @@ class TemposTest {
         pronta(1_000, recomecou = true, ocr = 999)
         c.igual(ms(1_500))
         c.ler(ms(2_000), ms(1_990), 0)                          // não pronta: gasta a tela parada de antes
-        c.semRodada()                                           // revelando, sem_pergunta, procurando, janela_pequena
         pronta(3_000, recomecou = true, ocr = 500, dicas = 600)  // o `Firme` é novo depois dela
         assertEquals(Tempos.Resposta(2_000, 1, 500, 600, 0), guardar(4_000))
     }
 
     @Test
-    fun a_leitura_que_falha_com_a_rodada_na_tela_conta() {
-        c.falhou(c.ler(ms(1_000), ms(990), 0), 800, 1_000)      // sem_numero, sem conta antes: começa nela
-        c.falhou(c.ler(ms(2_000), ms(1_990), 0))                // erro_leitura: mantém o início
-        pronta(3_000, recomecou = true, ocr = 500, dicas = 600)
-        assertEquals(Tempos.Resposta(3_000, 3, 800, 1_000, 0), guardar(4_000))
-        c.falhou(c.ler(ms(5_000), ms(4_990), 0))                // depois da resposta: nada da conta anterior
-        pronta(6_000, recomecou = true, pergunta = "def" to 40)
-        assertEquals(2, guardar(7_000).leituras)
+    fun a_pergunta_sem_resposta_nao_passa_o_tempo_para_a_seguinte() {
+        pronta(1_000, recomecou = true)                         // nunca respondida
+        c.ler(ms(2_000), ms(1_990), 0)                          // a leitura falhou
+        pronta(10_000, recomecou = true, pergunta = "def" to 40)
+        assertEquals(Tempos.Resposta(9_000, 1, 700, 1300, 0), guardar(11_000))
     }
 
     @Test

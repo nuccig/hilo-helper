@@ -468,11 +468,6 @@ class CapturaService : Service() {
                         }
                     }
                 } else {
-                    when (c.status) {
-                        "sem_numero" -> cronometro.falhou(inicio, aj.leitor.msOcr, aj.leitor.msDicas)
-                        "erro_leitura" -> cronometro.falhou(inicio)
-                        else -> cronometro.semRodada()
-                    }
                     firme = Firme()
                     mostrada = null
                     relerEm = agora() + 0.5                  // ainda sem rodada legível: tenta de novo logo

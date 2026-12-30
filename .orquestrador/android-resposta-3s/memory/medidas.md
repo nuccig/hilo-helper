@@ -86,3 +86,19 @@ run-depois.txt n 118 runs ['14', '82']
   leituras 2 n 11 mediana 5138 max 6048
   leituras 3 n 3 mediana 3534 max 6804
 ```
+
+## No jogo, com o fix 1 do review (`954b9b2`)
+
+Runs novas, 8 min; a última estava em 34 acertos quando parei. Conta com a regra corrigida, que mede um pouco a mais. O fix 2 tirou depois a parte do achado 1 (leitura que falha no meio da rodada); o código final não foi medido de novo no jogo.
+
+```
+  total     mediana    3487 p90   4210 max   5160 min 2433
+  leituras  mediana       1 p90      2 max      3 min 1
+  ocr       mediana    1877 p90   2379 max   3230 min 998
+  dicas     mediana     799 p90   1661 max   2150 min 23
+  painel    mediana       0 p90      0 max      0 min 0
+  >3s 39
+  leituras 1 n 37 mediana 3450 max 4540
+  leituras 2 n 4 mediana 4840.0 max 5160
+  leituras 3 n 2 mediana 3136.0 max 3189
+```
