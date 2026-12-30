@@ -429,9 +429,9 @@ class CapturaService : Service() {
                 val mini = miniatura(quadro)
                 val igual = ref != null && diferenca(mini, ref) < 1.2
                 val mexendo = movimento.ver(mini, agora())
-                // sem resposta na tela, a borda que se mexe é a aba entrando: muda pouco o quadro inteiro, mas não espera o prazo
-                val aba = comeco != null || mexendo && mostrada == null
-                if (igual && !aba && agora() < relerEm) {
+                // sem resposta na tela, o que se mexe é a rodada chegando: muda pouco o quadro (não chega a 1,2), mas não espera o prazo
+                val chegando = comeco != null || mexendo && mostrada == null
+                if (igual && !chegando && agora() < relerEm) {
                     mini.release()
                     quadro.release()
                     cronometro.igual(System.nanoTime())
@@ -603,22 +603,20 @@ private fun diferenca(a: Mat, b: Mat): Double {
 }
 
 /**
- * Segura a leitura enquanto a borda direita se mexe. A aba das dicas entra deslizando por uns 300 ms, e a leitura que
- * começa antes de ela parar não acha dica nenhuma e se perde. Só no Android: no PC a leitura é rápida.
+ * Segura a leitura enquanto a tela se mexe. A pergunta aparece e a aba das dicas entra deslizando por uns 300 ms: a
+ * leitura que começa antes de ela parar não acha dica nenhuma e se perde. Só no Android: no PC a leitura é rápida.
  */
 internal class Movimento {
-    private var antes = ByteArray(0)             // a borda na olhada anterior
-    private var desde: Double? = null            // o começo desta espera; fica até a borda parar
+    private var antes = ByteArray(0)             // a olhada anterior
+    private var desde: Double? = null            // o começo desta espera; fica até a tela parar
 
     /** `mini`: o quadro reduzido e cinza de cada olhada; `agora` em segundos. Verdadeiro: ainda não leia. */
     fun ver(mini: Mat, agora: Double): Boolean {
-        val lado = mini.submat(0, mini.rows(), mini.cols() * 74 / 100, mini.cols())
-        val borda = ByteArray(lado.rows() * lado.cols())
-        lado.get(0, 0, borda)
-        lado.release()
-        val mudou = antes.size == borda.size &&
-            borda.indices.sumOf { abs((borda[it].toInt() and 0xff) - (antes[it].toInt() and 0xff)) } > borda.size * PARADA
-        antes = borda
+        val px = ByteArray(mini.rows() * mini.cols())
+        mini.get(0, 0, px)
+        val mudou = antes.size == px.size &&
+            px.indices.sumOf { abs((px[it].toInt() and 0xff) - (antes[it].toInt() and 0xff)) } > px.size * PARADA
+        antes = px
         if (!mudou) {
             zerar()
             return false
@@ -632,7 +630,7 @@ internal class Movimento {
     }
 
     private companion object {
-        const val PARADA = 0.5                   // diferença média por pixel; parada, a tela dá 0
-        const val ESPERA = 0.6                   // a borda que nunca para atrasa só a primeira leitura
+        const val PARADA = 0.1                   // diferença média por pixel; parada, a tela dá 0
+        const val ESPERA = 0.6                   // a tela que nunca para atrasa só a primeira leitura
     }
 }
