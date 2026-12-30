@@ -33,6 +33,7 @@ import org.opencv.core.Mat
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import java.io.File
+import kotlin.math.abs
 
 /** A captura, a thread de leitura e o painel. Nenhum quadro é gravado, nem vai para o log. */
 class CapturaService : Service() {
@@ -369,6 +370,8 @@ class CapturaService : Service() {
             var ultimoStatus: String? = null
             var relerEm = 0.0
             val cronometro = Cronometro()
+            val movimento = Movimento()
+            var comeco: Long? = null                    // a leitura que espera a tela parar já conta daqui
             fun status(s: String) {
                 if (s != ultimoStatus) {
                     ultimoStatus = s
@@ -387,6 +390,7 @@ class CapturaService : Service() {
                     mostrada = null
                     ultimoStatus = null
                     relerEm = 0.0
+                    comeco = null
                     if (outraRodada) cronometro.outraRodada()      // com cartas novas a pergunta respondida continua
                     if (cartasNovas) status("procurando")        // a resposta da base antiga sai já
                 }
@@ -407,10 +411,11 @@ class CapturaService : Service() {
                 if (apagada) {
                     cronometro.zerar()
                     relerEm = 0.0
+                    comeco = null
                 }
                 val semTela = painel?.arrastando == true || apagada
                 val captura = System.nanoTime()
-                val novo = if (semTela) null else minha.capturar(if (agora() < relerEm) vista else -1)
+                val novo = if (semTela) null else minha.capturar(if (comeco == null && agora() < relerEm) vista else -1)
                 if (novo == null) {
                     // o último quadro é posterior à folga e não veio outro: a tela está igual
                     if (!semTela && vista >= mudouEm) cronometro.igual(System.nanoTime())
@@ -421,17 +426,27 @@ class CapturaService : Service() {
                 vista = novo.second
                 val mini = miniatura(quadro)
                 val igual = ref != null && diferenca(mini, ref) < 1.2
+                val mexendo = movimento.ver(mini, agora())
                 if (igual && agora() < relerEm) {
                     mini.release()
                     quadro.release()
                     cronometro.igual(System.nanoTime())
+                    comeco = null
                     Thread.sleep(INTERVALO_MS)
                     continue
                 }
+                val inicio = comeco ?: cronometro.ler(captura, vista, mudouEm, porPrazo = igual)
+                if (mexendo) {
+                    comeco = inicio
+                    mini.release()
+                    quadro.release()
+                    Thread.sleep(INTERVALO_MS)
+                    continue
+                }
+                comeco = null
                 ref?.release()
                 ref = mini
                 val t0 = agora()
-                val inicio = cronometro.ler(captura, vista, mudouEm, porPrazo = igual)
                 var parada = false
                 var c = try {
                     aj.analisar(quadro).also {
@@ -493,12 +508,6 @@ class CapturaService : Service() {
         Imgproc.cvtColor(pequena, cinza, Imgproc.COLOR_BGR2GRAY)
         pequena.release()
         return cinza
-    }
-
-    private fun diferenca(a: Mat, b: Mat): Double {
-        val dif = Mat()
-        Core.absdiff(a, b, dif)
-        return Core.mean(dif).`val`[0].also { dif.release() }
     }
 
     private fun agora() = SystemClock.elapsedRealtime() / 1000.0
@@ -581,5 +590,42 @@ class CapturaService : Service() {
                 Intent(contexto, CapturaService::class.java).putExtra(RESULTADO, resultado).putExtra(DADOS, dados)
             )
         }
+    }
+}
+
+private fun diferenca(a: Mat, b: Mat): Double {
+    val dif = Mat()
+    Core.absdiff(a, b, dif)
+    return Core.mean(dif).`val`[0].also { dif.release() }
+}
+
+/**
+ * Segura a leitura enquanto a borda direita se mexe. A aba das dicas entra deslizando por uns 300 ms, e a leitura que
+ * começa antes de ela parar não acha dica nenhuma e se perde. Só no Android: no PC a leitura é rápida.
+ */
+internal class Movimento {
+    private var antes = ByteArray(0)             // a borda na olhada anterior
+    private var desde: Double? = null
+
+    /** `mini`: o quadro reduzido e cinza de cada olhada; `agora` em segundos. Verdadeiro: ainda não leia. */
+    fun ver(mini: Mat, agora: Double): Boolean {
+        val lado = mini.submat(0, mini.rows(), mini.cols() * 74 / 100, mini.cols())
+        val borda = ByteArray(lado.rows() * lado.cols())
+        lado.get(0, 0, borda)
+        lado.release()
+        val mudou = antes.size == borda.size &&
+            borda.indices.sumOf { abs((borda[it].toInt() and 0xff) - (antes[it].toInt() and 0xff)) } > borda.size * PARADA
+        antes = borda
+        if (!mudou) {
+            desde = null
+            return false
+        }
+        val inicio = desde ?: agora.also { desde = it }
+        return (agora - inicio < ESPERA).also { if (!it) desde = null }
+    }
+
+    private companion object {
+        const val PARADA = 0.5                   // diferença média por pixel; parada, a tela dá 0
+        const val ESPERA = 0.6                   // tela que nunca para é lida assim mesmo, com este atraso
     }
 }
