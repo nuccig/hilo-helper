@@ -33,9 +33,19 @@ class MovimentoTest {
     }
 
     @Test
-    fun a_tela_que_nunca_para_e_lida_depois_do_prazo_e_a_espera_recomeca() {
-        val vistas = (0..9).map { ver(if (it % 2 == 0) 0 else 15, it * 0.2) }
-        assertEquals(listOf(false, true, true, true, false, true, true, true, false, true), vistas)
+    fun a_borda_que_nunca_para_atrasa_so_uma_vez() {
+        val vistas = (0..7).map { ver(if (it % 2 == 0) 0 else 15, it * 0.2) }
+        assertEquals(listOf(false, true, true, true, false, false, false, false), vistas)
+        ver(15, 1.6)                                            // parou: a espera seguinte é nova
+        assertEquals(true, ver(0, 1.8))
+    }
+
+    @Test
+    fun depois_de_zerar_o_prazo_e_inteiro() {
+        ver(0, 0.0)
+        ver(5, 0.1)
+        m.zerar()                                               // sem quadro por um tempo
+        assertEquals(true, ver(10, 0.9))
     }
 
     @Test

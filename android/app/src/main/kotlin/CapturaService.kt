@@ -391,6 +391,7 @@ class CapturaService : Service() {
                     ultimoStatus = null
                     relerEm = 0.0
                     comeco = null
+                    movimento.zerar()
                     if (outraRodada) cronometro.outraRodada()      // com cartas novas a pergunta respondida continua
                     if (cartasNovas) status("procurando")        // a resposta da base antiga sai já
                 }
@@ -417,6 +418,7 @@ class CapturaService : Service() {
                 val captura = System.nanoTime()
                 val novo = if (semTela) null else minha.capturar(if (comeco == null && agora() < relerEm) vista else -1)
                 if (novo == null) {
+                    movimento.zerar()
                     // o último quadro é posterior à folga e não veio outro: a tela está igual
                     if (!semTela && vista >= mudouEm) cronometro.igual(System.nanoTime())
                     Thread.sleep(INTERVALO_MS)
@@ -432,6 +434,7 @@ class CapturaService : Service() {
                     quadro.release()
                     cronometro.igual(System.nanoTime())
                     comeco = null
+                    movimento.zerar()
                     Thread.sleep(INTERVALO_MS)
                     continue
                 }
@@ -605,7 +608,7 @@ private fun diferenca(a: Mat, b: Mat): Double {
  */
 internal class Movimento {
     private var antes = ByteArray(0)             // a borda na olhada anterior
-    private var desde: Double? = null
+    private var desde: Double? = null            // o começo desta espera; fica até a borda parar
 
     /** `mini`: o quadro reduzido e cinza de cada olhada; `agora` em segundos. Verdadeiro: ainda não leia. */
     fun ver(mini: Mat, agora: Double): Boolean {
@@ -617,15 +620,19 @@ internal class Movimento {
             borda.indices.sumOf { abs((borda[it].toInt() and 0xff) - (antes[it].toInt() and 0xff)) } > borda.size * PARADA
         antes = borda
         if (!mudou) {
-            desde = null
+            zerar()
             return false
         }
-        val inicio = desde ?: agora.also { desde = it }
-        return (agora - inicio < ESPERA).also { if (!it) desde = null }
+        return agora - (desde ?: agora.also { desde = it }) < ESPERA
+    }
+
+    /** A próxima espera tem o prazo inteiro. */
+    fun zerar() {
+        desde = null
     }
 
     private companion object {
         const val PARADA = 0.5                   // diferença média por pixel; parada, a tela dá 0
-        const val ESPERA = 0.6                   // tela que nunca para é lida assim mesmo, com este atraso
+        const val ESPERA = 0.6                   // a borda que nunca para atrasa só a primeira leitura
     }
 }
