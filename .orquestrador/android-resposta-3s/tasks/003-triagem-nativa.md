@@ -1,7 +1,7 @@
 ---
 id: 003
 title: Triagem em código nativo, sob a regra de parada
-status: pending
+status: done
 depends_on: [002]
 covers: [AC-008]
 created: 2026-12-30

@@ -26,3 +26,36 @@ sozinho cpu-nota                     n= 192 min     311 mediana     393 max     
 sozinho fina                         n= 192 min     169 mediana     222 max     307
 sozinho triagem                      n= 192 min     135 mediana     206 max     275
 ```
+
+## Depois da task 002 (média das execuções do agente, código entregue)
+
+Ver a tabela do Report no PR. Impressões digitais: 74 de 74 iguais (`424512e5`).
+
+## No jogo, antes (task 001 + reconhecimento antigo)
+
+```
+run-antes n 16 runs ['1']
+  total     mediana  3979.0 p90   5711 max   6371 min 3041
+  leituras  mediana     1.0 p90      2 max      2 min 1
+  ocr       mediana  2235.0 p90   2571 max   2603 min 1483
+  dicas     mediana  1647.5 p90   1940 max   2066 min 26
+  painel    mediana     0.0 p90      0 max      0 min 0
+  >3s 16
+  leituras 1 n 11 mediana 3833 max 4302
+  leituras 2 n 5 mediana 5238 max 6371
+```
+A run chegou a 16 acertos e acabou no tempo do jogo.
+
+## Task 003 — triagem nativa (não entrou)
+
+Medianas em ms, mesma sessão, 3 repetições. Regra: triagem na leitura cai 20% ou mais, e `analisar` não piora.
+
+| | 002 (1ª medida) | gemm | 002 (2ª medida) | matchTemplate |
+| --- | --- | --- | --- | --- |
+| triagem na leitura | 301 | 289 | 331 | 391 |
+| triagem sozinha | 113 | 128 | 103 | 445 |
+| nota fina na leitura | 216 | 219 | 210 | 257 |
+| `analisar`, 1ª leitura | 1354 | 1339 | 1336 | 1579 |
+| `analisar`, demais | 1155 | 1292 | 1164 | 1416 |
+
+Bits das notas finais: gemm 0 de 74 mudam; matchTemplate 11 de 74. O primeiro colocado nunca muda.
