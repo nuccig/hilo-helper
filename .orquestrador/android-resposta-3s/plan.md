@@ -1,6 +1,6 @@
 ---
 title: Plano — android-resposta-3s
-status: draft
+status: approved
 spec: spec.md
 created: 2026-12-30
 ---
@@ -30,7 +30,7 @@ Sem dependência nova. O repositório não tem `docs/adr`. Três tasks em série
 | 002 | `BancoDicas.kt`, `BancoDicasTest.kt` | 006, 007 |
 | 003 | os da 002 | 008 |
 
-AC-009 é do controller.
+AC-009 e AC-010 são do controller. A run do AC-010 roda com o build de medida, sem gastar moedas. Uma run igual com a 001 e sem a 002 dá o "antes".
 
 ## Riscos
 
