@@ -56,6 +56,7 @@ class OcrTest {
                 val pc = caixas(rodada.getJSONObject("leitura").getJSONArray("caixas"))
                 assertTrue("$nome sem caixas", pc.isNotEmpty())
                 val img = tela(rodada)
+                ocr.esquecer()                                  // as rodadas repetem linhas, e o PC leu cada uma sozinha
                 val inicio = System.nanoTime()
                 val lidas = ocr.texto(img, largura)
                 Log.i("OcrTest", "$nome: ${lidas.size} caixas em ${(System.nanoTime() - inicio) / 1_000_000} ms")
@@ -64,6 +65,32 @@ class OcrTest {
             }
         }
         assertTrue(falhas.joinToString("\n"), falhas.isEmpty())
+    }
+
+    /** Quadro igual não vai à rede; quadro com um pedaço novo só leva à rede o que mudou, e lê o mesmo que um OCR novo. */
+    @Test
+    fun soOQueMudouVaiARede() {
+        val (a, b) = Ouro.grupo("rodadas").take(2).map(::tela)
+        val mista = a.clone()                                   // a rodada 0 com a pergunta e os botões da rodada 1
+        val corte = Rect(0, a.rows() * 3 / 5, a.cols(), a.rows() - a.rows() * 3 / 5)
+        val (de, para) = b.submat(corte) to mista.submat(corte)
+        de.copyTo(para)
+        val sozinho = Ocr(Ouro.app).use { it.texto(mista) }
+        Ocr(Ouro.app).use { ocr ->
+            val primeira = ocr.texto(a)
+            val todas = ocr.naRede
+            assertTrue("nenhuma linha", todas > 5)
+            assertEquals(primeira, ocr.texto(a))
+            assertEquals("o quadro igual foi à rede", todas, ocr.naRede)
+            val lida = ocr.texto(mista)
+            val novas = ocr.naRede - todas
+            assertTrue("$novas linhas novas de ${lida.size}", novas in 1 until lida.size)
+            assertEquals(sozinho.map { it.copy(conf = 0.0) }, lida.map { it.copy(conf = 0.0) })
+            ocr.esquecer()
+            assertEquals(primeira, ocr.texto(a))
+            assertEquals("esquecer não limpou", todas * 2 + novas, ocr.naRede)
+        }
+        listOf(a, b, mista, de, para).forEach { it.release() }
     }
 
     /** Os caminhos que as rodadas não passam: faixas pretas, outra redução, texto em pé e lado acima de 2000. */

@@ -4,6 +4,7 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
+import android.util.LruCache
 import org.opencv.android.OpenCVLoader
 import org.opencv.core.Core
 import org.opencv.core.CvType
@@ -38,7 +39,12 @@ class Ocr(
     contexto: Context, threads: Int = 6, modeloDet: String = "modelos/PP-OCRv6_det_small.onnx",
 ) : AutoCloseable {
     internal companion object {
+        private const val SEGURA = 0.9f              // confiança para guardar uma linha
         val sessoes = AtomicInteger()                // abertas no processo, para os testes
+
+        /* O valor de cada pixel na entrada das redes. As contas são as do RapidOCR, uma em cada rede. */
+        private val NORMAL_DET = FloatArray(256) { (it * (1f / 255f) - 0.5f) / 0.5f }
+        private val NORMAL_REC = FloatArray(256) { (it / 255f - 0.5f) / 0.5f }
     }
 
     private val env = OrtEnvironment.getEnvironment()
@@ -46,6 +52,34 @@ class Ocr(
     private val rec: OrtSession
     private val det: OrtSession
     val alfabeto: List<String>
+
+    /* No jogo, a maior parte das linhas fica igual, byte a byte, de uma leitura para a outra: só as novas vão à rede.
+       O lote muda a folga de cada linha, e com ela a confiança na 2ª casa: a guardada é a da primeira vez.
+       Leitura em dúvida não fica: em outro lote ela pode sair certa. */
+    private class Recorte(val altura: Int, val largura: Int, val pixels: ByteArray) {
+        private val hash = (altura * 31 + largura) * 31 + pixels.contentHashCode()
+        override fun hashCode() = hash
+        override fun equals(other: Any?) = other is Recorte && hash == other.hash && altura == other.altura &&
+            largura == other.largura && pixels.contentEquals(other.pixels)
+    }
+
+    private val linhas = object : LruCache<Recorte, Pair<String, Float>>(8 shl 20) {
+        override fun sizeOf(key: Recorte, value: Pair<String, Float>) = key.pixels.size
+    }
+    private var ultima: Pair<Recorte, List<Caixa>>? = null       // a última imagem inteira de `ler`
+
+    internal var naRede = 0                                      // linhas que foram à rede, para os testes
+        private set
+
+    /** A próxima leitura não aproveita nada das anteriores. */
+    internal fun esquecer() {
+        linhas.evictAll()
+        ultima = null
+    }
+
+    private fun chave(img: Mat) = Recorte(img.rows(), img.cols(), bytes(img))
+
+    private fun bytes(img: Mat) = ByteArray(img.rows() * img.cols() * 3).also { img.get(0, 0, it) }
 
     init {
         check(OpenCVLoader.initLocal()) { "OpenCV não carregou" }
@@ -65,6 +99,8 @@ class Ocr(
     private fun sessao(contexto: Context, modelo: String, threads: Int): OrtSession {
         val bytes = contexto.assets.open(modelo).use { it.readBytes() }
         return OrtSession.SessionOptions().use {
+            // sem isto, as threads da rede giram à espera de trabalho e tomam os núcleos do jogo e das dicas
+            it.addConfigEntry("session.intra_op.allow_spinning", "0")
             it.setIntraOpNumThreads(threads.coerceIn(1, Runtime.getRuntime().availableProcessors()))
             env.createSession(bytes, it).also { nova ->
                 abertas += nova
@@ -91,6 +127,12 @@ class Ocr(
     /** Detecção e reconhecimento de uma imagem BGR, como a chamada do RapidOCR sem o classificador. */
     fun ler(img: Mat): List<Caixa> {
         if (img.empty()) return emptyList()
+        val chave = chave(img)
+        ultima?.let { (antes, caixas) -> if (antes == chave) return caixas }
+        return lerNova(img).also { ultima = chave to it }
+    }
+
+    private fun lerNova(img: Mat): List<Caixa> {
         val pronta = preprocessar(img)
         val razaoW = (img.cols() / pronta.cols().toDouble()).toFloat()
         val razaoH = (img.rows() / pronta.rows().toDouble()).toFloat()
@@ -106,7 +148,7 @@ class Ocr(
 
         val caixas = detectar(base)
         val recortes = caixas.map { recortar(base, it) }
-        val lidas = reconhecerLotes(recortes)
+        val lidas = reconhecerNovas(recortes)
         recortes.forEach { it.release() }
         if (base !== pronta) base.release()
         if (pronta !== img) pronta.release()
@@ -118,6 +160,18 @@ class Ocr(
             val ys = FloatArray(4) { ((b[it * 2 + 1] - topo) * razaoH).coerceIn(0f, img.rows().toFloat()) }
             Caixa(xs.min().toDouble(), ys.min().toDouble(), xs.max().toDouble(), ys.max().toDouble(), texto, conf.toDouble())
         }
+    }
+
+    private fun reconhecerNovas(recortes: List<Mat>): List<Pair<String, Float>> {
+        val chaves = recortes.map(::chave)
+        val lidas = chaves.map { linhas.get(it) }.toMutableList()
+        val novas = lidas.indices.filter { lidas[it] == null }
+        naRede += novas.size
+        reconhecerLotes(novas.map { recortes[it] }).forEachIndexed { n, lida ->
+            lidas[novas[n]] = lida
+            if (lida.second >= SEGURA) linhas.put(chaves[novas[n]], lida)
+        }
+        return lidas.map { it!! }
     }
 
     /** ch_ppocr_det: as caixas (4 cantos em x,y, do alto à esquerda em sentido horário) na ordem de leitura. */
@@ -132,13 +186,13 @@ class Ocr(
 
         val menor = Mat()
         Imgproc.resize(img, menor, Size(largura.toDouble(), altura.toDouble()))
-        val pixels = ByteArray(largura * altura * 3)
-        menor.get(0, 0, pixels)
+        val pixels = bytes(menor)
         menor.release()
         val dados = floats(3 * altura * largura)
-        val escala = 1f / 255f
-        for (c in 0 until 3) for (i in 0 until altura * largura) {
-            dados.put(((pixels[i * 3 + c].toInt() and 0xFF) * escala - 0.5f) / 0.5f)
+        val plano = FloatArray(altura * largura)               // um `put` por plano: por número, pesa como a rede
+        for (c in 0 until 3) {
+            for (i in plano.indices) plano[i] = NORMAL_DET[pixels[i * 3 + c].toInt() and 0xFF]
+            dados.put(plano)
         }
         dados.rewind()
 
@@ -321,14 +375,16 @@ class Ocr(
                 val nova = minOf(ceil(altura * razoes[i]).toInt(), largura)
                 val menor = Mat()
                 Imgproc.resize(imgs[i], menor, Size(nova.toDouble(), altura.toDouble()))
-                val pixels = ByteArray(nova * altura * 3)
-                menor.get(0, 0, pixels)
+                val pixels = bytes(menor)
                 menor.release()
-                for (y in 0 until altura) for (x in 0 until nova) for (c in 0 until 3) {
-                    val v = pixels[(y * nova + x) * 3 + c].toInt() and 0xFF
-                    dados.put(((n * 3 + c) * altura + y) * largura + x, (v / 255f - 0.5f) / 0.5f)
+                val fila = FloatArray(nova)
+                for (c in 0 until 3) for (y in 0 until altura) {
+                    for (x in 0 until nova) fila[x] = NORMAL_REC[pixels[(y * nova + x) * 3 + c].toInt() and 0xFF]
+                    dados.position(((n * 3 + c) * altura + y) * largura)
+                    dados.put(fila)
                 }
             }
+            dados.rewind()
             val forma = longArrayOf(lote.size.toLong(), 3, altura.toLong(), largura.toLong())
             OnnxTensor.createTensor(env, dados, forma).use { entrada ->
                 rec.run(mapOf(rec.inputNames.first() to entrada)).use { saida ->

@@ -1,6 +1,8 @@
 package io.github.nuccig.hilohelper
 
 import android.content.res.AssetManager
+import android.os.SystemClock
+import android.util.LruCache
 import org.opencv.android.OpenCVLoader
 import org.opencv.core.Core
 import org.opencv.core.CvType
@@ -33,6 +35,7 @@ private val MESMO_DESENHO = listOf(
     (0.38 to 0.62) to mapOf("rare_gold" to 47.0, "rare_bronze" to 29.0),
     (0.56 to 0.70) to mapOf("hall_of_fut_upgraded" to 40.5, "heritage" to 24.0),    // à esquerda o Upgraded é vermelho
 )
+private const val LIMITE_ESCALADOS = 32 shl 20      // bytes de modelos da nota fina guardados: uns 75 itens
 private const val FOLGA_MATIZ = 4.0                  // tão perto do meio entre os dois matizes, a dúvida continua
 
 /** `valor`: id (Int) ou nome do tipo (String). */
@@ -41,7 +44,13 @@ data class Candidato(val campo: String, val valor: Any, val nota: Double)
 /** Um desenho já escalado: cor premultiplicada (BGR) e alfa de 0 a 1, linha a linha. */
 internal class Modelo(val h: Int, val w: Int, val cor: FloatArray, val a: FloatArray) {
     /** O modelo composto sobre a cor do fundo. */
-    fun sobre(fundo: FloatArray) = FloatArray(cor.size) { cor[it] + (1f - a[it / 3]) * fundo[it % 3] }
+    fun sobre(fundo: FloatArray, saida: FloatArray = FloatArray(cor.size)): FloatArray {
+        for (p in a.indices) {
+            val resto = 1f - a[p]
+            for (c in 0 until 3) saida[p * 3 + c] = cor[p * 3 + c] + resto * fundo[c]
+        }
+        return saida
+    }
 }
 
 /** Espera até o fim mesmo com a thread interrompida; a interrupção volta para a thread depois. */
@@ -68,8 +77,16 @@ class BancoDicas(pasta: File, referencias: AssetManager) : AutoCloseable {
     private val grupos: List<List<Pair<Int, Modelo>>>    // miniaturas do mesmo tamanho dividem as janelas da triagem
     private val pool = Executors.newFixedThreadPool(4)
     private var fechado = false
+    /* Os tamanhos finos dos últimos finalistas: `escalar` pesa perto de metade da nota fina. Serve as 4 threads. */
+    private val escalados = object : LruCache<Int, List<Modelo>>(LIMITE_ESCALADOS) {
+        override fun sizeOf(key: Int, value: List<Modelo>) = value.sumOf { (it.cor.size + it.a.size) * Float.SIZE_BYTES }
+    }
+
+    private fun finos(i: Int) = escalados[i] ?: ESCALAS.map { escalar(imagens[i], it) }.also { escalados.put(i, it) }
 
     val size get() = itens.size
+    internal var msTriagem = 0L     // da última dica
+    internal var msFina = 0L
 
     internal companion object {
         val abertos = AtomicInteger()                // no processo, para os testes
@@ -155,15 +172,21 @@ class BancoDicas(pasta: File, referencias: AssetManager) : AutoCloseable {
         val r = redimensionar(img, nw, nh)
         val px = bytesDe(r)
         r.release()
-        val a = FloatArray(nw * nh) { (px[it * 4 + 3].toInt() and 0xff) / 255f }
-        val cor = FloatArray(nw * nh * 3) { (px[it / 3 * 4 + it % 3].toInt() and 0xff) * a[it / 3] }
+        val a = FloatArray(nw * nh)
+        val cor = FloatArray(nw * nh * 3)
+        for (p in a.indices) {
+            a[p] = (px[p * 4 + 3].toInt() and 0xff) / 255f
+            for (c in 0 until 3) cor[p * 3 + c] = (px[p * 4 + c].toInt() and 0xff) * a[p]
+        }
         return Modelo(nh, nw, cor, a)
     }
 
     /** A melhor nota dos modelos num alvo quadrado (BGR float, `lado` x `lado`). */
-    internal fun nota(alvo: FloatArray, lado: Int, modelos: List<Modelo>, fundo: FloatArray, frente: BooleanArray): Double {
+    internal fun nota(
+        alvo: FloatArray, lado: Int, modelos: List<Modelo>, fundo: FloatArray, frente: BooleanArray,
+        totalFrente: Double = contar(frente),
+    ): Double {
         var melhor = -1.0
-        val totalFrente = frente.count { it }.coerceAtLeast(1).toDouble()
         val imagem = Mat(lado, lado, CvType.CV_32FC3).apply { put(0, 0, alvo) }
         val r = Mat()
         for (m in modelos) {
@@ -173,28 +196,44 @@ class BancoDicas(pasta: File, referencias: AssetManager) : AutoCloseable {
             Imgproc.matchTemplate(imagem, molde, r, Imgproc.TM_CCOEFF_NORMED)
             molde.release()
             val achado = Core.minMaxLoc(r)
-            // a correlação quase não enxerga cor (ouro x prata x bronze têm a mesma forma):
-            // desconta a diferença média de cor nos pixels opacos do modelo.
-            // E desconta o que sobra do desenho fora do modelo (ex.: bandeira da Alemanha
-            // encaixada em 2/3 da da Espanha, com a faixa preta caindo no fundo escuro).
             val canto = achado.maxLoc.y.toInt() * lado + achado.maxLoc.x.toInt()
-            var dif = 0.0
-            var opacos = 0
-            var coberto = 0
-            for (i in m.a.indices) {
-                val p = canto + i / m.w * lado + i % m.w
+            melhor = maxOf(melhor, comDescontos(achado.maxVal, alvo, lado, canto, m, t, frente, totalFrente))
+        }
+        imagem.release()
+        r.release()
+        return melhor
+    }
+
+    private fun contar(frente: BooleanArray) = frente.count { it }.coerceAtLeast(1).toDouble()
+
+    /**
+     * A correlação quase não enxerga cor (ouro x prata x bronze têm a mesma forma): desconta a diferença média
+     * de cor nos pixels opacos do modelo. E desconta o que sobra do desenho fora do modelo (ex.: bandeira da
+     * Alemanha encaixada em 2/3 da da Espanha, com a faixa preta caindo no fundo escuro).
+     * `t`: o modelo já sobre o fundo; `canto`: o pixel do alvo onde ele começa.
+     */
+    private fun comDescontos(
+        forma: Double, alvo: FloatArray, lado: Int, canto: Int, m: Modelo, t: FloatArray, frente: BooleanArray,
+        totalFrente: Double,
+    ): Double {
+        var dif = 0.0
+        var opacos = 0
+        var coberto = 0
+        var i = 0
+        for (y in 0 until m.h) {
+            var p = canto + y * lado
+            for (x in 0 until m.w) {
                 if (m.a[i] > 0.6f) {
                     opacos++
                     for (c in 0 until 3) dif += abs(alvo[p * 3 + c] - t[i * 3 + c])
                 }
                 if (m.a[i] > 0.3f && frente[p]) coberto++
+                i++
+                p++
             }
-            val cor = if (opacos > 0) dif / (opacos * 3) else 255.0
-            melhor = maxOf(melhor, achado.maxVal - PESO_COR * cor - PESO_SOBRA * (1.0 - coberto / totalFrente))
         }
-        imagem.release()
-        r.release()
-        return melhor
+        val cor = if (opacos > 0) dif / (opacos * 3) else 255.0
+        return forma - PESO_COR * cor - PESO_SOBRA * (1.0 - coberto / totalFrente)
     }
 
     /**
@@ -202,9 +241,16 @@ class BancoDicas(pasta: File, referencias: AssetManager) : AutoCloseable {
      * do mesmo tamanho. Devolve a melhor nota de cada item.
      */
     internal fun triagem(alvo: FloatArray, fundo: FloatArray, frente: BooleanArray): FloatArray {
-        val totalFrente = frente.count { it }.coerceAtLeast(1).toDouble()
-        val partes = grupos.flatMap { it.chunked(64) }
-        val notas = pool.invokeAll(partes.map { parte -> Callable { triar(parte, alvo, fundo, frente, totalFrente) } })
+        val totalFrente = contar(frente)
+        val partes = mutableListOf<List<Pair<Int, Modelo>>>()
+        // `submit`, e não `invokeAll`: a tarefa que terminou solta as janelas, sem uma lista que as segure todas
+        val notas = grupos.flatMap { grupo ->
+            val janelas = lazy { Janelas(alvo, grupo[0].second.h, grupo[0].second.w) }
+            grupo.chunked(64).map { parte ->
+                partes += parte
+                pool.submit(Callable { triar(parte, janelas.value, alvo, fundo, frente, totalFrente) })
+            }
+        }
         val saida = FloatArray(size) { -1f }
         partes.zip(notas).forEach { (parte, futuro) ->
             val n = futuro.get()
@@ -213,48 +259,58 @@ class BancoDicas(pasta: File, referencias: AssetManager) : AutoCloseable {
         return saida
     }
 
-    private fun triar(
-        parte: List<Pair<Int, Modelo>>, alvo: FloatArray, fundo: FloatArray, frente: BooleanArray, totalFrente: Double,
-    ): FloatArray {
-        val th = parte[0].second.h
-        val tw = parte[0].second.w
+    /** As janelas do alvo de um tamanho de modelo, já sem a média, e a norma de cada uma. */
+    private inner class Janelas(alvo: FloatArray, th: Int, tw: Int) {
         val colunas = LADO_MINI - tw + 1
         val posicoes = (LADO_MINI - th + 1) * colunas
-        /* Onde está, no alvo, o pixel i da janela da posição p. */
-        fun noAlvo(p: Int, i: Int) = (p / colunas + i / tw) * LADO_MINI + p % colunas + i % tw
-        val janelas = Array(posicoes) { p -> FloatArray(th * tw * 3) { alvo[noAlvo(p, it / 3) * 3 + it % 3] } }
-        val normas = DoubleArray(posicoes) { centrar(janelas[it]) }
+        val v = FloatArray(th * tw * 3 * posicoes)     // o elemento i da janela p fica em [i * posicoes + p]
+        val normas = DoubleArray(posicoes)
+
+        init {
+            val janela = FloatArray(th * tw * 3)
+            for (p in 0 until posicoes) {
+                for (y in 0 until th) {
+                    val inicio = ((p / colunas + y) * LADO_MINI + p % colunas) * 3
+                    alvo.copyInto(janela, y * tw * 3, inicio, inicio + tw * 3)
+                }
+                normas[p] = centrar(janela)
+                for (i in janela.indices) v[i * posicoes + p] = janela[i]
+            }
+        }
+    }
+
+    private fun triar(
+        parte: List<Pair<Int, Modelo>>, janelas: Janelas, alvo: FloatArray, fundo: FloatArray, frente: BooleanArray,
+        totalFrente: Double,
+    ): FloatArray {
+        val posicoes = janelas.posicoes
+        val v = janelas.v
+        val t = FloatArray(parte[0].second.cor.size)     // os três servem a todos os modelos do bloco
+        val tc = FloatArray(t.size)
+        val soma = FloatArray(posicoes)
 
         return FloatArray(parte.size) { k ->
             val m = parte[k].second
-            val t = m.sobre(fundo)
-            val tc = t.copyOf()
+            m.sobre(fundo, t).copyInto(tc)
             val norma = centrar(tc)
+            // todas as posições juntas, e cada soma na ordem dos elementos
+            soma.fill(0f)
+            for (i in tc.indices) {
+                val x = tc[i]
+                val base = i * posicoes
+                for (p in 0 until posicoes) soma[p] += x * v[base + p]
+            }
             var pos = 0
             var forma = Double.NEGATIVE_INFINITY
             for (p in 0 until posicoes) {
-                val janela = janelas[p]
-                var soma = 0f
-                for (i in tc.indices) soma += tc[i] * janela[i]
-                val r = soma / maxOf(norma * normas[p], 1e-6)
+                val r = soma[p] / maxOf(norma * janelas.normas[p], 1e-6)
                 if (r > forma) {
                     forma = r
                     pos = p
                 }
             }
-            var dif = 0.0
-            var opacos = 0
-            var coberto = 0
-            for (i in m.a.indices) {
-                val q = noAlvo(pos, i)
-                if (m.a[i] > 0.6f) {
-                    opacos++
-                    for (c in 0 until 3) dif += abs(alvo[q * 3 + c] - t[i * 3 + c])
-                }
-                if (m.a[i] > 0.3f && frente[q]) coberto++
-            }
-            val cor = if (opacos > 0) dif / (opacos * 3) else 255.0
-            (forma - PESO_COR * cor - PESO_SOBRA * (1.0 - coberto / totalFrente)).toFloat()
+            val canto = pos / janelas.colunas * LADO_MINI + pos % janelas.colunas
+            comDescontos(forma, alvo, LADO_MINI, canto, m, t, frente, totalFrente).toFloat()
         }
     }
 
@@ -294,15 +350,20 @@ class BancoDicas(pasta: File, referencias: AssetManager) : AutoCloseable {
         for (i in d2.indices) if (d2[i] > raio) fundo.copyInto(limpo, i * 3)
         // Triagem em miniatura com todos os modelos; depois nota fina só nos melhores.
         val frente = BooleanArray(LADO * LADO) { destoa(it) && d2[it] <= raio }
+        val inicio = SystemClock.elapsedRealtime()
         val tri = triagem(miniatura(limpo), fundo, miniatura(frente))
+        val meio = SystemClock.elapsedRealtime()
+        val totalFrente = contar(frente)
         val finas = pool.invokeAll((0 until size).sortedByDescending { tri[it] }.take(pre).map { i ->
             Callable {
-                val modelos = if (i in semNota) emptyList() else ESCALAS.map { escalar(imagens[i], it) }
-                Candidato(itens[i].first, itens[i].second, nota(limpo, LADO, modelos, fundo, frente))
+                val modelos = if (i in semNota) emptyList() else finos(i)
+                Candidato(itens[i].first, itens[i].second, nota(limpo, LADO, modelos, fundo, frente, totalFrente))
             }
         })
         // duas referências do mesmo clube contam uma vez, com a melhor nota
         val notas = finas.map { it.get() }.sortedByDescending { it.nota }.distinctBy { it.campo to it.valor }
+        msTriagem = meio - inicio
+        msFina = SystemClock.elapsedRealtime() - meio
         return mesmoDesenho(notas, limpo, fundo)
     }
 

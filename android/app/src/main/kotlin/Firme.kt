@@ -11,7 +11,9 @@ class Firme {
     private var resposta: Conselho? = null
     private var lida: Set<Pair<String, Set<Any?>>>? = null
     private var usadas: Set<Pair<String, Set<Any?>>>? = null
-    private var desde = 0.0
+    /** A hora da leitura em que o `Firme` recomeçou pela última vez. */
+    var desde = 0.0
+        private set
 
     fun recomecar(agora: Double) {
         resposta = null

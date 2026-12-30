@@ -237,6 +237,41 @@ class CapturaTest {
         esperar("o painel abrir") { largura() == aberto }
     }
 
+    @Test
+    fun um_arraste_do_painel_conta_uma_mudanca() {
+        val servico = ligar()
+        val painel = servico.painel!!
+        fun area() = naTela { painel.retangulos() }.firstOrNull()
+        esperar("a leitura assentar") { servico.codigo == "procurando" && area() != null }
+        SystemClock.sleep(1_000)                            // o cartão acaba de mudar de tamanho
+        val antes = area()!!
+        Tempos.limpar()
+        val inicio = System.nanoTime()
+        comando("input swipe ${antes.centerX()} ${antes.centerY()} ${antes.centerX()} ${antes.centerY() / 3} 600")
+        esperar("o painel mudar de lugar") { area()?.let { it.centerY() < antes.centerY() / 2 } == true }
+        SystemClock.sleep(1_000)
+        assertEquals(1, Tempos.guardar(Medida(inicio), System.nanoTime()).painel)
+        Tempos.limpar()
+    }
+
+    @Test
+    fun a_demonstracao_deixa_os_tempos_da_resposta_mesmo_depois_de_parar() {
+        Tempos.limpar()
+        val demo = instrumentacao.startActivitySync(Intent(app, Demo::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+            esperar("os tempos de uma resposta", 120_000) { Tempos.ultimas.isNotEmpty() }
+            val r = Tempos.ultimas.first()
+            assertTrue("$r", r.leituras >= 1 && r.msOcr > 0 && r.msDicas > 0 && r.painel >= 0)
+            assertTrue("$r", r.msTotal > r.msOcr)
+            app.stopService(Intent(app, CapturaService::class.java))
+            esperar("o serviço sair") { CapturaService.ativo == null }
+            assertEquals(r, Tempos.ultimas.first())
+        } finally {
+            instrumentacao.runOnMainSync { demo.finish() }
+            Tempos.limpar()
+        }
+    }
+
     /** Outra projeção toma o lugar da nossa: é o caminho do `onStop` do Android. */
     private fun androidEncerra(servico: CapturaService) {
         val outra = instrumentacao.startActivitySync(

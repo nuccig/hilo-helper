@@ -141,6 +141,8 @@
   "recado.atualizacao_falhou": "Update failed. Opening the download page.",
   "bug.modelo": "What happened:\n\n\nWhat I expected:\n\n\nHow to make it happen again:\n1. \n2. \n",
   "bug.dicas": "Clues the app didn't recognize (best match, score / cutoff):",
+  "bug.tempos": "Reading times of the last answers:",
+  "bug.tempo": "{total} s from the screen change to the answer; readings: {leituras}; text: {ocr} s; clue images: {dicas} s; panel moved or resized: {painel}",
   "tutorial.janela": "Setup guide",
   "tutorial.voltar": "Back",
   "tutorial.avancar": "Next",

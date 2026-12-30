@@ -33,6 +33,7 @@ import org.opencv.core.Mat
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import java.io.File
+import kotlin.math.abs
 
 /** A captura, a thread de leitura e o painel. Nenhum quadro é gravado, nem vai para o log. */
 class CapturaService : Service() {
@@ -237,7 +238,18 @@ class CapturaService : Service() {
 
     private fun criarPainel() {
         val novo = Painel(contextoDaJanela)
-        novo.aoMudar = ::mudou
+        var x: Any? = null                                  // o X é um por arraste
+        var arraste = Any()                                 // e `Tempos`, do processo, não pode segurar a janela
+        novo.aoMudar = {
+            // ao soltar, o X já saiu (é a última mudança dele) e `arrastando` ainda vale
+            val alvo = novo.alvo
+            if (alvo != null && alvo !== x) {
+                x = alvo
+                arraste = Any()
+            }
+            Tempos.mudou(System.nanoTime(), arraste.takeIf { novo.arrastando })
+            mudou()
+        }
         novo.aoFechar = ::stopSelf
         novo.aoRecomecar = { startActivity(Intent(this, PedirCaptura::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         // sem afinidade no manifesto: vira tarefa própria, e Voltar mostra o jogo
@@ -272,6 +284,12 @@ class CapturaService : Service() {
         codigo = ""
         painel?.mostrar(c)
         Log.i(MARCA, "resposta: ${c.veredito}")
+    }
+
+    /** Só depois de `responder`: a mudança que a resposta causa no painel fica fora da conta. */
+    private fun guardarTempo(medida: Medida) {
+        val r = Tempos.guardar(medida, System.nanoTime())
+        Log.i(MARCA, "tempo: total=${r.msTotal} leituras=${r.leituras} ocr=${r.msOcr} dicas=${r.msDicas} painel=${r.painel}")
     }
 
     /** Acaba a sessão e deixa o serviço e o painel. Falso: ela já tinha sido trocada ou encerrada. */
@@ -351,6 +369,9 @@ class CapturaService : Service() {
             var mostrada: Conselho? = null
             var ultimoStatus: String? = null
             var relerEm = 0.0
+            val cronometro = Cronometro()
+            val movimento = Movimento()
+            var comeco: Long? = null                    // a leitura que espera a tela parar já conta daqui
             fun status(s: String) {
                 if (s != ultimoStatus) {
                     ultimoStatus = s
@@ -360,7 +381,8 @@ class CapturaService : Service() {
             while (minha.viva) {
                 // cartas novas: a base é trocada aqui, entre uma leitura e outra, e a rodada recomeça
                 val cartasNovas = Cartas.trocas != trocas
-                if (cartasNovas || feita != geracao) {
+                val outraRodada = feita != geracao
+                if (cartasNovas || outraRodada) {
                     feita = geracao
                     ref?.release()
                     ref = null
@@ -368,6 +390,9 @@ class CapturaService : Service() {
                     mostrada = null
                     ultimoStatus = null
                     relerEm = 0.0
+                    comeco = null
+                    movimento.zerar()
+                    if (outraRodada) cronometro.outraRodada()      // com cartas novas a pergunta respondida continua
                     if (cartasNovas) status("procurando")        // a resposta da base antiga sai já
                 }
                 // depois de limpar: recarregar leva segundos
@@ -382,22 +407,46 @@ class CapturaService : Service() {
                     }
                 }
                 val naDemo = Demo.visivel                    // antes do quadro: o dela nunca conta
-                // tela apagada: não há o que ler
-                val novo = if (painel?.arrastando == true || !energia.isInteractive) null
-                else minha.capturar(if (agora() < relerEm) vista else -1)
+                // tela apagada: não há o que ler, e o tempo com ela assim não é de leitura
+                val apagada = !energia.isInteractive
+                if (apagada) {
+                    cronometro.zerar()
+                    relerEm = 0.0
+                    comeco = null
+                }
+                val semTela = painel?.arrastando == true || apagada
+                val captura = System.nanoTime()
+                val novo = if (semTela) null else minha.capturar(if (comeco == null && agora() < relerEm) vista else -1)
                 if (novo == null) {
+                    movimento.zerar()
+                    // o último quadro é posterior à folga e não veio outro: a tela está igual
+                    if (!semTela && vista >= mudouEm) cronometro.igual(System.nanoTime())
                     Thread.sleep(INTERVALO_MS)
                     continue
                 }
                 val quadro = novo.first
                 vista = novo.second
                 val mini = miniatura(quadro)
-                if (ref != null && diferenca(mini, ref) < 1.2 && agora() < relerEm) {
+                val igual = ref != null && diferenca(mini, ref) < 1.2
+                val mexendo = movimento.ver(mini, agora())
+                // sem resposta na tela, o que se mexe é a rodada chegando: muda pouco o quadro (não chega a 1,2), mas não espera o prazo
+                val chegando = comeco != null || mexendo && mostrada == null
+                if (igual && !chegando && agora() < relerEm) {
+                    mini.release()
+                    quadro.release()
+                    cronometro.igual(System.nanoTime())
+                    Thread.sleep(INTERVALO_MS)
+                    continue
+                }
+                val inicio = comeco ?: cronometro.ler(captura, vista, mudouEm, porPrazo = igual && !mexendo)
+                if (mexendo) {
+                    comeco = inicio
                     mini.release()
                     quadro.release()
                     Thread.sleep(INTERVALO_MS)
                     continue
                 }
+                comeco = null
                 ref?.release()
                 ref = mini
                 val t0 = agora()
@@ -420,6 +469,9 @@ class CapturaService : Service() {
                 if (feita != geracao) continue              // trocou a rodada no meio da leitura
                 if (c.pronto) {
                     val vale = firme.ler(c, t0, parada)
+                    val previsao = c.previsao!!
+                    cronometro.pronta(inicio, firme.desde == t0, previsao.stat to previsao.atual,
+                        aj.leitor.msOcr, aj.leitor.msDicas)
                     relerEm = firme.reler(agora())
                     if (vale == null) {
                         mostrada = null
@@ -427,7 +479,11 @@ class CapturaService : Service() {
                     } else if (vale !== mostrada) {
                         mostrada = vale
                         ultimoStatus = null
-                        naTela { responder(vale) }
+                        val medida = cronometro.responder()
+                        naTela {
+                            responder(vale)
+                            medida?.let(::guardarTempo)
+                        }
                     }
                 } else {
                     firme = Firme()
@@ -455,12 +511,6 @@ class CapturaService : Service() {
         Imgproc.cvtColor(pequena, cinza, Imgproc.COLOR_BGR2GRAY)
         pequena.release()
         return cinza
-    }
-
-    private fun diferenca(a: Mat, b: Mat): Double {
-        val dif = Mat()
-        Core.absdiff(a, b, dif)
-        return Core.mean(dif).`val`[0].also { dif.release() }
     }
 
     private fun agora() = SystemClock.elapsedRealtime() / 1000.0
@@ -543,5 +593,44 @@ class CapturaService : Service() {
                 Intent(contexto, CapturaService::class.java).putExtra(RESULTADO, resultado).putExtra(DADOS, dados)
             )
         }
+    }
+}
+
+private fun diferenca(a: Mat, b: Mat): Double {
+    val dif = Mat()
+    Core.absdiff(a, b, dif)
+    return Core.mean(dif).`val`[0].also { dif.release() }
+}
+
+/**
+ * Segura a leitura enquanto a tela se mexe. A pergunta aparece e a aba das dicas entra deslizando por uns 300 ms: a
+ * leitura que começa antes de ela parar não acha dica nenhuma e se perde. Só no Android: no PC a leitura é rápida.
+ */
+internal class Movimento {
+    private var antes = ByteArray(0)             // a olhada anterior
+    private var desde: Double? = null            // o começo desta espera; fica até a tela parar
+
+    /** `mini`: o quadro reduzido e cinza de cada olhada; `agora` em segundos. Verdadeiro: ainda não leia. */
+    fun ver(mini: Mat, agora: Double): Boolean {
+        val px = ByteArray(mini.rows() * mini.cols())
+        mini.get(0, 0, px)
+        val mudou = antes.size == px.size &&
+            px.indices.sumOf { abs((px[it].toInt() and 0xff) - (antes[it].toInt() and 0xff)) } > px.size * PARADA
+        antes = px
+        if (!mudou) {
+            zerar()
+            return false
+        }
+        return agora - (desde ?: agora.also { desde = it }) < ESPERA
+    }
+
+    /** A próxima espera tem o prazo inteiro. */
+    fun zerar() {
+        desde = null
+    }
+
+    private companion object {
+        const val PARADA = 0.1                   // diferença média por pixel; parada, a tela dá 0
+        const val ESPERA = 0.6                   // a tela que nunca para atrasa só a primeira leitura
     }
 }

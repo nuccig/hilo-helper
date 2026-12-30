@@ -21,6 +21,8 @@ class BancoDicasTest {
     companion object {
         private const val TOLERANCIA = 0.01
         private val tempos = mutableListOf<Long>()
+        private val triagens = mutableListOf<Long>()
+        private val finas = mutableListOf<Long>()
         private var maiorDiferenca = 0.0
 
         private val carga by lazy {
@@ -42,6 +44,9 @@ class BancoDicasTest {
             Log.i("BancoDicasTest", "maior |nota - PC| posição a posição: $maiorDiferenca")
             val t = tempos.sorted()
             Log.i("BancoDicasTest", "por dica: ${t.size} leituras, mediana ${t[t.size / 2]} ms, máximo ${t.last()} ms")
+            for ((etapa, ms) in listOf("triagem" to triagens.sorted(), "nota fina" to finas.sorted())) {
+                Log.i("BancoDicasTest", "$etapa: mediana ${ms[ms.size / 2]} ms, máximo ${ms.last()} ms")
+            }
         }
     }
 
@@ -57,6 +62,8 @@ class BancoDicasTest {
         val inicio = SystemClock.elapsedRealtime()
         val notas = carregado.identificar(rec, semNota)
         tempos += SystemClock.elapsedRealtime() - inicio
+        triagens += carregado.msTriagem
+        finas += carregado.msFina
         rec.release()
         return notas
     }
