@@ -15,6 +15,8 @@ class Cronometro {
     private var pergunta: Any? = null
     private var respondida: Any? = null
     private var medida: Medida? = null
+    private var falha = false                    // a última leitura falhou com a rodada na tela: a conta segue
+    private var zerado = false                   // a próxima leitura pronta começa uma conta, com o `Firme` ou sem
 
     fun igual(agora: Long) {
         igualAte = agora
@@ -23,11 +25,12 @@ class Cronometro {
     /**
      * Uma leitura, pronta ou não, do `quadro` capturado agora. Devolve o início de uma resposta que comece nela.
      * Mudança do painel depois da última vez em que a tela estava igual (`mudouEm` passa de `igualAte`): os 500 ms
-     * sem captura contam, porque a tela pode ter mudado dentro deles.
+     * sem captura contam, porque a tela pode ter mudado dentro deles. `porPrazo`: a releitura veio do prazo, e não
+     * de uma mudança vista, então a tela pode ter mudado logo depois da captura anterior.
      */
-    fun ler(captura: Long, quadro: Long, mudouEm: Long): Long {
+    fun ler(captura: Long, quadro: Long, mudouEm: Long, porPrazo: Boolean = false): Long {
         val inicio = when {
-            igualAte == 0L -> if (anterior == 0L) captura else anterior
+            porPrazo || igualAte == 0L -> if (anterior == 0L) captura else anterior
             mudouEm > igualAte -> igualAte
             else -> quadro
         }
@@ -38,21 +41,52 @@ class Cronometro {
 
     /** `recomecou`: o `Firme` recomeçou nesta leitura. A mesma pergunta já respondida não conta de novo. */
     fun pronta(inicio: Long, recomecou: Boolean, pergunta: Any, msOcr: Long, msDicas: Long) {
-        if (recomecou) {
+        if (recomecou || zerado) {
             this.pergunta = pergunta
-            medida = if (pergunta == respondida) null else Medida(inicio)
+            medida = if (pergunta == respondida) null else medida.takeIf { falha } ?: Medida(inicio)
         }
+        falha = false
+        zerado = false
+        somar(msOcr, msDicas)
+    }
+
+    /** A leitura falhou com a rodada provavelmente na tela: a conta segue, ou começa nela. */
+    fun falhou(inicio: Long, msOcr: Long = 0, msDicas: Long = 0) {
+        medida = medida ?: Medida(inicio)
+        falha = true
+        somar(msOcr, msDicas)
+    }
+
+    /** A leitura não achou a rodada na tela: o que estava em andamento não vale. */
+    fun semRodada() {
+        medida = null
+        falha = false
+    }
+
+    private fun somar(msOcr: Long, msDicas: Long) {
         medida = medida?.let {
             Medida(it.inicio, it.leituras + 1, maxOf(it.msOcr, msOcr), maxOf(it.msDicas, msDicas))
         }
     }
 
     /** A leitura deu a resposta: o que guardar quando ela chegar ao painel. Nulo: esta pergunta já contou. */
-    fun responder(): Medida? = medida?.also { respondida = pergunta }
+    fun responder(): Medida? = medida?.also {
+        respondida = pergunta
+        medida = null
+    }
 
-    /** A demonstração ou a base de cartas trocou a rodada. */
+    /** A tela apagou: a medida em andamento e as capturas anteriores não valem mais. */
+    fun zerar() {
+        anterior = 0
+        igualAte = 0
+        semRodada()
+        zerado = true
+    }
+
+    /** A demonstração trocou a rodada. */
     fun outraRodada() {
         respondida = null
+        semRodada()
     }
 }
 
@@ -64,10 +98,15 @@ object Tempos {
     private val respostas = ArrayDeque<Resposta>()
     private val mudancas = ArrayDeque<Long>()       // as horas: o início de uma resposta é contado para trás
 
+    private var arrasto: Any? = null                // o da última mudança
+
     val ultimas: List<Resposta> @Synchronized get() = respostas.toList()
 
+    /** `arrasto`: o mesmo objeto do começo ao fim de um arraste, que conta uma vez, na hora do último aviso (o de soltar). */
     @Synchronized
-    fun mudou(agora: Long) {
+    fun mudou(agora: Long, arrasto: Any? = null) {
+        if (arrasto != null && arrasto === this.arrasto) mudancas.removeLast()
+        this.arrasto = arrasto
         mudancas.addLast(agora)
         if (mudancas.size > 64) mudancas.removeFirst()
     }
@@ -87,5 +126,6 @@ object Tempos {
     internal fun limpar() {
         respostas.clear()
         mudancas.clear()
+        arrasto = null
     }
 }

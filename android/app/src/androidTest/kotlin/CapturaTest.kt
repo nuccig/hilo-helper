@@ -238,6 +238,23 @@ class CapturaTest {
     }
 
     @Test
+    fun um_arraste_do_painel_conta_uma_mudanca() {
+        val servico = ligar()
+        val painel = servico.painel!!
+        fun area() = naTela { painel.retangulos() }.firstOrNull()
+        esperar("a leitura assentar") { servico.codigo == "procurando" && area() != null }
+        SystemClock.sleep(1_000)                            // o cartão acaba de mudar de tamanho
+        val antes = area()!!
+        Tempos.limpar()
+        val inicio = System.nanoTime()
+        comando("input swipe ${antes.centerX()} ${antes.centerY()} ${antes.centerX()} ${antes.centerY() / 3} 600")
+        esperar("o painel mudar de lugar") { area()?.let { it.centerY() < antes.centerY() / 2 } == true }
+        SystemClock.sleep(1_000)
+        assertEquals(1, Tempos.guardar(Medida(inicio), System.nanoTime()).painel)
+        Tempos.limpar()
+    }
+
+    @Test
     fun a_demonstracao_deixa_os_tempos_da_resposta_mesmo_depois_de_parar() {
         Tempos.limpar()
         val demo = instrumentacao.startActivitySync(Intent(app, Demo::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

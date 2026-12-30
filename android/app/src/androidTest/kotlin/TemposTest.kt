@@ -64,8 +64,48 @@ class TemposTest {
         pronta(1_000, recomecou = true, ocr = 999)
         c.igual(ms(1_500))
         c.ler(ms(2_000), ms(1_990), 0)                          // não pronta: gasta a tela parada de antes
+        c.semRodada()                                           // revelando, sem_pergunta, procurando, janela_pequena
         pronta(3_000, recomecou = true, ocr = 500, dicas = 600)  // o `Firme` é novo depois dela
         assertEquals(Tempos.Resposta(2_000, 1, 500, 600, 0), guardar(4_000))
+    }
+
+    @Test
+    fun a_leitura_que_falha_com_a_rodada_na_tela_conta() {
+        c.falhou(c.ler(ms(1_000), ms(990), 0), 800, 1_000)      // sem_numero, sem conta antes: começa nela
+        c.falhou(c.ler(ms(2_000), ms(1_990), 0))                // erro_leitura: mantém o início
+        pronta(3_000, recomecou = true, ocr = 500, dicas = 600)
+        assertEquals(Tempos.Resposta(3_000, 3, 800, 1_000, 0), guardar(4_000))
+        c.falhou(c.ler(ms(5_000), ms(4_990), 0))                // depois da resposta: nada da conta anterior
+        pronta(6_000, recomecou = true, pergunta = "def" to 40)
+        assertEquals(2, guardar(7_000).leituras)
+    }
+
+    @Test
+    fun um_arraste_conta_uma_mudanca() {
+        val arrasto = Any()
+        // começa antes do início da resposta: vale a hora de soltar
+        for (hora in 600L..1_400L step 200) Tempos.mudou(ms(hora), arrasto)
+        Tempos.mudou(ms(1_600), Any())                          // outro arraste
+        pronta(1_000, recomecou = true)
+        assertEquals(2, guardar(2_000).painel)
+    }
+
+    @Test
+    fun a_tela_apagada_zera_a_conta() {
+        pronta(1_000, recomecou = true)
+        c.zerar()
+        // o `Firme` não recomeçou, e o quadro guardado é o de antes de apagar
+        pronta(60_000, quadro = 900)
+        assertEquals(Tempos.Resposta(1_000, 1, 700, 1300, 0), guardar(61_000))
+    }
+
+    @Test
+    fun a_releitura_por_prazo_conta_da_leitura_anterior() {
+        c.ler(ms(1_000), ms(990), 0)
+        c.igual(ms(1_400))
+        val inicio = c.ler(ms(1_500), ms(1_490), 0, porPrazo = true)
+        c.pronta(inicio, true, "phy" to 80, 700, 1300)
+        assertEquals(1_000, guardar(2_000).msTotal)
     }
 
     @Test
@@ -94,6 +134,15 @@ class TemposTest {
         c.outraRodada()
         pronta(7_000, recomecou = true, pergunta = "def" to 40)
         assertEquals(1, guardar(8_000).leituras)
+    }
+
+    @Test
+    fun a_pergunta_respondida_nao_volta_depois_de_recarregar_as_cartas() {
+        pronta(1_000, recomecou = true)
+        guardar(2_000)
+        // o serviço não chama `outraRodada` na recarga; o `Firme` é novo e recomeça
+        pronta(9_000, recomecou = true)
+        assertNull(c.responder())
     }
 
     @Test

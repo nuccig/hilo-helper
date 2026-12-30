@@ -59,3 +59,30 @@ Medianas em ms, mesma sessão, 3 repetições. Regra: triagem na leitura cai 20%
 | `analisar`, demais | 1155 | 1292 | 1164 | 1416 |
 
 Bits das notas finais: gemm 0 de 74 mudam; matchTemplate 11 de 74. O primeiro colocado nunca muda.
+
+## No jogo, depois (código da task 002)
+
+A run completa teve 82 acertos (recorde anterior da conta: 49). `run-82`: só ela. `run-depois`: com as outras runs do mesmo build. A regra do início do tempo é a de antes do fix do review, igual nos dois lados.
+
+```
+run-82.txt n 91 runs []
+  total     mediana    3457 p90   4169 max   6804 min 2369
+  leituras  mediana       1 p90      2 max      3 min 1
+  ocr       mediana    2017 p90   2439 max   3165 min 1017
+  dicas     mediana    1322 p90   1752 max   2574 min 18
+  painel    mediana       0 p90      0 max      0 min 0
+  >3s 80
+  leituras 1 n 81 mediana 3382 max 4397
+  leituras 2 n 8 mediana 5172.5 max 5991
+  leituras 3 n 2 mediana 5169.0 max 6804
+run-depois.txt n 118 runs ['14', '82']
+  total     mediana  3420.5 p90   4389 max   6804 min 2369
+  leituras  mediana     1.0 p90      2 max      3 min 1
+  ocr       mediana  2008.5 p90   2448 max   3165 min 955
+  dicas     mediana  1246.5 p90   1737 max   2574 min 18
+  painel    mediana     0.0 p90      0 max      1 min 0
+  >3s 103
+  leituras 1 n 104 mediana 3364.0 max 4397
+  leituras 2 n 11 mediana 5138 max 6048
+  leituras 3 n 3 mediana 3534 max 6804
+```

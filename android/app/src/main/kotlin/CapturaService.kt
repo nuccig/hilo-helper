@@ -237,8 +237,16 @@ class CapturaService : Service() {
 
     private fun criarPainel() {
         val novo = Painel(contextoDaJanela)
+        var x: Any? = null                                  // o X é um por arraste
+        var arraste = Any()                                 // e `Tempos`, do processo, não pode segurar a janela
         novo.aoMudar = {
-            Tempos.mudou(System.nanoTime())
+            // ao soltar, o X já saiu (é a última mudança dele) e `arrastando` ainda vale
+            val alvo = novo.alvo
+            if (alvo != null && alvo !== x) {
+                x = alvo
+                arraste = Any()
+            }
+            Tempos.mudou(System.nanoTime(), arraste.takeIf { novo.arrastando })
             mudou()
         }
         novo.aoFechar = ::stopSelf
@@ -370,7 +378,8 @@ class CapturaService : Service() {
             while (minha.viva) {
                 // cartas novas: a base é trocada aqui, entre uma leitura e outra, e a rodada recomeça
                 val cartasNovas = Cartas.trocas != trocas
-                if (cartasNovas || feita != geracao) {
+                val outraRodada = feita != geracao
+                if (cartasNovas || outraRodada) {
                     feita = geracao
                     ref?.release()
                     ref = null
@@ -378,7 +387,7 @@ class CapturaService : Service() {
                     mostrada = null
                     ultimoStatus = null
                     relerEm = 0.0
-                    cronometro.outraRodada()
+                    if (outraRodada) cronometro.outraRodada()      // com cartas novas a pergunta respondida continua
                     if (cartasNovas) status("procurando")        // a resposta da base antiga sai já
                 }
                 // depois de limpar: recarregar leva segundos
@@ -393,8 +402,13 @@ class CapturaService : Service() {
                     }
                 }
                 val naDemo = Demo.visivel                    // antes do quadro: o dela nunca conta
-                // tela apagada: não há o que ler
-                val semTela = painel?.arrastando == true || !energia.isInteractive
+                // tela apagada: não há o que ler, e o tempo com ela assim não é de leitura
+                val apagada = !energia.isInteractive
+                if (apagada) {
+                    cronometro.zerar()
+                    relerEm = 0.0
+                }
+                val semTela = painel?.arrastando == true || apagada
                 val captura = System.nanoTime()
                 val novo = if (semTela) null else minha.capturar(if (agora() < relerEm) vista else -1)
                 if (novo == null) {
@@ -406,7 +420,8 @@ class CapturaService : Service() {
                 val quadro = novo.first
                 vista = novo.second
                 val mini = miniatura(quadro)
-                if (ref != null && diferenca(mini, ref) < 1.2 && agora() < relerEm) {
+                val igual = ref != null && diferenca(mini, ref) < 1.2
+                if (igual && agora() < relerEm) {
                     mini.release()
                     quadro.release()
                     cronometro.igual(System.nanoTime())
@@ -416,7 +431,7 @@ class CapturaService : Service() {
                 ref?.release()
                 ref = mini
                 val t0 = agora()
-                val inicio = cronometro.ler(captura, vista, mudouEm)
+                val inicio = cronometro.ler(captura, vista, mudouEm, porPrazo = igual)
                 var parada = false
                 var c = try {
                     aj.analisar(quadro).also {
@@ -453,6 +468,11 @@ class CapturaService : Service() {
                         }
                     }
                 } else {
+                    when (c.status) {
+                        "sem_numero" -> cronometro.falhou(inicio, aj.leitor.msOcr, aj.leitor.msDicas)
+                        "erro_leitura" -> cronometro.falhou(inicio)
+                        else -> cronometro.semRodada()
+                    }
                     firme = Firme()
                     mostrada = null
                     relerEm = agora() + 0.5                  // ainda sem rodada legível: tenta de novo logo
