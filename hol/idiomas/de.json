@@ -141,6 +141,8 @@
   "recado.atualizacao_falhou": "Update fehlgeschlagen. Die Downloadseite wird geöffnet.",
   "bug.modelo": "Was ist passiert:\n\n\nWas hatte ich erwartet:\n\n\nWie lässt sich der Fehler erneut auslösen:\n1. \n2. ",
   "bug.dicas": "Hinweise, die die App nicht erkannt hat (bester Treffer, Wert / Grenzwert):",
+  "bug.tempos": "Lesezeiten der letzten Antworten:",
+  "bug.tempo": "{total} s vom Bildschirmwechsel bis zur Antwort; Lesevorgänge: {leituras}; Text: {ocr} s; Hinweisbilder: {dicas} s; Panel verschoben oder Größe geändert: {painel}",
   "tutorial.janela": "Einrichtungsanleitung",
   "tutorial.voltar": "Zurück",
   "tutorial.avancar": "Weiter",

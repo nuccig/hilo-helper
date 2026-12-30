@@ -237,6 +237,24 @@ class CapturaTest {
         esperar("o painel abrir") { largura() == aberto }
     }
 
+    @Test
+    fun a_demonstracao_deixa_os_tempos_da_resposta_mesmo_depois_de_parar() {
+        Tempos.limpar()
+        val demo = instrumentacao.startActivitySync(Intent(app, Demo::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+            esperar("os tempos de uma resposta", 120_000) { Tempos.ultimas.isNotEmpty() }
+            val r = Tempos.ultimas.first()
+            assertTrue("$r", r.leituras >= 1 && r.msOcr > 0 && r.msDicas > 0 && r.painel >= 0)
+            assertTrue("$r", r.msTotal > r.msOcr)
+            app.stopService(Intent(app, CapturaService::class.java))
+            esperar("o serviço sair") { CapturaService.ativo == null }
+            assertEquals(r, Tempos.ultimas.first())
+        } finally {
+            instrumentacao.runOnMainSync { demo.finish() }
+            Tempos.limpar()
+        }
+    }
+
     /** Outra projeção toma o lugar da nossa: é o caminho do `onStop` do Android. */
     private fun androidEncerra(servico: CapturaService) {
         val outra = instrumentacao.startActivitySync(

@@ -8,6 +8,7 @@ import io.github.nuccig.hilohelper.Textos.t
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -15,8 +16,35 @@ import org.junit.runner.RunWith
 class AjudaTest {
     private val anterior = Ouro.app.also { Textos.iniciar(it) }.let { Textos.idioma }
 
+    @Before
+    fun semRespostas() = Tempos.limpar()                // o processo dos testes é um só
+
     @After
-    fun voltar() = Textos.usar(Ouro.app, anterior)
+    fun voltar() {
+        Tempos.limpar()
+        Textos.usar(Ouro.app, anterior)
+    }
+
+    @Test
+    fun com_respostas_os_detalhes_levam_os_tempos_nos_5_idiomas() {
+        Tempos.mudou(2_000_000_000)
+        Tempos.guardar(Medida(1_000_000_000, 3, 738, 1306), 3_460_000_000)
+        Tempos.guardar(Medida(5_000_000_000, 1, 40, 0), 5_960_000_000)
+        for (idioma in Textos.IDIOMAS.keys) {
+            Textos.usar(Ouro.app, idioma)
+            val url = Ajuda.urlIssue()
+            val linhas = listOf(
+                t("bug.tempo", "total" to "2.5", "leituras" to 3, "ocr" to "0.7", "dicas" to "1.3", "painel" to 1),
+                t("bug.tempo", "total" to "1.0", "leituras" to 1, "ocr" to "0.0", "dicas" to "0.0", "painel" to 0),
+            )
+            assertTrue(linhas[0], linhas[0].startsWith("2.5 ") && '{' !in linhas[0])
+            assertTrue("$idioma sem o título", t("bug.tempos") != "bug.tempos")
+            assertEquals(
+                t("bug.modelo").trimEnd('\n') + "\n\n" + t("bug.tempos") + linhas.joinToString("") { "\n- $it" },
+                Uri.parse(url).getQueryParameter("details"),
+            )
+        }
+    }
 
     @Test
     fun o_link_leva_o_formulario_do_idioma_preenchido() {

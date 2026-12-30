@@ -237,7 +237,10 @@ class CapturaService : Service() {
 
     private fun criarPainel() {
         val novo = Painel(contextoDaJanela)
-        novo.aoMudar = ::mudou
+        novo.aoMudar = {
+            Tempos.mudou(System.nanoTime())
+            mudou()
+        }
         novo.aoFechar = ::stopSelf
         novo.aoRecomecar = { startActivity(Intent(this, PedirCaptura::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         // sem afinidade no manifesto: vira tarefa própria, e Voltar mostra o jogo
@@ -272,6 +275,12 @@ class CapturaService : Service() {
         codigo = ""
         painel?.mostrar(c)
         Log.i(MARCA, "resposta: ${c.veredito}")
+    }
+
+    /** Só depois de `responder`: a mudança que a resposta causa no painel fica fora da conta. */
+    private fun guardarTempo(medida: Medida) {
+        val r = Tempos.guardar(medida, System.nanoTime())
+        Log.i(MARCA, "tempo: total=${r.msTotal} leituras=${r.leituras} ocr=${r.msOcr} dicas=${r.msDicas} painel=${r.painel}")
     }
 
     /** Acaba a sessão e deixa o serviço e o painel. Falso: ela já tinha sido trocada ou encerrada. */
@@ -351,6 +360,7 @@ class CapturaService : Service() {
             var mostrada: Conselho? = null
             var ultimoStatus: String? = null
             var relerEm = 0.0
+            val cronometro = Cronometro()
             fun status(s: String) {
                 if (s != ultimoStatus) {
                     ultimoStatus = s
@@ -368,6 +378,7 @@ class CapturaService : Service() {
                     mostrada = null
                     ultimoStatus = null
                     relerEm = 0.0
+                    cronometro.outraRodada()
                     if (cartasNovas) status("procurando")        // a resposta da base antiga sai já
                 }
                 // depois de limpar: recarregar leva segundos
@@ -383,9 +394,12 @@ class CapturaService : Service() {
                 }
                 val naDemo = Demo.visivel                    // antes do quadro: o dela nunca conta
                 // tela apagada: não há o que ler
-                val novo = if (painel?.arrastando == true || !energia.isInteractive) null
-                else minha.capturar(if (agora() < relerEm) vista else -1)
+                val semTela = painel?.arrastando == true || !energia.isInteractive
+                val captura = System.nanoTime()
+                val novo = if (semTela) null else minha.capturar(if (agora() < relerEm) vista else -1)
                 if (novo == null) {
+                    // o último quadro é posterior à folga e não veio outro: a tela está igual
+                    if (!semTela && vista >= mudouEm) cronometro.igual(System.nanoTime())
                     Thread.sleep(INTERVALO_MS)
                     continue
                 }
@@ -395,12 +409,14 @@ class CapturaService : Service() {
                 if (ref != null && diferenca(mini, ref) < 1.2 && agora() < relerEm) {
                     mini.release()
                     quadro.release()
+                    cronometro.igual(System.nanoTime())
                     Thread.sleep(INTERVALO_MS)
                     continue
                 }
                 ref?.release()
                 ref = mini
                 val t0 = agora()
+                val inicio = cronometro.ler(captura, vista, mudouEm)
                 var parada = false
                 var c = try {
                     aj.analisar(quadro).also {
@@ -420,6 +436,9 @@ class CapturaService : Service() {
                 if (feita != geracao) continue              // trocou a rodada no meio da leitura
                 if (c.pronto) {
                     val vale = firme.ler(c, t0, parada)
+                    val previsao = c.previsao!!
+                    cronometro.pronta(inicio, firme.desde == t0, previsao.stat to previsao.atual,
+                        aj.leitor.msOcr, aj.leitor.msDicas)
                     relerEm = firme.reler(agora())
                     if (vale == null) {
                         mostrada = null
@@ -427,7 +446,11 @@ class CapturaService : Service() {
                     } else if (vale !== mostrada) {
                         mostrada = vale
                         ultimoStatus = null
-                        naTela { responder(vale) }
+                        val medida = cronometro.responder()
+                        naTela {
+                            responder(vale)
+                            medida?.let(::guardarTempo)
+                        }
                     }
                 } else {
                     firme = Firme()

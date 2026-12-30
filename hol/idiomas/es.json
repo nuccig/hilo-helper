@@ -141,6 +141,8 @@
   "recado.atualizacao_falhou": "La actualización falló. Abriendo la página de descarga.",
   "bug.modelo": "Qué pasó:\n\n\nQué esperaba:\n\n\nCómo hacer que pase otra vez:\n1. \n2. \n",
   "bug.dicas": "Pistas que la app no reconoció (mejor candidato, nota / corte):",
+  "bug.tempos": "Tiempos de lectura de las últimas respuestas:",
+  "bug.tempo": "{total} s desde el cambio de pantalla hasta la respuesta; lecturas: {leituras}; texto: {ocr} s; imágenes de las pistas: {dicas} s; el panel cambió de lugar o tamaño: {painel}",
   "tutorial.janela": "Guía de configuración",
   "tutorial.voltar": "Atrás",
   "tutorial.avancar": "Siguiente",
