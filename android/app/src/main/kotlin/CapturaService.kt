@@ -429,16 +429,17 @@ class CapturaService : Service() {
                 val mini = miniatura(quadro)
                 val igual = ref != null && diferenca(mini, ref) < 1.2
                 val mexendo = movimento.ver(mini, agora())
-                if (igual && agora() < relerEm) {
+                // sem resposta na tela, a borda que se mexe é a aba entrando: muda pouco o quadro inteiro, mas não espera o prazo
+                val aba = comeco != null || mexendo && mostrada == null
+                if (igual && !aba && agora() < relerEm) {
                     mini.release()
                     quadro.release()
                     cronometro.igual(System.nanoTime())
-                    comeco = null
                     movimento.zerar()
                     Thread.sleep(INTERVALO_MS)
                     continue
                 }
-                val inicio = comeco ?: cronometro.ler(captura, vista, mudouEm, porPrazo = igual)
+                val inicio = comeco ?: cronometro.ler(captura, vista, mudouEm, porPrazo = igual && !mexendo)
                 if (mexendo) {
                     comeco = inicio
                     mini.release()
