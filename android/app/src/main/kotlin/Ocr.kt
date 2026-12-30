@@ -39,6 +39,7 @@ class Ocr(
     contexto: Context, threads: Int = 6, modeloDet: String = "modelos/PP-OCRv6_det_small.onnx",
 ) : AutoCloseable {
     internal companion object {
+        private const val SEGURA = 0.9f              // confiança para guardar uma linha
         val sessoes = AtomicInteger()                // abertas no processo, para os testes
 
         /* O valor de cada pixel na entrada das redes. As contas são as do RapidOCR, uma em cada rede. */
@@ -53,7 +54,8 @@ class Ocr(
     val alfabeto: List<String>
 
     /* No jogo, a maior parte das linhas fica igual, byte a byte, de uma leitura para a outra: só as novas vão à rede.
-       O lote muda a folga de cada linha, e com ela a confiança na 2ª casa: a guardada é a da primeira vez. */
+       O lote muda a folga de cada linha, e com ela a confiança na 2ª casa: a guardada é a da primeira vez.
+       Leitura em dúvida não fica: em outro lote ela pode sair certa. */
     private class Recorte(val altura: Int, val largura: Int, val pixels: ByteArray) {
         private val hash = (altura * 31 + largura) * 31 + pixels.contentHashCode()
         override fun hashCode() = hash
@@ -167,7 +169,7 @@ class Ocr(
         naRede += novas.size
         reconhecerLotes(novas.map { recortes[it] }).forEachIndexed { n, lida ->
             lidas[novas[n]] = lida
-            linhas.put(chaves[novas[n]], lida)
+            if (lida.second >= SEGURA) linhas.put(chaves[novas[n]], lida)
         }
         return lidas.map { it!! }
     }

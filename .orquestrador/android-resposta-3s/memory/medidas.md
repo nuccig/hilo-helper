@@ -118,3 +118,5 @@ Threads do ONNX sem giro, texto guardado por recorte idêntico, quadro idêntico
 Nas lentas, a primeira leitura pegou a animação das dicas e a resposta precisou de outra leitura.
 59 quadros reais, 1336 linhas, no PC: reaproveitar muda o texto de 19 (10 são o relógio do celular; o resto, espaços e quadros em animação).
 Descartado: detecção menor (640, 576, 480) muda os textos; reconhecer em lotes de largura parecida corta metade do custo e lê os mesmos textos, mas a confiança passa da tolerância de 0,02 (até 0,089).
+
+Código final, depois da revisão (só guarda linha com confiança de 0,9 ou mais), n 45: mediana 2103, p90 2948, pior 3706, 3 acima de 3 s, OCR mediana 1062. A pior foi a primeira resposta da sessão, com a memória vazia.

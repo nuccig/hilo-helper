@@ -85,10 +85,10 @@ class OcrTest {
             val lida = ocr.texto(mista)
             val novas = ocr.naRede - todas
             assertTrue("$novas linhas novas de ${lida.size}", novas in 1 until lida.size)
-            assertEquals(sozinho.map { it.texto }, lida.map { it.texto })
+            assertEquals(sozinho.map { it.copy(conf = 0.0) }, lida.map { it.copy(conf = 0.0) })
             ocr.esquecer()
             assertEquals(primeira, ocr.texto(a))
-            assertEquals(todas * 2 + novas, ocr.naRede)
+            assertEquals("esquecer não limpou", todas * 2 + novas, ocr.naRede)
         }
         listOf(a, b, mista, de, para).forEach { it.release() }
     }

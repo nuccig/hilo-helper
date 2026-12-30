@@ -30,3 +30,11 @@ Review 3: `code-review high 954b9b2..3d03754` (só o segundo fix), 2026-12-30. R
 | --- | --- | --- | --- |
 | 15 | `Tempos.kt` `pronta` | Rodada seguinte com o mesmo atributo e o mesmo número da última respondida: a resposta aparece no painel, mas fica fora da lista de tempos | PR — falta uma linha, nenhum número errado |
 | 16 | `TemposTest.kt` | O teste do achado 10 passaria também no código com o defeito | PR |
+
+Review 4: `code-review high 5201d62..3cfdfc7` (OCR), 2026-12-30.
+
+| # | Local | Achado | Decisão |
+| --- | --- | --- | --- |
+| 17 | `Ocr.kt` `reconhecerNovas` | Linha mal lida ficava guardada enquanto os pixels não mudassem | fix — só guarda confiança de 0,9 ou mais — resolved; erro com confiança alta ainda se repete |
+| 18 | `CapturaService.kt` | Com a tela parada e menos de 3 dicas, o laço relê sem pausa até `INSISTIR` (cerca de 1 s) | PR — não muda a resposta |
+| 19 | `OcrTest.kt` | O teste novo só comparava os textos | fix — compara as caixas também — resolved |
