@@ -120,6 +120,8 @@
   "contato.enviado": "Enviado. ¡Gracias!",
   "contato.erro": "No se envió. Inténtalo de nuevo en un momento.",
   "novidades.titulo": "Novedades",
+  "novidades.141.rapido": "Android (experimental): las respuestas llegan más rápido. La app espera a que las pistas dejen de moverse y no vuelve a leer lo que no cambió.",
+  "novidades.141.tempos": "Android: \"Cuenta qué falló\" ahora incluye cuánto tardaron las últimas respuestas. Es solo texto y lo ves antes de enviarlo.",
   "novidades.140.dicas": "Windows y macOS: cuando la misma pista se lee dos veces en una ronda, la respuesta ahora sale de la lectura más fiable.",
   "novidades.140.android": "Android (experimental): HiLo Helper ahora funciona en el mismo móvil que el juego. Nadie lo ha probado todavía en un móvil real. Si algo falla, avísanos en el Menú, \"Cuenta qué falló\".",
   "novidades.140.painel": "Android: la respuesta flota sobre el juego. Arrastra el panel donde no te estorbe o tócalo para encogerlo hasta un punto.",

@@ -2,6 +2,11 @@
 
 Lines that start with a system name are only for that system. Up to 1.2.0, everything is for Windows.
 
+## 1.4.1 (2026-12-30)
+
+- Android (experimental): answers come faster. The app waits for the clues to stop moving and doesn't read again what didn't change.
+- Android: "Tell me what broke" now includes how long the last answers took. It's only text, and you see it before sending.
+
 ## 1.4.0 (2026-12-28)
 
 - Windows and macOS: when the same clue is read twice in a round, the answer now comes from the most reliable reading.

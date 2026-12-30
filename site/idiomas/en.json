@@ -120,6 +120,8 @@
   "contato.enviado": "Sent. Thank you!",
   "contato.erro": "It didn't go through. Try again in a moment.",
   "novidades.titulo": "What's new",
+  "novidades.141.rapido": "Android (experimental): answers come faster. The app waits for the clues to stop moving and doesn't read again what didn't change.",
+  "novidades.141.tempos": "Android: \"Tell me what broke\" now includes how long the last answers took. It's only text, and you see it before sending.",
   "novidades.140.dicas": "Windows and macOS: when the same clue is read twice in a round, the answer now comes from the most reliable reading.",
   "novidades.140.android": "Android (experimental): HiLo Helper now runs on the same phone as the game. Nobody has tried it on a real phone yet. If something breaks, tell us in the menu, \"Tell me what broke\".",
   "novidades.140.painel": "Android: the answer floats over the game. Drag the panel out of your way, or tap it to shrink it to a dot.",
